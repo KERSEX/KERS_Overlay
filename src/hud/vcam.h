@@ -1,9 +1,11 @@
 // VirtualCam (ab 0.3.3): die Steuerung hinter dem Bild-im-Bild.
 //
-// Je Payload kommen Fahrer, Fokus und Regie herein (update). Die eigene Uhr
-// (tick, Takt = Einstellung vcam_fps) glaettet die Autos, waehlt mit der
-// Auto-Regie das Motiv, rechnet die Kamera und baut daraus das Bild (VcFrame)
-// fuer den Renderer - geteilt von HUD- und OBS-Fenster.
+// Je Payload kommen Fahrer, Fokus und Regie herein (update) - als Probe mit dem
+// Empfangszeitpunkt beim Server (session.motion_t). tick() laeuft im Bildtakt des
+// Fensters (FrameAnimation in VirtualCam.qml, vcam_fps begrenzt nach oben), spielt
+// die Proben leicht verzoegert ab und rechnet ZWISCHEN zwei Proben - so fahren die
+// Autos gleichmaessig statt im Paket-Takt zu ruckeln. Dazu Kamera und Bild
+// (VcFrame) fuer den Renderer - geteilt von HUD- und OBS-Fenster.
 //
 // Koordinaten wie im Spiel: rechtshaendig, y oben, Meter (an 13 echten
 // Streckenkonturen geprueft - nichts wird gespiegelt).
@@ -18,7 +20,6 @@
 #include <QJsonObject>
 #include <QSet>
 #include <QObject>
-#include <QTimer>
 #include <QVariantList>
 #include <QVector3D>
 
@@ -99,6 +100,18 @@ private:
     QSet<int> m_gesperrt;
 };
 
+/// Ein Stand eines Autos: Zeit (s, Server-Uhr), Ort, Fahrtrichtung, Rundenmeter (-1 = unbekannt).
+struct VcProbe {
+    double t = 0;
+    QVector3D p;
+    double kurs = 0;
+    double dist = -1;
+};
+
+/// Stand zur Zeit t zwischen zwei Proben (aufsteigend). Hinter der letzten hoechstens
+/// 0,1 s weiter, Spruenge > 60 m (Rueckblende, Box) ohne Gleiten, Rundenmeter ueber Start/Ziel.
+VcProbe vcProbeBei(const QList<VcProbe>& proben, double t, double streckeM);
+
 /// Kamera bei "Auto": je Motiv eine Folge von Einstellungen, alle HALT_MIN_MS die naechste.
 QString vcAutoKamera(VcMotiv::Art art, double gehaltenMs);
 
@@ -116,7 +129,6 @@ class VirtualCam : public QObject {
     Q_OBJECT
     KERS_PROP(bool, isVisible, false)
     KERS_PROP(QString, titel, QString())
-    KERS_PROP(QString, kamera, QString())
     Q_PROPERTY(QVariantList schilder READ schilder NOTIFY bildChanged)
 public:
     VirtualCam(SharedState& shared, Config& cfg, Trackmap* track, QObject* parent = nullptr);
@@ -128,22 +140,22 @@ public:
     const VcFrame& frame() const { return m_frame; }
     QVariantList schilder() const { return m_schilder; }
     VcDirector& regie() { return m_regie; }
+    /// Ein Bild rechnen - aus QML je Bildschirmbild (FrameAnimation), vcam_fps begrenzt.
+    Q_INVOKABLE void tick();
 
 signals:
     void bildChanged();
 
 private:
     struct Zustand {
-        QVector3D soll, ist;
-        double kursSoll = 0, kursIst = 0;
-        bool neu = true;
-        QVector3D letzte;           // fuer den Kurs aus der Bewegung
+        QList<VcProbe> proben;      // die letzten paar, aufsteigend
+        QVector3D ist;
+        double kursIst = 0;
         QVector4D farbe;
         double frac = -1;
         double neigung = 0;         // Steigung aus dem Hoehenprofil (rad, Nase hoch > 0)
     };
     static QMatrix4x4 modell(const Zustand& z);
-    void tick();
     void baueStrecke();
     void profilRechnen();
     double hoehe(double frac) const;
@@ -152,9 +164,16 @@ private:
     SharedState& m_shared;
     Config& m_cfg;
     Trackmap* m_track;
-    QTimer m_timer;
     QElapsedTimer m_uhr;
-    double m_letzterTick = 0;
+    double m_letzterTick = 0;       // ms
+
+    // Wiedergabe-Uhr fuer die Proben (s, Server-Uhr)
+    double m_neuesteT = -1;         // Zeit der neuesten Probe
+    double m_takt = 0.05;           // Abstand der Proben (geglaettet)
+    double m_off = 0;               // kuerzeste Laufzeit Server -> hier (Uhrenversatz)
+    double m_streu = 0;             // wie viel spaeter Proben darueber hinaus ankommen
+    bool m_offDa = false;
+    double m_spielT = -1;           // gerade gezeigte Zeit
 
     QList<VcCar> m_autos;
     QHash<int, Zustand> m_zustand;

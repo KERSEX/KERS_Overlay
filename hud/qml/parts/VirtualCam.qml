@@ -2,8 +2,8 @@
 //
 // Zeigt, was WOANDERS auf der Strecke passiert - nie ein Auto, das man im
 // Spielbild sieht (Auswahl in src/hud/vcam.cpp). Steuerung aus der Regie
-// (Kamera, Ziel) oder Auto-Regie. Kopf: Bildunterschrift + Kameraname,
-// darunter das Bild mit Namensschildern.
+// (Kamera, Ziel) oder Auto-Regie. Kopf: Bildunterschrift + "VIRTUAL CAM" (welche
+// Kamera gerade laeuft, steht nicht da - Fabian), darunter das Bild mit Namensschildern.
 
 import QtQuick
 import KersCam
@@ -25,6 +25,13 @@ Rectangle {
     opacity: src.isVisible ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 400 } }
+
+    // Im Bildtakt des Fensters rechnen - ein eigener Zeitgeber liefe neben dem
+    // Bildschirm her und ruckelte (vcam_fps begrenzt in tick() nach oben).
+    FrameAnimation {
+        running: vc.visible
+        onTriggered: vc.src.tick()
+    }
 
     // ── Kopf ────────────────────────────────────────────────────────────────
     Rectangle {
@@ -58,7 +65,7 @@ Rectangle {
         Text {
             id: kameraText
             anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
-            text: vc.src.kamera
+            text: "VIRTUAL CAM"
             color: Theme.textMuted
             font { family: Theme.sans; pixelSize: 11; weight: Font.DemiBold; letterSpacing: 1 }
         }

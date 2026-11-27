@@ -384,6 +384,7 @@ void DemoFeed::emitPayload()
     session["track_colors"] = QJsonArray{"#002395", "#FFFFFF", "#ED2939"};
     session["formula"] = 13;
     session["formula_name"] = QStringLiteral("F1 26");
+    session["motion_t"] = t;                                   // Positionen gelten fuer jetzt
     session["safety_car_status"] = scStatus;
     // Quali-Uhr laeuft in 220-s-Runden von 200 auf 0 (Gefahrenzone sichtbar).
     session["time_left"] = m_quali ? std::max(0, 200 - static_cast<int>(std::fmod(t, 220.0))) : 0;

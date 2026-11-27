@@ -313,12 +313,15 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   mit einer eigenen 3D-Ansicht der Strecke — Autos in Teamfarben, Strecke mit
   Höhenprofil, Namensschilder. Oben steht, was man sieht: `FIGHT FOR P6`,
   `OVERTAKE FOR P3 · NAME`, `PIT STOP · NAME`, `HOT LAP · NAME`, `LEADER · NAME`
-  oder `P5 · NAME`, rechts die Kamera.
+  oder `P5 · NAME`, rechts `VIRTUAL CAM` (welche Kamera läuft, steht nicht da).
 * **Kameras:** Vogel (fast senkrecht von oben, Fahrtrichtung oben), Verfolger
   (schräg von hinten oben), Heli (hoch, seitlich, Teleobjektiv), Onboard
   (T-Kamera über dem Helm: Halo, Lenkrad, Vorderreifen), Heck (Blick zurück über
   den Heckflügel) und feste TV-Kameras an der Kurvenaußenseite. Die Autos neigen
   sich mit dem Höhenprofil.
+* **Autos:** spitz zulaufende Nase, Seitenkästen, abfallende Motorabdeckung mit
+  Finne, Front- und Heckflügel mit Endplatten, runde Räder mit Felgen und
+  Querlenkern, Spiegel, Helm im Halo.
 * **Auto-Kamera:** je Motiv wechselt die Einstellung alle 8 s — im Kampf TV,
   Heckkamera des Vorderen (zeigt den Angreifer), Verfolger, Onboard des
   Angreifers.
@@ -333,13 +336,16 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Vogel, Heli, Verfolger, Onboard, Heck, TV) und Ziel (Auto-Regie oder ein
   bestimmter Fahrer — der darf dann auch im Spielbild sein). *Alles ausblenden*
   schaltet das Bild-im-Bild mit aus.
-* **Bildrate** in den Einstellungen (*VirtualCam*): 20, 25, 30, 40, 60 oder 120
-  Bilder pro Sekunde, Vorgabe 30. Bei 30 kostet das Bild-im-Bild etwa 5–10 %
-  eines CPU-Kerns.
+* **Flüssig:** gerechnet wird im Bildtakt des Monitors, und die Autos fahren
+  zwischen zwei Datenpaketen gleichmäßig weiter (Zwischenbilder, dafür zeigt das
+  Bild-im-Bild rund 50–80 ms später). Die **Bildrate** in den Einstellungen
+  (*VirtualCam*) steht auf *Bildschirm*; 20 bis 120 begrenzen nach oben und sparen
+  Grafiklast — das HUD zeichnet dann seltener neu.
 * **Platz:** unten links; verschieben und skalieren wie jeder
   andere Baustein über *Layout bearbeiten*.
 * Der Server liest dafür aus dem Motion-Paket jetzt auch Höhe und Fahrtrichtung
-  (`pos_y`, `heading` je Fahrer in `/api/live`).
+  (`pos_y`, `heading` je Fahrer in `/api/live`), Positionen auf den Zentimeter
+  und wann das Paket kam (`session.motion_t`).
 
 ---
 

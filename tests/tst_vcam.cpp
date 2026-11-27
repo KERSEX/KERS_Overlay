@@ -188,6 +188,23 @@ private slots:
         for (int i = 1; i < cams.size(); ++i)
             QVERIFY(cams[i].frac > cams[i - 1].frac);
     }
+
+    void zwischenbildZwischenZweiProben()
+    {
+        // 5000-m-Runde, Start/Ziel zwischen den Proben, Kurs ueber +-pi.
+        const QList<VcProbe> pr = {{1.00, {0, 0, 0}, 3.1, 4990}, {1.05, {4, 0, 0}, -3.1, 10}};
+        VcProbe m = vcProbeBei(pr, 1.025, 5000);
+        QCOMPARE(m.p.x(), 2.f);
+        QVERIFY(std::abs(m.dist) < 1e-9);                            // 4990 -> 10: Mitte = 0
+        QVERIFY(std::abs(std::abs(m.kurs) - M_PI) < 0.01);           // ueber pi, nicht durch 0
+        QCOMPARE(vcProbeBei(pr, 0.5, 5000).p.x(), 0.f);              // davor: erste Probe
+        QCOMPARE(vcProbeBei(pr, 1.10, 5000).p.x(), 8.f);             // dahinter: weiter ...
+        QCOMPARE(vcProbeBei(pr, 3.00, 5000).p.x(), 12.f);            // ... aber hoechstens 0,1 s
+        // Sprung (Rueckblende): kein Gleiten durch die Landschaft
+        const QList<VcProbe> sprung = {{1.0, {0, 0, 0}, 0, 100}, {1.1, {500, 0, 0}, 0, 600}};
+        QCOMPARE(vcProbeBei(sprung, 1.03, 5000).p.x(), 0.f);
+        QCOMPARE(vcProbeBei(sprung, 1.07, 5000).p.x(), 500.f);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestVcam)

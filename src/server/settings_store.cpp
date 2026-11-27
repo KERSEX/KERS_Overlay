@@ -145,7 +145,7 @@ const QJsonObject& SettingsStore::defaults()
         // Design des Desktop-HUD (ab 0.3.1): Ordnername, "" = Standard
         {"design", ""},
         // VirtualCam (ab 0.3.3): Bilder je Sekunde fuer das Bild-im-Bild
-        {"vcam_fps", 30},
+        {"vcam_fps", 0},   // 0 = jedes Bild des Bildschirms
     };
     return d;
 }
@@ -322,7 +322,7 @@ bool SettingsStore::apply(const QJsonObject& patch)
         }
         if (k == QLatin1String("vcam_fps")) {
             const auto n = py::toInt(v);
-            static const QList<long long> erlaubt = {20, 25, 30, 40, 60, 120};
+            static const QList<long long> erlaubt = {0, 20, 25, 30, 40, 60, 120};
             if (n && erlaubt.contains(*n))
                 m_settings[k] = static_cast<int>(*n);
             continue;

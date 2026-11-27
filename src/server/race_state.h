@@ -136,6 +136,8 @@ public:
         bool hasHeading = false;  // Vorwaertsvektor war (fast) null -> nicht verwertbar
     };
     const QHash<int, CarMotion>& carMotion() const { return m_carMotion; }
+    /// Empfangszeit (now()) des letzten Motion-Pakets - Zeitstempel fuer die Zwischenbilder der VirtualCam.
+    double motionTime() const { return m_motionTime; }
     const QList<QJsonObject>& finalClassification() const { return m_final; }
     const QMap<int, QMap<int, int>>& lapPositions() const { return m_lapPositions; }
     const StartLights& startLights() const { return m_lights; }
@@ -189,6 +191,7 @@ private:
     QHash<QString, double> m_lastQuali;
     QHash<int, QPointF> m_carPos;
     QHash<int, CarMotion> m_carMotion;
+    double m_motionTime = 0.0;
     QList<QJsonObject> m_final;
     QMap<int, QMap<int, int>> m_lapPositions;
     StartLights m_lights;

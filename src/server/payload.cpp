@@ -78,7 +78,10 @@ QJsonObject buildLivePayload(const RaceState& st, const QJsonObject& settings, c
     QJsonObject out;
     out["drivers"] = drivers;
     out["connected"] = st.connected();
-    out["session"] = s.toJson();
+    QJsonObject sess = s.toJson();
+    if (st.motionTime() > 0)   // VirtualCam: wann die Positionen kamen (Zwischenbilder)
+        sess["motion_t"] = std::round(st.motionTime() * 1000.0) / 1000.0;
+    out["session"] = sess;
     out["race_control"] = rc;
     out["focus_index"] = focus;
     out["start_lights"] = QJsonObject{{"num", sl.num}, {"out", sl.out}, {"age", slAge}};

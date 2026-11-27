@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.6 — Einstellungen
+<!-- KERS-VERSION: 0.0.7 — Einstellungen
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -353,8 +353,9 @@ h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-
 
   <div class="grp">
     <h2>VirtualCam</h2>
-    <div class="row"><label>Bildrate<small>Bilder pro Sekunde für das Bild-im-Bild (an/aus und Kamera in der Regie) — mehr = flüssiger, aber mehr Grafiklast</small></label>
+    <div class="row"><label>Bildrate<small>Höchstens so viele Bilder pro Sekunde für das Bild-im-Bild (an/aus und Kamera in der Regie) — „Bildschirm“ = jedes Bild des Monitors, am flüssigsten; weniger spart Grafiklast</small></label>
       <div class="ctl"><select class="sel" data-sel="vcam_fps">
+        <option value="0">Bildschirm (flüssigste)</option>
         <option value="20">20</option>
         <option value="25">25</option>
         <option value="30">30</option>

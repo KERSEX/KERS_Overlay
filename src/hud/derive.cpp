@@ -35,7 +35,7 @@ const QVariantMap& Config::defaults()
         {"penhidefinish", true},
         {"podiumstil", QStringLiteral("flat")},
         {"champ_view", QStringLiteral("drivers")},
-        {"vcam_fps", 30},
+        {"vcam_fps", 0},
         {"design", QString()},
         {"trackname", true},
         {"layout", QVariantMap()},

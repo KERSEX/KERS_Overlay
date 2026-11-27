@@ -569,12 +569,13 @@ void RaceState::handleMotion(const QByteArray& d)
         const float z = f32(d, start + 8);
         // Leere Slots senden Muell (±1e38, NaN) -> verwerfen.
         if (x > -1e5f && x < 1e5f && z > -1e5f && z < 1e5f) {
-            m_carPos[i] = QPointF(round1(x), round1(z));
+            // Zentimeter: die Onboard-Kamera der VirtualCam haengt starr am Auto - 10-cm-Stufen zitterten.
+            m_carPos[i] = QPointF(round2(x), round2(z));
             // Fuer die VirtualCam (ab 0.3.3): Hoehe @4, Vorwaertsvektor x/z @24/@28
             // (int16, normiert auf 32767 - der Betrag kuerzt sich in atan2 heraus).
             CarMotion m;
             const float y = f32(d, start + 4);
-            m.y = (y > -1e5f && y < 1e5f) ? round1(y) : 0.0;
+            m.y = (y > -1e5f && y < 1e5f) ? round2(y) : 0.0;
             const double fx = static_cast<int16_t>(u16(d, start + 24));
             const double fz = static_cast<int16_t>(u16(d, start + 28));
             m.hasHeading = fx * fx + fz * fz > 1000.0 * 1000.0;
@@ -582,6 +583,7 @@ void RaceState::handleMotion(const QByteArray& d)
             m_carMotion[i] = m;
         }
     }
+    m_motionTime = now();
     m_learner.learn(m_carPos, learnerCars(), m_session.track_length, m_session.track_id);
 }
 

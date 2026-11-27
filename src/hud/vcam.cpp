@@ -320,6 +320,37 @@ QList<VcTvCam> vcTvKameras(const QList<QVector3D>& p, const QList<double>& fracs
     return cams;
 }
 
+VcProbe vcProbeBei(const QList<VcProbe>& pr, double t, double streckeM)
+{
+    if (pr.isEmpty())
+        return {};
+    if (pr.size() == 1 || t <= pr.first().t)
+        return pr.first().t >= t ? pr.first() : pr.last();
+    int i = int(pr.size()) - 2;          // letzte Probe <= t (dahinter: weiterrechnen)
+    while (i > 0 && pr[i].t > t)
+        --i;
+    const VcProbe& a = pr[i];
+    const VcProbe& b = pr[i + 1];
+    const double lang = std::max(1e-6, b.t - a.t);
+    const double u = std::min((t - a.t) / lang, 1.0 + 0.1 / lang);
+    if ((b.p - a.p).length() > 60.f)     // Rueckblende/Box: springen statt gleiten
+        return u < 0.5 ? a : b;
+    VcProbe r;
+    r.t = t;
+    r.p = a.p + (b.p - a.p) * float(u);
+    r.kurs = a.kurs + winkelDiff(b.kurs, a.kurs) * u;
+    r.dist = b.dist;
+    if (a.dist >= 0 && b.dist >= 0) {
+        double dd = b.dist - a.dist;
+        if (streckeM > 0 && dd < -streckeM / 2)
+            dd += streckeM;              // ueber Start/Ziel
+        r.dist = a.dist + dd * u;
+        if (streckeM > 0)
+            r.dist = std::fmod(r.dist, streckeM);
+    }
+    return r;
+}
+
 // ── Steuerung ────────────────────────────────────────────────────────────────
 VirtualCam::VirtualCam(SharedState& shared, Config& cfg, Trackmap* track, QObject* parent)
     : QObject(parent)
@@ -330,7 +361,6 @@ VirtualCam::VirtualCam(SharedState& shared, Config& cfg, Trackmap* track, QObjec
     , m_hAnzahl(BINS, 0.0)
     , m_autoNetz(vcCarMesh())
 {
-    connect(&m_timer, &QTimer::timeout, this, &VirtualCam::tick);
     m_uhr.start();
 }
 
@@ -361,6 +391,35 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     m_kameraWunsch = kameraWunsch.isEmpty() ? QStringLiteral("auto") : kameraWunsch;
     m_ziel = ziel;
 
+    // Probe = Positionen mit ihrer Zeit: Empfang beim Server (motion_t), sonst jetzt.
+    const double jetztS = m_uhr.nsecsElapsed() / 1e9;
+    const bool mitZeit = session.contains(QLatin1String("motion_t"));
+    const double probeT = mitZeit ? jd(session, "motion_t") : jetztS;
+    if (m_neuesteT >= 0 && probeT < m_neuesteT - 1.0) {   // Server neu, Uhr zurueck
+        for (Zustand& z : m_zustand)
+            z.proben.clear();
+        m_neuesteT = -1;
+        m_offDa = false;
+    }
+    const bool neueProbe = m_neuesteT < 0 || probeT > m_neuesteT + 1e-4;   // sonst nur Rundendaten neu
+    if (neueProbe) {
+        if (m_neuesteT >= 0 && probeT - m_neuesteT < 0.5)
+            m_takt += (probeT - m_neuesteT - m_takt) * 0.1;
+        m_neuesteT = probeT;
+        // Uhrenversatz = kuerzeste Laufzeit (gibt langsam nach); was spaeter kommt, ist Streuung.
+        const double off = jetztS - probeT;
+        if (!m_offDa || off - m_off > 1.0) {
+            m_off = off;
+            m_streu = 0;
+            m_offDa = true;
+        } else if (off < m_off) {
+            m_off = off;
+        } else {
+            m_off += (off - m_off) * 0.01;
+        }
+        m_streu = std::max(off - m_off, m_streu * 0.99);
+    }
+
     m_autos.clear();
     QSet<int> da;
     for (const QJsonObject& d : drivers) {
@@ -380,23 +439,33 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         da.insert(c.idx);
 
         Zustand& z = m_zustand[c.idx];
-        z.soll = c.p;
-        if (d.contains(QLatin1String("heading")))
-            z.kursSoll = jd(d, "heading");
-        else if (!z.neu && (c.p - z.letzte).length() > 0.5f)
-            z.kursSoll = std::atan2(double(c.p.x() - z.letzte.x()), double(c.p.z() - z.letzte.z()));
-        z.letzte = c.p;
+        const bool erste = z.proben.isEmpty();
+        // Ohne motion_t (alter Server) zaehlt nur, was sich bewegt hat - sonst stuenden
+        // die Autos zwischen zwei Motion-Paketen auf der Stelle.
+        if (neueProbe && (mitZeit || erste || (c.p - z.proben.last().p).lengthSquared() > 1e-4f)) {
+            VcProbe pr;
+            pr.t = probeT;
+            pr.p = c.p;
+            pr.dist = std::max(0.0, c.lapDist);
+            pr.kurs = erste ? 0.0 : z.proben.last().kurs;
+            if (d.contains(QLatin1String("heading")))
+                pr.kurs = jd(d, "heading");
+            else if (!erste && (c.p - z.proben.last().p).length() > 0.5f)
+                pr.kurs = std::atan2(double(c.p.x() - z.proben.last().p.x()), double(c.p.z() - z.proben.last().p.z()));
+            z.proben.append(pr);
+            if (z.proben.size() > 8)
+                z.proben.removeFirst();
+        }
         const QColor farbe(Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff")));
         z.farbe = QVector4D(float(farbe.redF()), float(farbe.greenF()), float(farbe.blueF()), 1.f);
-        z.frac = m_streckeM > 0 ? std::fmod(std::max(0.0, c.lapDist) / m_streckeM, 1.0) : -1;
-        if (z.neu) {
-            z.ist = z.soll;
-            z.kursIst = z.kursSoll;
-            z.neu = false;
+        if (erste) {
+            z.ist = c.p;
+            z.kursIst = z.proben.last().kurs;
         }
         // Hoehenprofil: nur fahrende Autos auf der Strecke
-        if (!c.inPit && z.frac >= 0 && d.contains(QLatin1String("pos_y"))) {
-            const int b = std::clamp(int(z.frac * BINS), 0, BINS - 1);
+        const double frac = m_streckeM > 0 ? std::fmod(std::max(0.0, c.lapDist) / m_streckeM, 1.0) : -1;
+        if (!c.inPit && frac >= 0 && d.contains(QLatin1String("pos_y"))) {
+            const int b = std::clamp(int(frac * BINS), 0, BINS - 1);
             if (m_hAnzahl[b] == 0)
                 ++m_hBekannt;
             m_hAnzahl[b] = std::min(m_hAnzahl[b] + 1, 30.0);
@@ -437,24 +506,11 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     default: break;
     }
     set_titel(t);
-    static const QHash<QString, QString> kameraNamen = {
-        {"vogel", "BIRD'S EYE"}, {"heli", "HELI CAM"}, {"verfolger", "CHASE CAM"},
-        {"onboard", "ONBOARD"}, {"heck", "REAR CAM"}, {"tv", "TV CAM"}};
-    set_kamera(kameraNamen.value(m_kameraArt, m_kameraArt.toUpper()));
 
-    // Sichtbar + Uhr
     // Eingefrorenes Quali-Ergebnis: nichts faehrt mehr, Bild-im-Bild weg.
     // Keins (alles im Spielbild, Fokus unbekannt) -> aus.
     const bool sichtbar = an && connected && m_motiv.art != VcMotiv::Keins && !jb(session, "_quali_result");
-    set_isVisible(sichtbar);
-    static const QList<int> erlaubt = {20, 25, 30, 40, 60, 120};
-    const int fps = erlaubt.contains(m_cfg.i("vcam_fps")) ? m_cfg.i("vcam_fps") : 30;
-    if (sichtbar) {
-        if (m_timer.interval() != 1000 / fps || !m_timer.isActive())
-            m_timer.start(1000 / fps);
-    } else {
-        m_timer.stop();
-    }
+    set_isVisible(sichtbar);   // VirtualCam.qml laesst tick() nur laufen, solange sichtbar
 }
 
 void VirtualCam::profilRechnen()
@@ -648,7 +704,13 @@ void VirtualCam::kameraRechnen(double dt, bool schnitt)
 
 void VirtualCam::tick()
 {
-    const double now = double(m_uhr.elapsed());
+    const double now = m_uhr.nsecsElapsed() / 1e6;
+    // vcam_fps begrenzt nach oben (0 = jedes Bild). 90 %: bei 120 auf 165 Hz jedes zweite
+    // Bild gleichmaessig statt mal eins, mal zwei.
+    static const QList<int> erlaubt = {0, 20, 25, 30, 40, 60, 120};
+    const int fps = erlaubt.contains(m_cfg.i("vcam_fps")) ? m_cfg.i("vcam_fps") : 0;
+    if (fps > 0 && now - m_letzterTick < 900.0 / fps)
+        return;
     const double dt = std::clamp((now - m_letzterTick) / 1000.0, 0.0, 0.2);
     m_letzterTick = now;
 
@@ -658,17 +720,24 @@ void VirtualCam::tick()
                     || (m_hBekannt - m_hGebaut >= 12 && now - m_gebautMs > 2000)))
         baueStrecke();
 
-    // Autos glaetten (bei Spruengen > 60 m: Rueckblende/Box -> sofort hin)
+    // Wiedergabe-Uhr: so weit zurueck, dass die naechste Probe sicher schon da ist
+    // (ein Takt + Streuung). Laeuft mit dem Bildschirm und gleicht nur weich nach.
+    const double verzug = std::clamp(m_takt + m_streu + 0.008, 0.02, 0.4);
+    const double zielT = now / 1000.0 - m_off - verzug;
+    if (m_spielT < 0 || std::abs(zielT - m_spielT) > 0.25)
+        m_spielT = zielT;
+    else
+        m_spielT += dt + (zielT - m_spielT - dt) * std::min(1.0, dt * 3.0);
+
+    // Autos zwischen zwei Proben (auf dem Band stehen, nicht darin oder darueber)
     const double k = 1.0 - std::exp(-dt * 12.0);
     for (Zustand& z : m_zustand) {
-        QVector3D soll = z.soll;
+        const VcProbe s = vcProbeBei(z.proben, m_spielT, m_streckeM);
+        z.ist = s.p;
+        z.kursIst = s.kurs;
+        z.frac = (s.dist >= 0 && m_streckeM > 0) ? std::fmod(s.dist / m_streckeM, 1.0) : -1;
         if (z.frac >= 0)
-            soll.setY(float(hoehe(z.frac)));        // auf dem Band stehen, nicht darin oder darueber
-        if ((soll - z.ist).length() > 60.f)
-            z.ist = soll;
-        else
-            z.ist += (soll - z.ist) * float(k);
-        z.kursIst += winkelDiff(z.kursSoll, z.kursIst) * k;
+            z.ist.setY(float(hoehe(z.frac)));
         if (z.frac >= 0 && m_streckeM > 0) {
             const double d = 10.0 / m_streckeM;                                  // +-10 m
             const double soll = std::atan2(hoehe(z.frac + d) - hoehe(z.frac - d + 1.0), 20.0);

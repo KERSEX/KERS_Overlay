@@ -319,9 +319,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   (T-Kamera über dem Helm: Halo, Lenkrad, Vorderreifen), Heck (Blick zurück über
   den Heckflügel) und feste TV-Kameras an der Kurvenaußenseite. Die Autos neigen
   sich mit dem Höhenprofil.
-* **Autos:** spitz zulaufende Nase, Seitenkästen, abfallende Motorabdeckung mit
-  Finne, Front- und Heckflügel mit Endplatten, runde Räder mit Felgen und
-  Querlenkern, Spiegel, Helm im Halo.
+* **Autos nach den 2026er Regeln:** 3,4 m Radstand, 1,9 m breit, rund 5,3 m
+  lang; glatte Nase, Seitenkästen mit hohem Einlass, die nach hinten abfallen,
+  Airbox über dem Helm, Frontflügel mit drei Elementen, Leitbleche vor den
+  Seitenkästen, Heckflügel ohne Beam-Wing mit roten Lichtern an den Endplatten,
+  großer Diffusor, Räder ohne Abdeckungen, Querlenker, Halo, Spiegel.
 * **Auto-Kamera:** je Motiv wechselt die Einstellung alle 8 s — im Kampf TV,
   Heckkamera des Vorderen (zeigt den Angreifer), Verfolger, Onboard des
   Angreifers.

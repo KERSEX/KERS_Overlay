@@ -1,5 +1,7 @@
 #include "vcam_mesh.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace kers::hud {
@@ -41,21 +43,18 @@ void vcAddBox(VcMesh& m, QVector3D mitte, QVector3D groesse, QColor farbe, bool 
 
 namespace {
 
-/// Querschnitt eines Keils: Mitte (x, y) bei z, halbe Breite b, halbe Hoehe h.
+// Teamfarbene Teile: die Eckfarbe ist die Helligkeit (Weiss = volle Teamfarbe),
+// der Shader multipliziert sie mit der Instanzfarbe.
+
+/// Querschnitt: Mitte (x, y) bei z, halbe Breite b, halbe Hoehe h.
 struct Schnitt {
     float z, x, y, b, h;
 };
 
-/// Koerper aus zwei Rechteck-Querschnitten (hinten -> vorn): so laufen Nase und
-/// Seitenkaesten spitz zu und faellt die Motorabdeckung ab. Flach schattiert.
-void keil(VcMesh& m, Schnitt a, Schnitt e, QColor farbe, bool teamfarbe)
+/// Sechsflaechner aus 8 Ecken: 0-3 ein Ende, 4-7 das andere (je unten links, unten
+/// rechts, oben rechts, oben links). Flach schattiert - Keile, Fluegelblaetter, Platten.
+void koerper(VcMesh& m, const std::array<QVector3D, 8>& p, QColor farbe, bool teamfarbe)
 {
-    const float team = teamfarbe ? 1.f : 0.f;
-    const QColor c = teamfarbe ? QColor(Qt::white) : farbe;
-    const QVector3D p[8] = {
-        {a.x - a.b, a.y - a.h, a.z}, {a.x + a.b, a.y - a.h, a.z}, {a.x + a.b, a.y + a.h, a.z}, {a.x - a.b, a.y + a.h, a.z},
-        {e.x - e.b, e.y - e.h, e.z}, {e.x + e.b, e.y - e.h, e.z}, {e.x + e.b, e.y + e.h, e.z}, {e.x - e.b, e.y + e.h, e.z},
-    };
     QVector3D mitte;
     for (const QVector3D& q : p)
         mitte += q / 8.f;
@@ -66,106 +65,260 @@ void keil(VcMesh& m, Schnitt a, Schnitt e, QColor farbe, bool teamfarbe)
         if (QVector3D::dotProduct(n, (q[0] + q[1] + q[2] + q[3]) / 4.f - mitte) < 0)
             n = -n;                                  // nach aussen
         for (const int i : {0, 1, 2, 0, 2, 3})
-            ecke(m, q[i], n, c, team);
+            ecke(m, q[i], n, farbe, teamfarbe ? 1.f : 0.f);
     }
 }
 
-/// Zylinder um `achse` (Einheitsvektor): Reifen, Felgen, Helm. Mantel weich schattiert.
-void zylinder(VcMesh& m, QVector3D mitte, QVector3D achse, float r, float laenge, QColor farbe, int n = 16)
+/// Keil zwischen zwei Rechteck-Querschnitten (Boden, Diffusor).
+void keil(VcMesh& m, Schnitt a, Schnitt e, QColor farbe, bool teamfarbe)
 {
-    const QVector3D u =
-        QVector3D::crossProduct(achse, std::abs(achse.y()) > 0.9f ? QVector3D(1, 0, 0) : QVector3D(0, 1, 0)).normalized();
-    const QVector3D v = QVector3D::crossProduct(achse, u);
-    const QVector3D halb = achse * (laenge / 2.f);
-    auto rand = [&](int i) {
-        const float w = float(i) / float(n) * 6.2831853f;
-        return u * std::cos(w) + v * std::sin(w);
-    };
+    koerper(m,
+            {QVector3D{a.x - a.b, a.y - a.h, a.z}, {a.x + a.b, a.y - a.h, a.z}, {a.x + a.b, a.y + a.h, a.z},
+             {a.x - a.b, a.y + a.h, a.z}, {e.x - e.b, e.y - e.h, e.z}, {e.x + e.b, e.y - e.h, e.z},
+             {e.x + e.b, e.y + e.h, e.z}, {e.x - e.b, e.y + e.h, e.z}},
+            farbe, teamfarbe);
+}
+
+struct Stil {
+    QColor farbe = Qt::white;
+    bool team = false;
+    QColor unten;          // Unterseite (Normale nach unten), ungueltig = farbe
+    QColor deckel;         // beide Enden, ungueltig = farbe
+    float rund = 2.f;      // Superellipse: 2 = Ellipse, 4 = fast eckig
+    int um = 16;           // Punkte je Ring
+};
+
+/// Glatter Koerper durch Querschnitte (Superellipsen entlang z): Nase, Monocoque,
+/// Seitenkaesten, Airbox, Helm, Reifen. Weich schattiert, Enden geschlossen.
+/// `lage` dreht/verschiebt das Ganze (Raeder, Rohre).
+void rumpf(VcMesh& m, const QList<Schnitt>& s, const Stil& st, const QMatrix4x4& lage = QMatrix4x4())
+{
+    const int n = int(s.size()), u = st.um;
+    if (n < 2 || u < 3)
+        return;
+    const float e = 2.f / st.rund;
+    QVector<QVector3D> p(n * u);
     for (int i = 0; i < n; ++i) {
-        const QVector3D d0 = rand(i), d1 = rand(i + 1);
-        const QVector3D a0 = mitte + d0 * r - halb, a1 = mitte + d1 * r - halb;
-        const QVector3D b0 = mitte + d0 * r + halb, b1 = mitte + d1 * r + halb;
-        ecke(m, a0, d0, farbe, 0.f); ecke(m, a1, d1, farbe, 0.f); ecke(m, b1, d1, farbe, 0.f);
-        ecke(m, a0, d0, farbe, 0.f); ecke(m, b1, d1, farbe, 0.f); ecke(m, b0, d0, farbe, 0.f);
-        for (const float s : {1.f, -1.f}) {          // Deckel
-            const QVector3D z = mitte + halb * s;
-            ecke(m, z, achse * s, farbe, 0.f);
-            ecke(m, z + d0 * r, achse * s, farbe, 0.f);
-            ecke(m, z + d1 * r, achse * s, farbe, 0.f);
+        for (int j = 0; j < u; ++j) {
+            const float w = 6.2831853f * float(j) / float(u);
+            const float c = std::cos(w), sn = std::sin(w);
+            p[i * u + j] = {s[i].x + s[i].b * std::copysign(std::pow(std::abs(c), e), c),
+                            s[i].y + s[i].h * std::copysign(std::pow(std::abs(sn), e), sn), s[i].z};
         }
     }
+    auto P = [&](int i, int j) { return p[std::clamp(i, 0, n - 1) * u + (j + u) % u]; };
+    // Normale = Umfang x Laenge: Ringe laufen gegen den Uhrzeigersinn, bei aufsteigendem z zeigt das nach aussen.
+    const float vz = s.last().z >= s.first().z ? 1.f : -1.f;
+    QVector<QVector3D> nv(n * u);
+    for (int i = 0; i < n; ++i)
+        for (int j = 0; j < u; ++j)
+            nv[i * u + j] = QVector3D::crossProduct(P(i, j + 1) - P(i, j - 1), P(i + 1, j) - P(i - 1, j)).normalized() * vz;
+
+    auto setze = [&](QVector3D q, QVector3D nn, QColor c, bool team) {
+        ecke(m, lage.map(q), lage.mapVector(nn).normalized(), c, team ? 1.f : 0.f);
+    };
+    for (int i = 0; i + 1 < n; ++i) {
+        for (int j = 0; j < u; ++j) {
+            const int a = i * u + j, b = i * u + (j + 1) % u, c = (i + 1) * u + (j + 1) % u, d = (i + 1) * u + j;
+            const bool drunter = st.unten.isValid() && (nv[a] + nv[b] + nv[c] + nv[d]).y() < -1.2f;   // Mittel < -0,3
+            for (const int k : {a, b, c, a, c, d})
+                setze(p[k], nv[k], drunter ? st.unten : st.farbe, st.team && !drunter);
+        }
+    }
+    const QColor dk = st.deckel.isValid() ? st.deckel : st.farbe;
+    for (const int i : {0, n - 1}) {
+        const QVector3D mitte(s[i].x, s[i].y, s[i].z);
+        const QVector3D nn(0, 0, (i == 0 ? -1.f : 1.f) * vz);
+        for (int j = 0; j < u; ++j) {
+            setze(mitte, nn, dk, st.team && !st.deckel.isValid());
+            setze(P(i, j), nn, dk, st.team && !st.deckel.isValid());
+            setze(P(i, j + 1), nn, dk, st.team && !st.deckel.isValid());
+        }
+    }
+}
+
+/// Rohr von a nach b: Halo, Querlenker, Spiegelhalter.
+void rohr(VcMesh& m, QVector3D a, QVector3D b, float r, QColor farbe, int um = 6)
+{
+    const QVector3D z = (b - a).normalized();
+    const QVector3D x =
+        QVector3D::crossProduct(std::abs(z.y()) > 0.9f ? QVector3D(1, 0, 0) : QVector3D(0, 1, 0), z).normalized();
+    const QVector3D y = QVector3D::crossProduct(z, x);
+    const QMatrix4x4 lage(x.x(), y.x(), z.x(), a.x(), x.y(), y.y(), z.y(), a.y(), x.z(), y.z(), z.z(), a.z(), 0, 0, 0, 1);
+    rumpf(m, {{0, 0, 0, r, r}, {(b - a).length(), 0, 0, r, r}}, {farbe, false, {}, {}, 2.f, um}, lage);
+}
+
+/// Ein Profil eines Fluegelblatts bei x: Vorderkante (z, y), Hinterkante (z, y), Dicke.
+struct Profil {
+    float x, zv, yv, zh, yh, d;
+};
+
+/// Fluegelblatt, links und rechts gleich: Profile von der Mitte (x = 0) nach aussen.
+void blatt(VcMesh& m, const QList<Profil>& pr, QColor farbe, bool teamfarbe)
+{
+    for (const float s : {1.f, -1.f}) {
+        for (int i = 0; i + 1 < pr.size(); ++i) {
+            std::array<QVector3D, 8> p;
+            for (int k = 0; k < 2; ++k) {
+                const Profil& q = pr[i + k];
+                p[k * 4 + 0] = {q.x * s, q.yv - q.d / 2, q.zv};
+                p[k * 4 + 1] = {q.x * s, q.yh - q.d / 2, q.zh};
+                p[k * 4 + 2] = {q.x * s, q.yh + q.d / 2, q.zh};
+                p[k * 4 + 3] = {q.x * s, q.yv + q.d / 2, q.zv};
+            }
+            koerper(m, p, farbe, teamfarbe);
+        }
+    }
+}
+
+struct ZY {
+    float z, y;
+};
+
+/// Senkrechte Platte bei x, Dicke d (Endplatten, Leitbleche, Pylon): Ecken vorn unten,
+/// vorn oben, hinten oben, hinten unten.
+void platte(VcMesh& m, float x, float d, ZY vu, ZY vo, ZY ho, ZY hu, QColor farbe, bool teamfarbe)
+{
+    std::array<QVector3D, 8> p;
+    for (int k = 0; k < 2; ++k) {
+        const float px = x + (k ? d : -d) / 2;
+        p[k * 4 + 0] = {px, vu.y, vu.z};
+        p[k * 4 + 1] = {px, hu.y, hu.z};
+        p[k * 4 + 2] = {px, ho.y, ho.z};
+        p[k * 4 + 3] = {px, vo.y, vo.z};
+    }
+    koerper(m, p, farbe, teamfarbe);
 }
 
 }  // namespace
 
 std::shared_ptr<const VcMesh> vcCarMesh()
 {
-    // Grob ein 2026er Auto: 5,4 m lang, 1,9 m breit, Radstand 3,35 m, Raeder 0,72 m.
-    // Was die Kameras brauchen, sitzt fest: Onboard (0 / 1,25 / -0,42) schaut ueber
-    // Helm, Halo, Lenkrad und Vorderreifen; Heck (0 / 1,45 / -0,35) ueber Motorabdeckung,
-    // Finne und Heckfluegel.
+    // Nach den 2026er Regeln (FIA-Bilder, Massstab ueber den Radstand): 3,4 m Radstand,
+    // 1,9 m breit, ~5,3 m lang, Raeder 0,71 m ohne Abdeckungen, Frontfluegel 1,78 m mit
+    // drei Elementen, Leitbleche vor den Seitenkaesten, kein Beam-Wing, grosser Diffusor,
+    // rote Lichter an den Heckfluegel-Endplatten.
+    // Ursprung: zwischen den Achsen am Boden, Nase nach +z. Die Kameras in vcam.cpp:
+    // Onboard (0 / 1,25 / -0,42) ueber Helm, Halo und Vorderraeder, Heck (0 / 1,45 / -0,35)
+    // ueber Airbox und Heckfluegel.
     auto m = std::make_shared<VcMesh>();
     VcMesh& a = *m;
-    const QColor dunkel(24, 26, 32);                 // Kohlefaser
-    const QColor reifen(16, 16, 18);
-    const QColor felge(92, 94, 102);
-    const QColor halo(44, 46, 54);                   // heller als die Reifen
-    const QVector3D quer(1, 0, 0), hoch(0, 1, 0);
+    const QColor team(Qt::white), teamDunkel(150, 150, 150);     // Instanzfarbe voll / gedaempft
+    const QColor kohle(24, 26, 32), reifen(18, 18, 20), felge(58, 60, 66), halo(44, 46, 54), rot(255, 40, 40);
+    const float vA = 1.70f, hA = -1.70f;                         // Achsen
 
-    // Rumpf (Teamfarbe)
-    keil(a, {-0.25f, 0, 0.50f, 0.36f, 0.24f}, {1.35f, 0, 0.48f, 0.25f, 0.20f}, {}, true);     // Monocoque
-    keil(a, {1.35f, 0, 0.46f, 0.22f, 0.17f}, {3.05f, 0, 0.24f, 0.09f, 0.07f}, {}, true);      // Nase, faellt ab
-    keil(a, {-1.45f, 0, 0.36f, 0.33f, 0.16f}, {0.35f, 0, 0.50f, 0.70f, 0.20f}, {}, true);     // Seitenkaesten
-    keil(a, {-0.75f, 0, 0.86f, 0.20f, 0.27f}, {-0.35f, 0, 0.86f, 0.17f, 0.27f}, {}, true);    // Airbox
-    keil(a, {-2.15f, 0, 0.45f, 0.10f, 0.10f}, {-0.75f, 0, 0.80f, 0.24f, 0.28f}, {}, true);    // Motorabdeckung
-    keil(a, {-2.30f, 0, 0.82f, 0.012f, 0.12f}, {-0.90f, 0, 1.02f, 0.012f, 0.10f}, {}, true);  // Finne
-    for (const float x : {0.5f, -0.5f})
-        vcAddBox(a, {x, 0.56f, 0.36f}, {0.36f, 0.14f, 0.03f}, dunkel, false);                // Kuehleinlaesse
-    vcAddBox(a, {0, 1.03f, -0.34f}, {0.16f, 0.12f, 0.02f}, dunkel, false);                   // Airbox-Einlass
-
-    // Boden, Diffusor, Regenlicht
-    keil(a, {-2.0f, 0, 0.06f, 0.50f, 0.03f}, {0.9f, 0, 0.06f, 0.75f, 0.03f}, dunkel, false);
-    keil(a, {-2.6f, 0, 0.16f, 0.50f, 0.10f}, {-1.9f, 0, 0.10f, 0.50f, 0.05f}, dunkel, false);
-    vcAddBox(a, {0, 0.36f, -2.63f}, {0.1f, 0.05f, 0.02f}, QColor(255, 40, 40), false);
-
-    // Cockpit: Rand, Fahrer, Lenkrad, Halo, Spiegel
-    vcAddBox(a, {0, 0.735f, 0.2f}, {0.42f, 0.04f, 0.8f}, dunkel, false);
-    zylinder(a, {0, 0.85f, 0.08f}, hoch, 0.12f, 0.2f, QColor(228, 230, 236), 12);           // Helm
-    vcAddBox(a, {0, 0.88f, 0.195f}, {0.2f, 0.06f, 0.02f}, dunkel, false);                   // Visier
-    vcAddBox(a, {0, 0.8f, 0.5f}, {0.28f, 0.14f, 0.04f}, dunkel, false);                     // Lenkrad
-    for (const float x : {0.27f, -0.27f})
-        vcAddBox(a, {x, 0.97f, 0.25f}, {0.045f, 0.045f, 0.8f}, halo, false);                // Halo-Buegel
-    vcAddBox(a, {0, 0.97f, 0.68f}, {0.585f, 0.045f, 0.06f}, halo, false);                  // Halo vorn
-    vcAddBox(a, {0, 0.85f, 0.72f}, {0.06f, 0.2f, 0.06f}, halo, false);                     // Mittelstrebe
+    // Rumpf: Crashstruktur, Motorabdeckung, Monocoque, Nase (bis auf das Hauptblatt)
+    rumpf(a,
+          {{-2.36f, 0, 0.32f, 0.05f, 0.06f}, {-2.15f, 0, 0.34f, 0.08f, 0.10f}, {-1.75f, 0, 0.38f, 0.12f, 0.17f},
+           {-1.20f, 0, 0.42f, 0.18f, 0.25f}, {-0.65f, 0, 0.46f, 0.24f, 0.32f}, {-0.20f, 0, 0.44f, 0.29f, 0.30f},
+           {0.30f, 0, 0.40f, 0.30f, 0.27f}, {0.85f, 0, 0.40f, 0.27f, 0.27f}, {1.30f, 0, 0.42f, 0.20f, 0.22f},
+           {1.70f, 0, 0.40f, 0.14f, 0.16f}, {2.15f, 0, 0.31f, 0.10f, 0.11f}, {2.55f, 0, 0.22f, 0.075f, 0.08f},
+           {2.86f, 0, 0.15f, 0.05f, 0.05f}},
+          {team, true, kohle, {}, 2.8f, 20});
+    // Seitenkaesten: hoher Einlass vorn (dunkel), fallen nach hinten ab und laufen schmal zu
     for (const float s : {1.f, -1.f}) {
-        vcAddBox(a, {0.40f * s, 0.80f, 0.62f}, {0.16f, 0.07f, 0.05f}, {}, true);            // Spiegel
-        vcAddBox(a, {0.30f * s, 0.77f, 0.62f}, {0.10f, 0.02f, 0.02f}, dunkel, false);
+        rumpf(a,
+              {{-1.60f, 0.19f * s, 0.21f, 0.04f, 0.11f}, {-1.10f, 0.27f * s, 0.24f, 0.09f, 0.15f},
+               {-0.45f, 0.38f * s, 0.31f, 0.15f, 0.18f}, {0.20f, 0.46f * s, 0.39f, 0.20f, 0.18f},
+               {0.70f, 0.48f * s, 0.44f, 0.21f, 0.15f}, {0.95f, 0.46f * s, 0.47f, 0.19f, 0.12f}},
+              {team, true, kohle, kohle, 3.5f, 20});
+    }
+    // Airbox ueber dem Fahrer, vorn der Einlass
+    rumpf(a,
+          {{-1.02f, 0, 0.62f, 0.10f, 0.08f}, {-0.52f, 0, 0.80f, 0.16f, 0.12f}, {-0.17f, 0, 0.86f, 0.15f, 0.13f},
+           {0.0f, 0, 0.87f, 0.13f, 0.12f}},
+          {team, true, {}, kohle, 2.4f, 16});
+
+    // Boden, Leitbleche vor den Seitenkaesten, Diffusor
+    const QList<Schnitt> boden = {{-1.55f, 0, 0.045f, 0.55f, 0.015f}, {-1.30f, 0, 0.045f, 0.60f, 0.015f},
+                                  {-0.70f, 0, 0.045f, 0.70f, 0.015f}, {0.80f, 0, 0.045f, 0.70f, 0.015f},
+                                  {1.12f, 0, 0.045f, 0.50f, 0.015f}};
+    for (int i = 0; i + 1 < boden.size(); ++i)
+        keil(a, boden[i], boden[i + 1], kohle, false);
+    keil(a, {-2.25f, 0, 0.30f, 0.52f, 0.012f}, {-1.55f, 0, 0.06f, 0.52f, 0.012f}, kohle, false);
+    for (const float s : {1.f, -1.f}) {
+        platte(a, 0.52f * s, 0.02f, {-1.55f, 0.03f}, {-1.55f, 0.10f}, {-2.25f, 0.34f}, {-2.25f, 0.03f}, kohle, false);
+        platte(a, 0.70f * s, 0.02f, {1.12f, 0.03f}, {1.12f, 0.28f}, {0.62f, 0.34f}, {0.62f, 0.03f}, kohle, false);
     }
 
-    // Frontfluegel: Hauptblatt, schraeger Flap, Endplatten
-    vcAddBox(a, {0, 0.09f, 3.22f}, {1.85f, 0.03f, 0.42f}, dunkel, false);
-    keil(a, {2.98f, 0, 0.18f, 0.87f, 0.015f}, {3.18f, 0, 0.12f, 0.87f, 0.015f}, {}, true);
-    for (const float s : {1.f, -1.f})
-        vcAddBox(a, {0.93f * s, 0.15f, 3.2f}, {0.03f, 0.2f, 0.5f}, dunkel, false);
+    // Cockpit: Oeffnung, Helm mit Visier, Lenkrad, Halo, Spiegel
+    vcAddBox(a, {0, 0.655f, 0.40f}, {0.42f, 0.04f, 0.86f}, kohle, false);
+    QList<Schnitt> helm;
+    for (int i = 0; i <= 8; ++i) {
+        const float t = -1.f + 2.f * float(i) / 8.f;
+        const float r = std::max(0.01f, 0.125f * std::sqrt(std::max(0.f, 1.f - t * t)));
+        helm.append({0.15f + 0.125f * t, 0, 0.80f, r, r});
+    }
+    rumpf(a, helm, {QColor(228, 230, 236), false, {}, {}, 2.f, 14});
+    vcAddBox(a, {0, 0.815f, 0.27f}, {0.17f, 0.045f, 0.03f}, kohle, false);
+    vcAddBox(a, {0, 0.70f, 0.52f}, {0.26f, 0.11f, 0.03f}, kohle, false);
+    for (const float s : {1.f, -1.f}) {
+        const QList<QVector3D> bogen = {{0.25f * s, 0.66f, -0.02f}, {0.27f * s, 0.86f, 0.08f}, {0.27f * s, 0.92f, 0.28f},
+                                        {0.22f * s, 0.93f, 0.50f},  {0.12f * s, 0.935f, 0.66f}, {0, 0.935f, 0.72f}};
+        for (int i = 0; i + 1 < bogen.size(); ++i)
+            rohr(a, bogen[i], bogen[i + 1], 0.028f, halo, 8);
+        rohr(a, {0.28f * s, 0.62f, 0.74f}, {0.38f * s, 0.69f, 0.74f}, 0.012f, kohle);
+        vcAddBox(a, {0.44f * s, 0.70f, 0.74f}, {0.14f, 0.06f, 0.05f}, kohle, false);   // dunkel: hebt sich onboard ab
+    }
+    rohr(a, {0, 0.935f, 0.72f}, {0, 0.64f, 0.98f}, 0.03f, halo, 8);
 
-    // Heckfluegel: Hauptblatt, Flap, Endplatten, Pylon, Beam-Wing
-    vcAddBox(a, {0, 0.93f, -2.47f}, {1.0f, 0.05f, 0.32f}, dunkel, false);
-    vcAddBox(a, {0, 1.06f, -2.40f}, {1.0f, 0.04f, 0.2f}, {}, true);
+    // Frontfluegel: Hauptblatt + zwei bewegliche Klappen, zu den Enden hin steiler
+    blatt(a, {{0, 2.87f, 0.075f, 2.57f, 0.09f, 0.025f}, {0.45f, 2.85f, 0.07f, 2.53f, 0.09f, 0.025f},
+              {0.87f, 2.78f, 0.09f, 2.46f, 0.13f, 0.025f}}, kohle, false);
+    blatt(a, {{0, 2.58f, 0.11f, 2.42f, 0.17f, 0.02f}, {0.45f, 2.55f, 0.11f, 2.38f, 0.19f, 0.02f},
+              {0.87f, 2.48f, 0.16f, 2.31f, 0.26f, 0.02f}}, team, true);
+    blatt(a, {{0, 2.43f, 0.19f, 2.31f, 0.26f, 0.02f}, {0.45f, 2.40f, 0.21f, 2.27f, 0.29f, 0.02f},
+              {0.87f, 2.33f, 0.28f, 2.21f, 0.36f, 0.02f}}, teamDunkel, true);
     for (const float s : {1.f, -1.f})
-        vcAddBox(a, {0.52f * s, 0.82f, -2.42f}, {0.03f, 0.56f, 0.56f}, dunkel, false);
-    vcAddBox(a, {0, 0.62f, -2.35f}, {0.05f, 0.5f, 0.08f}, dunkel, false);
-    vcAddBox(a, {0, 0.40f, -2.45f}, {0.8f, 0.04f, 0.14f}, dunkel, false);
+        platte(a, 0.885f * s, 0.02f, {2.84f, 0.03f}, {2.84f, 0.16f}, {2.18f, 0.40f}, {2.18f, 0.03f}, kohle, false);
 
-    // Raeder mit Felge und Querlenkern (vorn schmaler)
-    struct Rad { float z, x, breite; };
-    for (const Rad& r : {Rad{1.75f, 0.80f, 0.30f}, Rad{-1.6f, 0.78f, 0.38f}}) {
+    // Heckfluegel: Hauptblatt + bewegliche Klappe, Endplatten mit Licht, Pylon; Ruecklicht
+    blatt(a, {{0, -1.97f, 0.80f, -2.24f, 0.84f, 0.035f}, {0.545f, -1.97f, 0.80f, -2.24f, 0.84f, 0.035f}}, kohle, false);
+    blatt(a, {{0, -2.20f, 0.88f, -2.43f, 0.95f, 0.03f}, {0.545f, -2.20f, 0.88f, -2.43f, 0.95f, 0.03f}}, team, true);
+    for (const float s : {1.f, -1.f}) {
+        platte(a, 0.555f * s, 0.02f, {-1.92f, 0.50f}, {-1.92f, 0.96f}, {-2.47f, 0.99f}, {-2.47f, 0.62f}, teamDunkel, true);
+        vcAddBox(a, {0.555f * s, 0.80f, -2.475f}, {0.03f, 0.12f, 0.015f}, rot, false);
+    }
+    platte(a, 0, 0.06f, {-2.00f, 0.36f}, {-2.00f, 0.80f}, {-2.18f, 0.82f}, {-2.18f, 0.34f}, kohle, false);
+    vcAddBox(a, {0, 0.32f, -2.37f}, {0.10f, 0.05f, 0.02f}, rot, false);
+
+    // Raeder (vorn schmaler): Reifen mit runder Schulter, Felge, Nabe
+    struct Rad {
+        float z, x, breite;
+    };
+    for (const Rad& r : {Rad{vA, 0.785f, 0.30f}, Rad{hA, 0.75f, 0.38f}}) {
+        const float w = r.breite / 2.f;
+        const QList<Schnitt> schnitte = {{-w, 0, 0, 0.235f, 0.235f},           {-w, 0, 0, 0.325f, 0.325f},
+                                         {-w + 0.025f, 0, 0, 0.352f, 0.352f}, {0, 0, 0, 0.355f, 0.355f},
+                                         {w - 0.025f, 0, 0, 0.352f, 0.352f},  {w, 0, 0, 0.325f, 0.325f},
+                                         {w, 0, 0, 0.235f, 0.235f}};
         for (const float s : {1.f, -1.f}) {
-            zylinder(a, {r.x * s, 0.36f, r.z}, quer, 0.36f, r.breite, reifen, 18);
-            zylinder(a, {(r.x + r.breite / 2.f + 0.005f) * s, 0.36f, r.z}, quer, 0.22f, 0.012f, felge, 12);
-            const float innen = r.z > 0 ? 0.2f : 0.34f, aussen = r.x - r.breite / 2.f;
-            for (const float y : {0.29f, 0.46f})
-                vcAddBox(a, {(innen + aussen) / 2.f * s, y, r.z}, {aussen - innen, 0.025f, 0.06f}, dunkel, false);
+            QMatrix4x4 lage;
+            lage.translate(r.x * s, 0.355f, r.z);
+            lage.rotate(90.f * s, 0, 1, 0);                    // Ringachse nach aussen
+            rumpf(a, schnitte, {reifen, false, {}, felge, 2.f, 24}, lage);
+            rumpf(a, {{w, 0, 0, 0.07f, 0.07f}, {w + 0.02f, 0, 0, 0.06f, 0.06f}}, {QColor(150, 152, 160), false, {}, {}, 2.f, 10},
+                  lage);
         }
+    }
+
+    // Aufhaengung: vorn Doppelquerlenker + Schub- und Spurstange, hinten dasselbe mit Zugstange
+    for (const float s : {1.f, -1.f}) {
+        auto stab = [&](QVector3D p, QVector3D q) {
+            rohr(a, {p.x() * s, p.y(), p.z()}, {q.x() * s, q.y(), q.z()}, 0.016f, kohle);
+        };
+        stab({0.62f, 0.47f, vA}, {0.17f, 0.55f, vA + 0.28f});
+        stab({0.62f, 0.47f, vA}, {0.17f, 0.53f, vA - 0.28f});
+        stab({0.64f, 0.20f, vA}, {0.13f, 0.24f, vA + 0.32f});
+        stab({0.64f, 0.20f, vA}, {0.13f, 0.22f, vA - 0.32f});
+        stab({0.60f, 0.22f, vA - 0.04f}, {0.15f, 0.58f, vA - 0.12f});
+        stab({0.62f, 0.33f, vA + 0.12f}, {0.15f, 0.36f, vA + 0.14f});
+        stab({0.55f, 0.50f, hA}, {0.12f, 0.48f, hA + 0.30f});
+        stab({0.55f, 0.50f, hA}, {0.10f, 0.46f, hA - 0.30f});
+        stab({0.57f, 0.19f, hA}, {0.12f, 0.20f, hA + 0.35f});
+        stab({0.57f, 0.19f, hA}, {0.10f, 0.20f, hA - 0.32f});
+        stab({0.55f, 0.48f, hA + 0.04f}, {0.12f, 0.22f, hA + 0.15f});
+        stab({0.57f, 0.32f, hA - 0.18f}, {0.12f, 0.32f, hA - 0.20f});
     }
     return m;
 }

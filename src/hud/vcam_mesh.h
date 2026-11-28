@@ -16,7 +16,7 @@ namespace kers::hud {
 /// Quader in ein Netz haengen. teamfarbe = true: Instanzfarbe statt `farbe`.
 void vcAddBox(VcMesh& m, QVector3D mitte, QVector3D groesse, QColor farbe, bool teamfarbe);
 
-/// Ein F1-Auto aus Quadern, Keilen und Zylindern (~5,4 m lang, 1,9 m breit).
+/// Ein F1-Auto nach den 2026er Regeln (glatte Koerper + Fluegel, ~5,3 m lang, 1,9 m breit).
 std::shared_ptr<const VcMesh> vcCarMesh();
 
 /// Strecke aus einer geschlossenen Kontur (Mittellinie mit Hoehe): Asphaltband,

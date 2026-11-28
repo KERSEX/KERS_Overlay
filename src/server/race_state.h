@@ -150,6 +150,8 @@ public:
     const TrackOutline& outline() const { return m_outline; }
     TrackOutline& outline() { return m_outline; }
     TrackLearner& learner() { return m_learner; }
+    /// Boxengasse (ab 0.3.3, VirtualCam + Trackmap).
+    const PitLaneLearner& boxengasse() const { return m_pit; }
     TrackStore& tracks() { return m_tracks; }
     const TrackStore& tracks() const { return m_tracks; }
 
@@ -200,6 +202,7 @@ private:
     int m_warnedFormat = -1;
     TrackOutline m_outline;
     TrackLearner m_learner;
+    PitLaneLearner m_pit;
 };
 
 }  // namespace kers::server

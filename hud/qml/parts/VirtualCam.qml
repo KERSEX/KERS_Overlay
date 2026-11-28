@@ -3,7 +3,8 @@
 // Zeigt, was WOANDERS auf der Strecke passiert - nie ein Auto, das man im
 // Spielbild sieht (Auswahl in src/hud/vcam.cpp). Steuerung aus der Regie
 // (Kamera, Ziel) oder Auto-Regie. Kopf: Bildunterschrift + "VIRTUAL CAM" (welche
-// Kamera gerade laeuft, steht nicht da - Fabian), darunter das Bild mit Namensschildern.
+// Kamera gerade laeuft, steht nicht da - Fabian), bei Wiederholungen links "REPLAY";
+// darunter das Bild mit Namensschildern (ueberdecken sich nicht - schiebt vcam.cpp).
 
 import QtQuick
 import KersCam
@@ -46,13 +47,21 @@ Rectangle {
             GradientStop { position: 1.0; color: Theme.headBg2 }
         }
 
-        Rectangle {                     // roter Punkt: "live"
+        Rectangle {                     // roter Punkt: "live" - bei einer Wiederholung "REPLAY"
             id: punkt
             anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-            width: 8
-            height: 8
-            radius: 4
+            width: vc.src.replay ? replayText.implicitWidth + 12 : 8
+            height: vc.src.replay ? 18 : 8
+            radius: vc.src.replay ? 3 : 4
             color: "#ff3b30"
+            Text {
+                id: replayText
+                anchors.centerIn: parent
+                visible: vc.src.replay
+                text: "REPLAY"
+                color: "#ffffff"
+                font { family: Theme.sans; pixelSize: 11; weight: Font.Black; letterSpacing: 1 }
+            }
         }
         Text {
             anchors { left: punkt.right; leftMargin: 8; right: kameraText.left; rightMargin: 10

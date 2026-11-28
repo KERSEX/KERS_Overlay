@@ -57,15 +57,82 @@ private slots:
         QCOMPARE(d.waehle(autos, 255, false, L, 1000).art, VcMotiv::Keins);
     }
 
-    void autoKameraFolge()
+    void autoKameraNachLage()
     {
-        // Kampf: TV, dann Heckkamera des Vorderen, Verfolger, Onboard - alle 8 s weiter.
-        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 0), QStringLiteral("tv"));
-        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 8500), QStringLiteral("heck"));
-        QCOMPARE(vcAutoKamera(VcMotiv::Ueberholen, 17000), QStringLiteral("verfolger"));
-        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 33000), QStringLiteral("tv"));   // von vorn
-        QCOMPARE(vcAutoKamera(VcMotiv::Fuehrender, 0), QStringLiteral("heli"));
-        QCOMPARE(vcAutoKamera(VcMotiv::Hotlap, 0), QStringLiteral("verfolger"));
+        // Vor/in der Kurve mit Kamera in Reichweite: TV - egal welche Einstellung dran ist.
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 1, true, true, false), QStringLiteral("tv"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Fahrer, 3, true, true, false), QStringLiteral("tv"));
+        // Gerade: Heli, Verfolger, TV ...
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 0, false, true, false), QStringLiteral("heli"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 1, false, true, false), QStringLiteral("verfolger"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 2, false, true, false), QStringLiteral("tv"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 2, false, false, false), QStringLiteral("heli"));   // keine TV in Reichweite
+        // ... im engen Kampf Onboard des Angreifers und Heck des Vorderen
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 1, false, true, true), QStringLiteral("onboard"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Ueberholen, 3, false, true, true), QStringLiteral("heck"));
+        // Kurve ohne Kamera in Reichweite -> wie Gerade
+        QCOMPARE(vcAutoKamera(VcMotiv::Kampf, 0, true, false, false), QStringLiteral("heli"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Box, 0, true, true, false), QStringLiteral("heli"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Box, 1, false, false, false), QStringLiteral("vogel"));
+        QCOMPARE(vcAutoKamera(VcMotiv::Hotlap, 0, false, true, false), QStringLiteral("verfolger"));
+    }
+
+    void platzZaehltMehrAlsEinPaarZehntel()
+    {
+        // Kampf um P3 mit 0,6 s schlaegt Kampf um P15 mit 0,4 s.
+        VcDirector d;
+        const QList<VcCar> autos = {wagen(0, 1, 100, 0),     wagen(3, 3, 1500, 4.0), wagen(4, 4, 1480, 0.6),
+                                    wagen(9, 15, 3000, 5.0), wagen(10, 16, 2985, 0.4)};
+        const VcMotiv m = d.waehle(autos, 0, false, L, 1000);
+        QCOMPARE(m.art, VcMotiv::Kampf);
+        QCOMPARE(m.fuerPlatz, 3);
+    }
+
+    void abstandDerSchrumpftZaehltMehr()
+    {
+        // Kampf A (P8, 0,5 s, gleichbleibend) laeuft. B (P10) rueckt in 8 s von 0,9 auf
+        // 0,45 s heran - danach ist B spannender und uebernimmt.
+        VcDirector d;
+        QList<VcCar> autos = {wagen(0, 1, 100, 0),      wagen(7, 8, 1500, 3.0), wagen(8, 9, 1490, 0.5),
+                              wagen(11, 10, 3000, 3.0), wagen(12, 11, 2960, 0.9)};
+        QCOMPARE(d.waehle(autos, 0, false, L, 0).fuerPlatz, 8);
+        for (double t = 500; t <= 9000; t += 500) {
+            autos[4].gapAhead = std::max(0.45, 0.9 - 0.45 * t / 8000);
+            const VcMotiv m = d.waehle(autos, 0, false, L, t);
+            if (t < 8000)
+                QCOMPARE(m.fuerPlatz, 8);                         // Haltezeit
+        }
+        QCOMPARE(d.waehle(autos, 0, false, L, 9500).fuerPlatz, 10);
+    }
+
+    void sperrzoneNachSpielkamera()
+    {
+        // 100 m hinter dem Kamera-Auto: TV-Kameras sehen das, Onboard nicht.
+        VcDirector d;
+        const VcCar fokus = wagen(0, 2, 1000, 1.0);
+        const VcCar hinten = wagen(1, 3, 900, 1.0), vorn = wagen(2, 1, 1100, 0);
+        QVERIFY(d.sichtbar(hinten, &fokus, L));
+        d.setSpielkamera(QStringLiteral("onboard"));
+        QVERIFY(!d.sichtbar(hinten, &fokus, L));
+        QVERIFY(d.sichtbar(vorn, &fokus, L));                       // nach vorn sieht sie weit
+        d.setSpielkamera(QStringLiteral("verfolger"));
+        QVERIFY(!d.sichtbar(hinten, &fokus, L));
+        d.setSpielkamera(QStringLiteral("tv"));
+        QVERIFY(d.sichtbar(hinten, &fokus, L));
+    }
+
+    void schilderUeberdeckenSichNicht()
+    {
+        QList<QRectF> r = {QRectF(0.40, 0.50, 0.20, 0.07), QRectF(0.45, 0.52, 0.20, 0.07),
+                           QRectF(0.42, 0.51, 0.20, 0.07), QRectF(0.80, 0.50, 0.10, 0.07)};
+        const QRectF erstes = r[0], frei = r[3];
+        vcSchilderEntzerren(r);
+        QCOMPARE(r[0], erstes);                                     // das wichtigste bleibt
+        QCOMPARE(r[3], frei);                                       // was nicht stoert, auch
+        for (int i = 0; i < r.size(); ++i)
+            for (int j = i + 1; j < r.size(); ++j)
+                QVERIFY2(!r[i].intersects(r[j]), qPrintable(QStringLiteral("%1/%2").arg(i).arg(j)));
+        QVERIFY(r[1].bottom() < erstes.top() && r[2].bottom() < erstes.top());   // nach oben geschoben
     }
 
     void keinKampfUnterSafetyCar()
@@ -160,31 +227,56 @@ private slots:
             QVERIFY(d.waehle(autos, 0, false, L, t).art != VcMotiv::Ueberholen);
     }
 
-    void tvKamerasAussenUndVerteilt_data()
+    void tvKamerasAnDenKurven_data()
     {
         QTest::addColumn<bool>("linksherum");
         QTest::newRow("links") << true;
         QTest::newRow("rechts") << false;
     }
 
-    void tvKamerasAussenUndVerteilt()
+    void tvKamerasAnDenKurven()
     {
-        // Kreis, r = 300 m, 7 m hoch: aussen heisst weiter weg vom Mittelpunkt.
+        // Stadion: zwei 1000-m-Geraden (z = -+60), dazwischen Halbkreise mit 60 m Radius
+        // um (+-500, 0), 7 m hoch, alle 5 m ein Punkt. Erwartet: zwei Kurven, je eine
+        // Kamera AUSSEN am Scheitel, und auf jeder Geraden (~1100 m zwischen den
+        // Kurvenkameras) eine dazu.
         QFETCH(bool, linksherum);
-        QList<QVector3D> kreis;
+        QList<QVector3D> p;
+        for (double x = -500; x < 500; x += 5)
+            p.append(QVector3D(float(x), 7, -60));
+        for (int i = 0; i < 38; ++i) {
+            const double a = -M_PI / 2 + M_PI * i / 38;
+            p.append(QVector3D(float(500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
+        }
+        for (double x = 500; x > -500; x -= 5)
+            p.append(QVector3D(float(x), 7, 60));
+        for (int i = 0; i < 38; ++i) {
+            const double a = M_PI / 2 + M_PI * i / 38;
+            p.append(QVector3D(float(-500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
+        }
+        if (!linksherum)
+            std::reverse(p.begin(), p.end());
         QList<double> fracs;
-        const int n = 400;
-        for (int i = 0; i < n; ++i) {
-            const double a = 2 * M_PI * i / n * (linksherum ? 1 : -1);
-            kreis.append(QVector3D(float(300 * std::cos(a)), 7, float(300 * std::sin(a))));
-            fracs.append(double(i) / n);
-        }
-        const QList<VcTvCam> cams = vcTvKameras(kreis, fracs, 260);
-        QCOMPARE(cams.size(), 7);                                    // 1885 m / 260 m
+        for (int i = 0; i < p.size(); ++i)
+            fracs.append(double(i) / p.size());
+
+        const QList<VcKurve> kurven = vcKurven(p);
+        QCOMPARE(kurven.size(), 2);
+        QCOMPARE(kurven[0].links, kurven[1].links);
+        const QList<VcTvCam> cams = vcTvKameras(p, fracs, kurven, 600);
+        QCOMPARE(cams.size(), 4);
+        int anKurve = 0;
         for (const VcTvCam& c : cams) {
-            QVERIFY(std::hypot(c.p.x(), c.p.z()) > 320);
             QCOMPARE(c.p.y(), 16.f);                                // 9 m ueber der Strecke
+            const double mitte = std::hypot(std::abs(c.p.x()) - 500, c.p.z());
+            if (std::abs(c.p.x()) > 500) {                          // an einer Kurve: aussen
+                ++anKurve;
+                QVERIFY2(mitte > 80, qPrintable(QString::number(mitte)));
+            } else {                                                // Gerade: 25 m daneben
+                QVERIFY(std::abs(std::abs(c.p.z()) - 60) > 20);
+            }
         }
+        QCOMPARE(anKurve, 2);
         for (int i = 1; i < cams.size(); ++i)
             QVERIFY(cams[i].frac > cams[i - 1].frac);
     }

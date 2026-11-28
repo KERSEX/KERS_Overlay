@@ -146,6 +146,7 @@ const QJsonObject& SettingsStore::defaults()
         {"design", ""},
         // VirtualCam (ab 0.3.3): Bilder je Sekunde fuer das Bild-im-Bild
         {"vcam_fps", 0},   // 0 = jedes Bild des Bildschirms
+        {"vcam_spielkamera", "tv"},   // welche Kamera im Stream laeuft -> was die VirtualCam meidet
     };
     return d;
 }
@@ -294,6 +295,10 @@ bool SettingsStore::apply(const QJsonObject& patch)
         if (k == QLatin1String("design")) {
             const QString name = py::basename(v).trimmed();
             m_settings[k] = (!name.isEmpty() && designs::exists(m_dataDir, name)) ? name : QString();
+            continue;
+        }
+        if (k == QLatin1String("vcam_spielkamera")) {
+            m_settings[k] = (sv == QLatin1String("verfolger") || sv == QLatin1String("onboard")) ? sv : QStringLiteral("tv");
             continue;
         }
         if (k == QLatin1String("champ_view")) {

@@ -36,6 +36,7 @@ const QVariantMap& Config::defaults()
         {"podiumstil", QStringLiteral("flat")},
         {"champ_view", QStringLiteral("drivers")},
         {"vcam_fps", 0},
+        {"vcam_spielkamera", QStringLiteral("tv")},
         {"design", QString()},
         {"trackname", true},
         {"layout", QVariantMap()},

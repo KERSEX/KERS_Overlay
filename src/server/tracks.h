@@ -28,6 +28,7 @@ struct TrackPt {
 struct TrackEntry {
     int len = 0;
     QList<TrackPt> pts;
+    QList<QPointF> pit;    // Boxengasse (x, z) in Fahrtrichtung, leer = noch nicht gelernt
     std::optional<int> rot;
     std::optional<bool> flip;
 };
@@ -66,6 +67,8 @@ public:
     void sichern(int trackId, int trackLength, const TrackOutline& outline);
     /// Drehung/Spiegelung bei der laufenden Strecke hinterlegen (nur bekannte).
     void ausrichtungMerken(int trackId, int rot, bool flip);
+    /// Gelernte Boxengasse ablegen. Ohne Kontur wartet sie, bis sichern() eine anlegt.
+    void boxengasseMerken(int trackId, const QList<QPointF>& pit);
     /// Eigene Kontur loeschen. True, wenn es eine gab.
     bool loeschen(int trackId);
     void speichern();
@@ -76,6 +79,7 @@ private:
     QString m_builtinPath, m_userPath;
     QHash<int, TrackEntry> m_builtin;
     QHash<int, TrackEntry> m_user;
+    QHash<int, QList<QPointF>> m_pitOffen;   // Boxengasse vor der Kontur gelernt
     std::function<void(const TrackEntry&)> m_anwenden;
 };
 
@@ -128,6 +132,35 @@ private:
     TrackOutline& m_outline;
     Ref m_ref;
     QList<TrackPt> m_buf;
+};
+
+/// Boxengasse aus einer Durchfahrt lernen: ein Auto, das von der Strecke in die Box
+/// faehrt (in_pit false -> true) und wieder hinaus, liefert seinen Weg (alle ~4 m ein
+/// Punkt). Die erste brauchbare (150-1500 m) gilt und wird mit der Strecke gespeichert.
+/// Wer in der Garage startet (Quali), zaehlt nicht - dem fehlt die Einfahrt.
+class PitLaneLearner {
+public:
+    explicit PitLaneLearner(TrackStore& store) : m_store(store) {}
+
+    void learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int trackId);
+    /// Neue Strecke: gespeicherte Boxengasse uebernehmen (Laenge wie bei der Kontur geprueft).
+    void streckeGewechselt(int trackId, int trackLength);
+    /// Neue Session: laufende Durchfahrten vergessen, die Boxengasse bleibt.
+    void sessionNeu();
+
+    const QList<QPointF>& punkte() const { return m_pit; }
+    int ver() const { return m_ver; }
+
+private:
+    struct Fahrt {
+        QList<QPointF> pts;
+        double laenge = 0.0;
+    };
+    TrackStore& m_store;
+    QHash<int, bool> m_drin;       // letzter in_pit-Stand je Auto
+    QHash<int, Fahrt> m_fahrt;     // laufende Durchfahrten
+    QList<QPointF> m_pit;
+    int m_ver = 0;
 };
 
 }  // namespace kers::server

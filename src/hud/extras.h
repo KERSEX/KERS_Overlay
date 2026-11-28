@@ -54,8 +54,8 @@ public:
     void setSource(DataSource* source) { m_source = source; }
     void start();
     void stop();
-    /// Kontur direkt setzen, ohne den Server zu fragen (Demo-Modus).
-    void loadPoints(const QJsonArray& pts, int ver = 1);
+    /// Kontur (und Boxengasse) direkt setzen, ohne den Server zu fragen (Demo-Modus).
+    void loadPoints(const QJsonArray& pts, int ver = 1, const QJsonArray& pit = {});
 
     struct Pt {
         double x = 0, z = 0, frac = -1;
@@ -65,6 +65,9 @@ public:
     /// Die geglaettete Kontur - liest auch die VirtualCam (ab 0.3.3).
     const QList<Pt>& points() const { return m_pts; }
     int version() const { return m_ver; }
+    /// Boxengasse (x, z) in Fahrtrichtung, an die Kontur angeschlossen - leer = unbekannt.
+    const QList<QPointF>& pitPoints() const { return m_pit; }
+    int pitVersion() const { return m_pitVer; }
     /// Welche Weltrichtung (x, z) auf der Minimap "oben" ist (Drehung maprot) -
     /// die Uebersicht der VirtualCam richtet sich danach. Leer ohne Strecke.
     std::optional<QPointF> mapOben() const;
@@ -97,8 +100,10 @@ private:
     DataSource* m_source;
     QTimer m_timer;
     QList<Pt> m_pts;
+    QList<QPointF> m_pit;
     std::optional<Bounds> m_bounds;
     int m_ver = -1;
+    int m_pitVer = -1;
     bool m_done = false;
     double m_cos = 1.0, m_sin = 0.0;
     bool m_flip = true;

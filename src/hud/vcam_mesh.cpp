@@ -340,7 +340,8 @@ QVector3D links(QVector3D t)
 
 }  // namespace
 
-std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int startIdx, float breite)
+std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int startIdx, const QList<VcKurve>& kurven,
+                                             const QList<QVector3D>& gasse, float breite)
 {
     auto m = std::make_shared<VcMesh>();
     const int n = int(p.size());
@@ -375,6 +376,50 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
                     p[j] + lj * (s * (h - 0.5f)) + hoch, p[j] + lj * (s * h) + hoch, linie);
         }
     }
+    // Randsteine: innen ueber die ganze Kurve, aussen vom Scheitel bis zum Ausgang -
+    // 1,4 m breit neben dem Band, rot und weiss im Wechsel (zwei Streifen je Abschnitt).
+    const QColor rot(205, 38, 38), weiss(226, 228, 232);
+    auto randstein = [&](int i, float seite) {
+        const int j = (i + 1) % n;
+        const QVector3D li = links(tangente(i)) * seite, lj = links(tangente(j)) * seite;
+        const QVector3D hoch(0, 0.04f, 0);
+        const QVector3D a0 = p[i] + li * h + hoch, a1 = p[i] + li * (h + 1.4f) + hoch;
+        const QVector3D b0 = p[j] + lj * h + hoch, b1 = p[j] + lj * (h + 1.4f) + hoch;
+        const QVector3D m0 = (a0 + b0) / 2.f, m1 = (a1 + b1) / 2.f;
+        viereck(*m, a0, a1, m1, m0, rot);
+        viereck(*m, m0, m1, b1, b0, weiss);
+    };
+    auto entlang = [n](int von, int bis, const auto& f) {
+        for (int i = von, k = 0; k < n; i = (i + 1) % n, ++k) {
+            f(i);
+            if (i == bis)
+                break;
+        }
+    };
+    for (const VcKurve& k : kurven) {
+        const float innen = k.links ? 1.f : -1.f;            // links() zeigt nach links
+        entlang(k.von, k.bis, [&](int i) { randstein(i, innen); });
+        entlang(k.scheitel, (k.bis + 2) % n, [&](int i) { randstein(i, -innen); });
+    }
+
+    // Boxengasse: offener Weg, 10 m breit, etwas dunkler und knapp unter der Strecke -
+    // an den Anschluessen liegt die Strecke oben.
+    const int g = int(gasse.size());
+    if (g >= 2) {
+        const QColor boxAsphalt(42, 46, 54);
+        auto tg = [&](int i) { return (gasse[std::min(i + 1, g - 1)] - gasse[std::max(i - 1, 0)]).normalized(); };
+        const QVector3D tief(0, -0.04f, 0), linieHoch(0, -0.015f, 0);
+        for (int i = 0; i + 1 < g; ++i) {
+            const QVector3D li = links(tg(i)), lj = links(tg(i + 1));
+            viereck(*m, gasse[i] + li * 5.f + tief, gasse[i] - li * 5.f + tief, gasse[i + 1] - lj * 5.f + tief,
+                    gasse[i + 1] + lj * 5.f + tief, boxAsphalt);
+            for (const float s : {1.f, -1.f}) {
+                viereck(*m, gasse[i] + li * (s * 5.f) + linieHoch, gasse[i] + li * (s * 4.7f) + linieHoch,
+                        gasse[i + 1] + lj * (s * 4.7f) + linieHoch, gasse[i + 1] + lj * (s * 5.f) + linieHoch, linie);
+            }
+        }
+    }
+
     // Start/Ziel: weisser Strich quer, 2 m lang
     const int s = ((startIdx % n) + n) % n;
     const QVector3D t = tangente(s), l = links(t), hoch(0, 0.08f, 0);

@@ -7,6 +7,11 @@
 // Autos gleichmaessig statt im Paket-Takt zu ruckeln. Dazu Kamera und Bild
 // (VcFrame) fuer den Renderer - geteilt von HUD- und OBS-Fenster.
 //
+// Auto-Regie: Motive nach Wichtigkeit (Platz, Abstand, ob der Abstand schrumpft),
+// Kamera nach Lage (vor und in der Kurve die TV-Kamera dort, auf der Geraden Heli
+// & Co.) und Wiederholungen von Ueberholmanoevern, Unfaellen und Ausfaellen auf der
+// Strecke. Immer nur, was das Spielbild nicht zeigt (Fabians harte Regel).
+//
 // Koordinaten wie im Spiel: rechtshaendig, y oben, Meter (an 13 echten
 // Streckenkonturen geprueft - nichts wird gespiegelt).
 #pragma once
@@ -14,14 +19,18 @@
 #include "derive.h"
 #include "kers_prop.h"
 #include "vcam_item.h"
+#include "vcam_mesh.h"
 
 #include <QElapsedTimer>
 #include <QHash>
 #include <QJsonObject>
+#include <QRectF>
 #include <QSet>
 #include <QObject>
 #include <QVariantList>
 #include <QVector3D>
+
+#include <optional>
 
 namespace kers::hud {
 
@@ -62,19 +71,26 @@ struct VcMotiv {
 ///
 /// HARTE REGEL (Fabian): nie ein Auto zeigen, das die Spielkamera sehen kann.
 /// Das Spiel sendet seine Kamera nicht - "sichtbar" heisst deshalb: das
-/// Fokus-Auto selbst und alles im Umkreis davon (Strecke oder Luftlinie).
+/// Fokus-Auto selbst und alles in einer Zone darum (vor und hinter ihm auf der
+/// Strecke getrennt, dazu Luftlinie). Die Zone haengt an der Kamera, die im Stream
+/// laeuft (Einstellung vcam_spielkamera).
 class VcDirector {
 public:
     static constexpr double HALT_MIN_MS = 8000;
     static constexpr double HALT_MAX_MS = 25000;
     static constexpr double UEBERHOL_MS = 6000;
     static constexpr double KAMPF_S = 1.0;
-    static constexpr double KAMPF_ENG_S = 0.6;
+    static constexpr double WECHSEL_PUNKTE = 8;     // so viel spannender muss ein neues Motiv sein
 
-    double sichtStreckeM = 300.0;
-    double sichtLuftM = 150.0;
-    double freiFaktor = 4.0 / 3.0;   // einmal gesperrt: erst ab 400 m / 200 m wieder frei
+    double sichtVorM = 300.0;        // vor dem Fokus-Auto auf der Strecke
+    double sichtHintenM = 300.0;     // dahinter
+    double sichtLuftM = 150.0;       // Luftlinie (Strecke liegt nebeneinander)
+    double freiFaktor = 4.0 / 3.0;   // einmal gesperrt: erst ein Drittel weiter wieder frei
     bool kaempfe = true;             // Kampf/Ueberholen erlaubt (kein SC/VSC/Start/rote Flagge, ab Runde 3)
+
+    /// Zone fuer die Kamera im Spiel: "tv" (Vorgabe: rundum), "verfolger" (kaum nach
+    /// hinten), "onboard" (nur nach vorn und Spiegel).
+    void setSpielkamera(const QString& art);
 
     /// focus = Index des Autos der Spielkamera (-1 = keins). nowMs = Uhr.
     VcMotiv waehle(const QList<VcCar>& autos, int focus, bool quali, double streckeM, double nowMs);
@@ -82,14 +98,21 @@ public:
     double seit() const { return m_seit; }
     void reset();
 
-private:
+    /// Was beim letzten waehle() als "im Spielbild" galt.
+    const QSet<int>& gesperrt() const { return m_gesperrt; }
     struct Manoever {
-        int vorn, hinten, platz;
+        int vorn, hinten, platz;     // vorn = wer vorbeigegangen ist
         double t;
     };
+    /// Ueberholmanoever, die das letzte waehle() neu erkannt hat (fuer Wiederholungen).
+    const QList<Manoever>& frisch() const { return m_frisch; }
+
+private:
     void merkeUeberholen(const QList<VcCar>& autos, double nowMs, double streckeM);
-    QList<QPair<int, VcMotiv>> kandidaten(const QList<VcCar>& autos, const QSet<int>& gesperrt, bool quali,
-                                          double nowMs) const;
+    void merkeAbstaende(const QList<VcCar>& autos, double nowMs);
+    bool rueckt(int idx, double gapJetzt, int pos, double nowMs) const;
+    QList<QPair<double, VcMotiv>> kandidaten(const QList<VcCar>& autos, const QSet<int>& gesperrt, bool quali,
+                                             double streckeM, double nowMs) const;
     bool gueltig(const VcMotiv& m, const QList<VcCar>& autos, const QSet<int>& gesperrt, bool quali,
                  double nowMs) const;
 
@@ -97,23 +120,35 @@ private:
     double m_seit = 0;
     QHash<int, int> m_platz;
     QList<Manoever> m_manoever;
+    QList<Manoever> m_frisch;
     QSet<int> m_gesperrt;
+    struct GapProbe {
+        double t, gap;
+        int pos;
+    };
+    QHash<int, QList<GapProbe>> m_gaps;
 };
 
-/// Ein Stand eines Autos: Zeit (s, Server-Uhr), Ort, Fahrtrichtung, Rundenmeter (-1 = unbekannt).
+/// Ein Stand eines Autos: Zeit (s, Server-Uhr), Ort, Fahrtrichtung, Rundenmeter (-1 = unbekannt), Tempo (km/h).
 struct VcProbe {
     double t = 0;
     QVector3D p;
     double kurs = 0;
     double dist = -1;
+    double v = 0;
 };
 
 /// Stand zur Zeit t zwischen zwei Proben (aufsteigend). Hinter der letzten hoechstens
 /// 0,1 s weiter, Spruenge > 60 m (Rueckblende, Box) ohne Gleiten, Rundenmeter ueber Start/Ziel.
 VcProbe vcProbeBei(const QList<VcProbe>& proben, double t, double streckeM);
 
-/// Kamera bei "Auto": je Motiv eine Folge von Einstellungen, alle HALT_MIN_MS die naechste.
-QString vcAutoKamera(VcMotiv::Art art, double gehaltenMs);
+/// Kamera bei "Auto" nach Lage. Vor und in der Kurve die TV-Kamera dort (tvNah: eine in
+/// Reichweite), auf der Geraden im Wechsel Heli, Verfolger, TV - im engen Kampf auch
+/// Onboard und Heck. `schnitt` zaehlt die Einstellungen eines Motivs (0 = erste).
+QString vcAutoKamera(VcMotiv::Art art, int schnitt, bool kurveNah, bool tvNah, bool eng);
+
+/// Kurven der Kontur (Radius unter ~180 m) - fuer TV-Kameras, Randsteine und die Kamera-Lage.
+QList<VcKurve> vcKurven(const QList<QVector3D>& kontur);
 
 /// Feste TV-Kamera an der Strecke.
 struct VcTvCam {
@@ -121,16 +156,27 @@ struct VcTvCam {
     double frac = 0;
 };
 
-/// TV-Kameras entlang der Kontur: alle `abstandM` eine, auf der Kurvenaussenseite.
-QList<VcTvCam> vcTvKameras(const QList<QVector3D>& kontur, const QList<double>& fracs, double abstandM);
+/// TV-Kameras: eine an jeder Kurve (Kurvenaussenseite am Scheitel, Schikanen zusammen),
+/// dazu auf langen Geraden alle `maxAbstandM` eine.
+QList<VcTvCam> vcTvKameras(const QList<QVector3D>& kontur, const QList<double>& fracs, const QList<VcKurve>& kurven,
+                           double maxAbstandM);
+
+/// Namensschilder (Rechtecke in 0..1, y nach unten, wichtigste zuerst) so nach oben
+/// schieben, dass keins ein frueheres verdeckt.
+void vcSchilderEntzerren(QList<QRectF>& schilder);
 
 /// Die Steuerung fuer QML (`Kers.vcam`).
 class VirtualCam : public QObject {
     Q_OBJECT
     KERS_PROP(bool, isVisible, false)
     KERS_PROP(QString, titel, QString())
+    KERS_PROP(bool, replay, false)       // gerade laeuft eine Wiederholung
     Q_PROPERTY(QVariantList schilder READ schilder NOTIFY bildChanged)
 public:
+    static constexpr double VERLAUF_S = 25.0;        // so weit zurueck reichen die Proben (Wiederholungen)
+    static constexpr double SCHNITT_MIN_MS = 4000;   // Auto-Kamera: so lange mindestens je Einstellung
+    static constexpr double SCHNITT_MAX_MS = 10000;  // ... und hoechstens
+
     VirtualCam(SharedState& shared, Config& cfg, Trackmap* track, QObject* parent = nullptr);
 
     /// Je Payload. kameraWunsch: auto|vogel|heli|verfolger|onboard|heck|tv; ziel = Fahrer-Index, -1 = Auto-Regie.
@@ -148,18 +194,37 @@ signals:
 
 private:
     struct Zustand {
-        QList<VcProbe> proben;      // die letzten paar, aufsteigend
+        QList<VcProbe> proben;      // die letzten VERLAUF_S Sekunden, aufsteigend
         QVector3D ist;
         double kursIst = 0;
         QVector4D farbe;
+        QString name;
         double frac = -1;
         double neigung = 0;         // Steigung aus dem Hoehenprofil (rad, Nase hoch > 0)
+        bool weg = false;           // nicht mehr im Feld (DNF) - bleibt fuer Wiederholungen
+    };
+    /// Eine Wiederholung: Zeitfenster (Server-Uhr), Motiv, Unterschrift.
+    struct Wiederholung {
+        VcMotiv motiv;
+        QString titel;
+        double von = 0, bis = 0;
+        bool unfall = false;        // Unfall/Ausfall - geht vor Ueberholen
+        QString kamera;             // beim Start gewaehlt
     };
     static QMatrix4x4 modell(const Zustand& z);
     void baueStrecke();
     void profilRechnen();
     double hoehe(double frac) const;
     void kameraRechnen(double dt, bool schnitt);
+    const VcMotiv& bildMotiv() const { return m_wdh ? m_wdh->motiv : m_motiv; }
+    void titelSetzen();
+    bool kurveNah(double frac) const;
+    double tvVoraus(double frac) const;
+    bool tvAmOrt(double frac) const;
+    void wiederholungMerken(const Wiederholung& w);
+    void unfallMerken(int idx, double t);
+    void ausfallMerken(int idx);
+    QString name(int idx) const;
 
     SharedState& m_shared;
     Config& m_cfg;
@@ -188,15 +253,33 @@ private:
     double m_motivSeit = 0;
     QString m_kameraArt;
 
-    // Hoehenprofil (Rundenanteil-Bins) + Streckennetz
+    // Auto-Kamera: Einstellungen je Motiv
+    QString m_autoKamera;
+    int m_schnittNr = 0;
+    double m_schnittSeit = 0;
+    bool m_lageKurve = false;
+    bool m_tvZuWeit = false;        // TV-Kamera vorn ist zu weit weg -> naechste Einstellung
+
+    // Wiederholungen
+    QList<Wiederholung> m_warteschlange;
+    std::optional<Wiederholung> m_wdh;   // laeuft gerade
+    bool m_wdhStart = false;
+    double m_wdhEndeMs = -1e9;      // lokale Uhr
+    double m_ueberholWdhMs = -1e9;  // letzte Ueberhol-Wiederholung (lokale Uhr)
+    QHash<int, double> m_unfallT;   // idx -> Server-Zeit des letzten Unfalls
+    QSet<int> m_aus;                // schon als DNF/DSQ gesehen
+
+    // Hoehen- und Tempoprofil (Rundenanteil-Bins) + Streckennetz
     static constexpr int BINS = 600;
     QVector<double> m_hSumme, m_hAnzahl;
+    QVector<double> m_vSumme, m_vAnzahl;
     int m_hBekannt = 0, m_hGebaut = -1;
     double m_gebautMs = -1e9;
     QVector<double> m_bandH;        // Hoehe je Bin, so wie das Band gebaut ist (Luecken interpoliert)
-    int m_konturVer = -2;
+    int m_konturVer = -2, m_pitVer = -2;
     QList<QVector3D> m_kontur;      // x, (Hoehe), z
     QList<double> m_konturFrac;
+    QList<VcKurve> m_kurven;
     QList<VcTvCam> m_tv;
     int m_tvAktiv = -1;
     std::shared_ptr<const VcMesh> m_streckenNetz;
@@ -208,6 +291,7 @@ private:
     double m_kamKurs = 0;           // Blickrichtung der mitfahrenden Kameras (weich)
     QList<int> m_kameraAutos;       // sortiert - fuer "Schnitt?"
     QString m_kameraFuer;
+    bool m_zwangSchnitt = false;    // Sprung in der Zeit (Wiederholung an/aus)
 
     VcFrame m_frame;
     QVariantList m_schilder;

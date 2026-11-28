@@ -122,6 +122,18 @@ QHash<int, TrackEntry> tracksPruefen(const QJsonObject& roh)
             neu.rot = std::clamp(e.value(QLatin1String("rot")).toInt(), 0, 359);
         if (e.value(QLatin1String("flip")).isBool())
             neu.flip = e.value(QLatin1String("flip")).toBool();
+        // Boxengasse: freiwillig. Kaputt -> nur sie weglassen, die Kontur bleibt.
+        const QJsonArray pit = e.value(QLatin1String("pit")).toArray();
+        if (pit.size() >= 10 && pit.size() <= TRACK_PTS_MAX) {
+            for (const QJsonValue& v : pit) {
+                const QJsonArray p = v.toArray();
+                if (p.size() != 2 || !p.at(0).isDouble() || !p.at(1).isDouble()) {
+                    neu.pit.clear();
+                    break;
+                }
+                neu.pit.append(QPointF(p.at(0).toDouble(), p.at(1).toDouble()));
+            }
+        }
         raus.insert(tid, neu);
     }
     return raus;
@@ -179,6 +191,11 @@ void TrackStore::sichern(int trackId, int trackLength, const TrackOutline& outli
     TrackEntry e;
     e.len = trackLength;
     e.pts = konturAufEineRunde(outline.pts, trackLength);
+    // Boxengasse behalten: aus dem alten Eintrag oder schon gelernt, bevor es eine Kontur gab.
+    if (const TrackEntry* alt = eintrag(trackId); alt && !alt->pit.isEmpty() && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL)
+        e.pit = alt->pit;
+    if (m_pitOffen.contains(trackId))
+        e.pit = m_pitOffen.take(trackId);
     m_user.insert(trackId, e);
     speichern();
     qInfo() << QStringLiteral("[TRACKS] %1 gelernt und gespeichert (%2 Punkte, %3 m)").arg(trackInfo(trackId).name).arg(outline.pts.size()).arg(trackLength);
@@ -196,6 +213,7 @@ void TrackStore::ausrichtungMerken(int trackId, int rot, bool flip)
         TrackEntry kopie;
         kopie.len = vorlage->len;
         kopie.pts = vorlage->pts;
+        kopie.pit = vorlage->pit;
         it = m_user.insert(trackId, kopie);
     }
     if (it->rot && *it->rot == rot && it->flip && *it->flip == flip)
@@ -203,6 +221,26 @@ void TrackStore::ausrichtungMerken(int trackId, int rot, bool flip)
     it->rot = rot;
     it->flip = flip;
     speichern();
+}
+
+void TrackStore::boxengasseMerken(int trackId, const QList<QPointF>& pit)
+{
+    // Wie ausrichtungMerken: nur mitgeliefert -> eigene Kopie. Noch gar keine Kontur ->
+    // merken, sichern() haengt sie an, sobald die erste Runde gelernt ist.
+    if (trackId < 0 || pit.isEmpty())
+        return;
+    auto it = m_user.find(trackId);
+    if (it == m_user.end()) {
+        const auto vorlage = m_builtin.constFind(trackId);
+        if (vorlage == m_builtin.cend()) {
+            m_pitOffen.insert(trackId, pit);
+            return;
+        }
+        it = m_user.insert(trackId, *vorlage);
+    }
+    it->pit = pit;
+    speichern();
+    qInfo() << QStringLiteral("[TRACKS] Boxengasse %1 gelernt (%2 Punkte)").arg(trackInfo(trackId).name).arg(pit.size());
 }
 
 bool TrackStore::loeschen(int trackId)
@@ -231,6 +269,12 @@ void TrackStore::speichern()
         for (const TrackPt& p : it->pts)
             pts.append(QJsonArray{round1(p.x), round1(p.z), round4(p.frac), p.sector});
         e["pts"] = pts;
+        if (!it->pit.isEmpty()) {
+            QJsonArray pit;
+            for (const QPointF& p : it->pit)
+                pit.append(QJsonArray{round1(p.x()), round1(p.y())});
+            e["pit"] = pit;
+        }
         raus[QString::number(it.key())] = e;
     }
     QSaveFile f(m_userPath);
@@ -387,6 +431,69 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     m_ref.invalid = false;
     m_ref.startProg = tl > 0 ? std::optional<double>(ref->lapNum + std::max(0.0, ref->lapDistance) / tl) : std::nullopt;
     m_buf = {TrackPt{p.x(), p.y(), frac, ref->sector}};
+}
+
+// ── PitLaneLearner ───────────────────────────────────────────────────────────
+void PitLaneLearner::streckeGewechselt(int trackId, int trackLength)
+{
+    sessionNeu();
+    const TrackEntry* e = m_store.eintrag(trackId);
+    const bool passt = e && (trackLength <= 0 || std::abs(e->len - trackLength) <= TRACK_LEN_TOL);
+    m_pit = passt ? e->pit : QList<QPointF>{};
+    ++m_ver;
+}
+
+void PitLaneLearner::sessionNeu()
+{
+    m_drin.clear();
+    m_fahrt.clear();
+}
+
+void PitLaneLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int trackId)
+{
+    for (const LearnerCar& c : cars) {
+        const auto pos = carPos.constFind(c.index);
+        if (pos == carPos.cend())
+            continue;
+        const QPointF p = pos.value();
+        const bool drin = c.inPit && !c.dnf && !c.dsq;
+        const auto alt = m_drin.constFind(c.index);
+        const bool bekannt = alt != m_drin.cend();
+        const bool warDrin = bekannt && alt.value();
+        m_drin[c.index] = drin;
+
+        if (drin && bekannt && !warDrin) {                 // Einfahrt von der Strecke
+            m_fahrt[c.index] = Fahrt{{p}, 0.0};
+            continue;
+        }
+        auto f = m_fahrt.find(c.index);
+        if (f == m_fahrt.end())
+            continue;
+        const double schritt = std::hypot(p.x() - f->pts.last().x(), p.y() - f->pts.last().y());
+        if (schritt > 300.0) {                             // Rueckblende/Teleport
+            m_fahrt.erase(f);
+            continue;
+        }
+        if (drin) {
+            if (schritt >= 4.0) {
+                f->pts.append(p);
+                f->laenge += schritt;
+            }
+            continue;
+        }
+        // Ausfahrt: die erste brauchbare Durchfahrt gilt. Eine Boxengasse laeuft ziemlich
+        // gerade von der Ein- zur Ausfahrt - ein Umweg (Garage in der Quali, Sprung) faellt raus.
+        f->pts.append(p);
+        f->laenge += schritt;
+        const double luft = std::hypot(p.x() - f->pts.first().x(), p.y() - f->pts.first().y());
+        if (m_pit.isEmpty() && f->laenge >= 150.0 && f->laenge <= 1500.0 && f->pts.size() >= 20
+            && f->laenge <= luft * 1.8 + 100.0) {
+            m_pit = f->pts;
+            ++m_ver;
+            m_store.boxengasseMerken(trackId, m_pit);
+        }
+        m_fahrt.erase(f);
+    }
 }
 
 }  // namespace kers::server

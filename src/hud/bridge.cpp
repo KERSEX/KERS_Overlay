@@ -92,7 +92,7 @@ void OverlayBridge::start()
     // Die Streckenkontur haengt nicht am Datenstrom. Im Demo-Modus liefert sie
     // der Feed selbst, sonst wird /api/track gepollt, bis die Strecke gelernt ist.
     if (m_feed->hasOwnExtras()) {
-        m_trackmap->loadPoints(m_feed->trackPoints());
+        m_trackmap->loadPoints(m_feed->trackPoints(), 1, m_feed->pitPoints());
         m_champ->setDemoData(m_feed->championship());
     } else {
         m_trackmap->start();

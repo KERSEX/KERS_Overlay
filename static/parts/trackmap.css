@@ -17,6 +17,8 @@
    eng nebeneinander/gegenüber laufenden Streckenteilen einen klaren dunklen Trennstreifen.
    Filter nur auf dieser STATISCHEN Linie -> einmal gerendert + gecacht (kein Blur pro
    Auto-Frame -> kein Ruckeln im OBS-Browser). */
+.tm-pit-casing { fill: none; stroke: #0b0b12; stroke-width: 2.8; stroke-linejoin: round; stroke-linecap: round; }
+.tm-pit { fill: none; stroke: #8c8c98; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
 .tm-casing {
     fill: none; stroke: #0b0b12; stroke-width: 4.4;
     stroke-linejoin: round; stroke-linecap: round;

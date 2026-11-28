@@ -132,6 +132,16 @@ DemoFeed::DemoFeed(int hz, bool quali, bool vorschau, QObject* parent)
     }
     std::shuffle(m_drivers.begin(), m_drivers.end(), *QRandomGenerator::global());
     m_track = buildTrack();
+    // Boxengasse neben Start/Ziel: zweigt kurz davor nach links ab, laeuft 40 m daneben
+    // und muendet danach wieder ein (links wie vcam_mesh.cpp: (cos h, -sin h)).
+    for (int i = 0; i <= 60; ++i) {
+        const double u = i / 60.0;
+        const double f = std::fmod(0.955 + u * 0.09, 1.0);
+        const QJsonArray a = trackPoint(f);
+        const double h = trackHeading(f);
+        const double seit = 40.0 * std::clamp(std::min(u, 1.0 - u) / 0.2, 0.0, 1.0);
+        m_pit.append(QJsonArray{a.at(0).toDouble() + std::cos(h) * seit, a.at(1).toDouble() - std::sin(h) * seit});
+    }
     m_settings = realSettings();
 }
 
@@ -264,8 +274,10 @@ void DemoFeed::emitPayload()
         startLights["age"] = 9999;
     }
 
+    // Dreher fuer die Unfall-Wiederholung: P17 der Startaufstellung steht 4 s.
+    auto dreht = [t](const Driver& d) { return d.index == 16 && t > 36 && t < 40; };
     for (Driver& d : m_drivers) {
-        if (t < d.pitUntil)
+        if (t < d.pitUntil || dreht(d))
             continue;
         d.progress += 0.016 * d.pace * (scStatus != QLatin1String("none") ? 0.35 : 1.0);
         d.progress += std::sin(t * 0.7 + d.index) * 0.0009;
@@ -328,7 +340,7 @@ void DemoFeed::emitPayload()
         o["overtake_available"] = pos > 1 && ahead * 3.4 < 1.0;
         o["ers_pct"] = 40 + (d.index * 7) % 60;
         o["ers_mode"] = 1;
-        o["speed"] = inPit ? 0 : static_cast<int>(150 + 130 * std::abs(wave));
+        o["speed"] = inPit ? 0 : dreht(d) ? 12 : static_cast<int>(150 + 130 * std::abs(wave));
         o["gear"] = inPit ? 0 : 3 + static_cast<int>(4 * std::abs(wave));
         o["throttle"] = inPit ? 0.0 : std::max(0.0, wave);
         o["brake"] = inPit ? 0.0 : std::max(0.0, -wave) * 0.9;

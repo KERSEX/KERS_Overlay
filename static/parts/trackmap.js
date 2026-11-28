@@ -12,6 +12,7 @@
 const tmEl = document.getElementById("trackmap");
 let trackBounds = null, trackVer = -1, trackDone = false;
 let trackPtsRaw = [];                       // rohe Konturpunkte
+let trackPitRaw = [], trackPitVer = -1;    // Boxengasse [x, z] (erst nach der ersten Durchfahrt)
 let _tmCos = 1, _tmSin = 0, _tmFlip = true, _tmSig = "";
 const SECTOR_COLORS = { 0: "rgba(255,255,255,0.92)", 1: "#2f7bff", 2: "#e10600" };
 
@@ -83,7 +84,10 @@ function buildTrackPaths() {
     }
     flush(trackPtsRaw[0]);   // Schleife schliessen
   }
-  g.innerHTML = casing + colors;
+  // Ganz unten die Boxengasse: duenner und grau, die Strecke liegt darueber.
+  const pit = trackPitRaw.length > 1 ? (() => { const d = pathFrom(trackPitRaw.map(p => normPoint(p[0], p[1])));
+    return `<path class="tm-pit-casing" d="${d}"></path><path class="tm-pit" d="${d}"></path>`; })() : "";
+  g.innerHTML = pit + casing + colors;
 }
 
 // Marshal-Zonen: gelb geflaggte Abschnitte blinken ueber der Kontur.
@@ -119,6 +123,9 @@ async function refreshTrack() {
     trackDone = !!t.done;
     // Karte wird erst gezeichnet UND gezeigt, wenn die Strecke fertig gelernt ist.
     if (!t.done || !t.pts || t.pts.length < 20) return;
+    const pitNeu = (t.pit_ver ?? 0) !== trackPitVer;
+    if (pitNeu) { trackPitVer = t.pit_ver ?? 0; trackPitRaw = t.pit || []; }
+    if (pitNeu && t.ver === trackVer) buildTrackPaths();
     if (t.ver !== trackVer) {
       trackVer = t.ver;
       trackPtsRaw = smoothLoop(t.pts);   // Kontur glaetten (Zittern raus), frac/Sektor bleiben
@@ -168,14 +175,15 @@ function updateTrackmap(drivers, focusIdx, connected, session) {
     else if (!retired) { delete dnfGhost[d.index]; dnfDone.delete(String(d.index)); }   // wieder aktiv -> Merker zurueck
   });
   drivers.forEach(d => {
-    if (!d.pos_xz || d.dnf || d.dsq || d.in_pit) return;   // ausgeschieden / Box -> normaler Dot aus
+    // Box: nur wenn die Boxengasse gezeichnet ist (sonst stuende der Punkt neben der Strecke)
+    if (!d.pos_xz || d.dnf || d.dsq || (d.in_pit && trackPitRaw.length < 2)) return;
     if (session && session.is_quali && (d.driver_status || 0) === 0) return;   // Garage -> nicht auf die Map
     // Stehende Autos ausblenden: seit >1,5 s < 3 m bewegt -> steht (geparkt/Crash) -> weg
     const wx = d.pos_xz[0], wz = d.pos_xz[1];
     const rec = carMove[d.index];
     if (!rec) { carMove[d.index] = { x: wx, z: wz, t: now }; }
     else if (Math.hypot(wx - rec.x, wz - rec.z) > 3) { rec.x = wx; rec.z = wz; rec.t = now; }
-    else if (now - rec.t > 1500) return;                   // steht -> Dot nicht zeichnen
+    else if (now - rec.t > 1500 && !d.in_pit) return;      // steht -> Dot nicht zeichnen (Boxenstopp bleibt)
     const p = normPoint(wx, wz);
     if (!p) return;
     seen.add(String(d.index));
@@ -197,7 +205,7 @@ function updateTrackmap(drivers, focusIdx, connected, session) {
     c.setAttribute("cy", p[1].toFixed(1));
     c.setAttribute("r", r.toFixed(2));
     c.classList.toggle("focused", d.index === focusIdx);
-    c.classList.remove("retired"); grp.style.opacity = "";   // (falls vorher Ghost) wieder normal
+    c.classList.remove("retired"); grp.style.opacity = d.in_pit ? "0.55" : "";   // Ghost vorher / Box halb durchsichtig
     if (CFG.mapnumbers) {
       tx.style.display = "";
       tx.setAttribute("x", p[0].toFixed(1));

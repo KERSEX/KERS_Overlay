@@ -148,6 +148,7 @@ RaceState::RaceState(SettingsStore& settings, TrackStore& tracks)
     , m_tracks(tracks)
     , m_clock(&wallSec)
     , m_learner(tracks, m_outline)
+    , m_pit(tracks)
 {
     // Ausrichtung je Strecke: einmal zurechtgedreht, ab dann richtig.
     m_tracks.setAusrichtungAnwenden([this](const TrackEntry& e) {
@@ -221,6 +222,7 @@ void RaceState::sessionWechsel()
     m_lights = StartLights{};
     // Neue Session -> Trackmap neu lernen (nicht die alte Kontur zeigen).
     m_learner.sessionNeu();
+    m_pit.sessionNeu();
 }
 
 int RaceState::feed(const QByteArray& d)
@@ -322,8 +324,10 @@ void RaceState::handleSession(const QByteArray& d)
     }
 
     // Streckenwechsel -> Kontur neu bestimmen. Greift auch beim allerersten Paket.
-    if (!m_session.has_track_id || m_session.track_id != trackId)
+    if (!m_session.has_track_id || m_session.track_id != trackId) {
         m_learner.streckeGewechselt(trackId, trackLength);
+        m_pit.streckeGewechselt(trackId, trackLength);
+    }
 
     const TrackInfo ti = trackInfo(trackId);
     m_session.has_track_id = true;
@@ -584,7 +588,10 @@ void RaceState::handleMotion(const QByteArray& d)
         }
     }
     m_motionTime = now();
-    m_learner.learn(m_carPos, learnerCars(), m_session.track_length, m_session.track_id);
+    const QList<LearnerCar> cars = learnerCars();
+    m_learner.learn(m_carPos, cars, m_session.track_length, m_session.track_id);
+    if (m_session.has_track_id)
+        m_pit.learn(m_carPos, cars, m_session.track_id);
 }
 
 // ── PID 8: Final Classification ──────────────────────────────────────────────

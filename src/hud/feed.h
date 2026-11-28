@@ -29,6 +29,7 @@ public:
     /// holt die Bruecke beides vom Server.
     virtual bool hasOwnExtras() const { return false; }
     virtual QJsonArray trackPoints() const { return {}; }
+    virtual QJsonArray pitPoints() const { return {}; }      // Boxengasse [x, z]
     virtual QJsonObject championship() const { return {}; }
 
 signals:

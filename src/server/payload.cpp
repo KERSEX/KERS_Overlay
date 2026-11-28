@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace kers::server {
 
@@ -282,6 +283,39 @@ QJsonObject trackJson(RaceState& st)
     QJsonArray pts;
     for (const TrackPt& p : o.pts)
         pts.append(QJsonArray{p.x, p.z, p.frac, p.sector});
+    // Boxengasse: der gelernte Weg beginnt erst an der Einfahrtslinie - vorn und hinten
+    // schraeg an die Kontur anschliessen (Abzweig ein Stueck davor, Einmuendung danach).
+    QJsonArray pit;
+    const QList<QPointF>& bg = st.boxengasse().punkte();
+    const int n = int(o.pts.size());
+    auto anschluss = [&](QPointF q, int richtung) -> std::optional<QPointF> {
+        int best = -1;
+        double bestD = 80.0;
+        for (int i = 0; i < n; ++i) {
+            const double d = std::hypot(o.pts[i].x - q.x(), o.pts[i].z - q.y());
+            if (d < bestD) {
+                bestD = d;
+                best = i;
+            }
+        }
+        if (best < 0)
+            return std::nullopt;
+        double weg = 0.0;
+        for (int k = 0; k < n && weg < std::min(150.0, bestD * 2.5); ++k) {
+            const int j = (best + richtung + n) % n;
+            weg += std::hypot(o.pts[j].x - o.pts[best].x, o.pts[j].z - o.pts[best].z);
+            best = j;
+        }
+        return QPointF(o.pts[best].x, o.pts[best].z);
+    };
+    if (bg.size() >= 2) {
+        if (const auto a = anschluss(bg.first(), -1))
+            pit.append(QJsonArray{py::round(a->x(), 1), py::round(a->y(), 1)});
+        for (const QPointF& p : bg)
+            pit.append(QJsonArray{py::round(p.x(), 1), py::round(p.y(), 1)});
+        if (const auto b = anschluss(bg.last(), 1))
+            pit.append(QJsonArray{py::round(b->x(), 1), py::round(b->y(), 1)});
+    }
     QJsonObject dbg;
     dbg["ref_idx"] = ref ? QJsonValue(*ref) : QJsonValue::Null;
     dbg["start_prog"] = l.startProg() ? QJsonValue(*l.startProg()) : QJsonValue::Null;
@@ -289,7 +323,7 @@ QJsonObject trackJson(RaceState& st)
     dbg["dist_m"] = static_cast<int>(std::lround(l.dist()));
     dbg["tl"] = tl;
     return QJsonObject{{"pts", pts}, {"done", o.done}, {"ver", o.ver}, {"lernt", lernt},
-                       {"punkte", o.pts.size()}, {"_dbg", dbg}};
+                       {"punkte", o.pts.size()}, {"pit", pit}, {"pit_ver", st.boxengasse().ver()}, {"_dbg", dbg}};
 }
 
 QJsonObject tracksJson(const RaceState& st)

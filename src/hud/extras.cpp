@@ -63,12 +63,14 @@ void Trackmap::refresh()
     m_source->get(QStringLiteral("/api/track"), [this](const QJsonObject& t) { onTrack(t); });
 }
 
-void Trackmap::loadPoints(const QJsonArray& pts, int ver)
+void Trackmap::loadPoints(const QJsonArray& pts, int ver, const QJsonArray& pit)
 {
     QJsonObject t;
     t["done"] = true;
     t["pts"] = pts;
     t["ver"] = ver;
+    t["pit"] = pit;
+    t["pit_ver"] = pit.isEmpty() ? 0 : ver;
     onTrack(t);
 }
 
@@ -80,8 +82,23 @@ void Trackmap::onTrack(const QJsonObject& t)
     if (!m_done || pts.size() < 20)
         return;
     const int ver = ji(t, "ver");
-    if (ver == m_ver)
+    const int pitVer = ji(t, "pit_ver");
+    if (ver == m_ver && pitVer == m_pitVer)
         return;
+    if (pitVer != m_pitVer) {
+        // Boxengasse kommt unabhaengig von der Kontur (erst bei der ersten Durchfahrt).
+        m_pitVer = pitVer;
+        m_pit.clear();
+        for (const QJsonValue& v : t.value(QLatin1String("pit")).toArray()) {
+            const QJsonArray a = v.toArray();
+            if (a.size() >= 2)
+                m_pit.append(QPointF(a.at(0).toDouble(), a.at(1).toDouble()));
+        }
+        if (ver == m_ver) {
+            buildContour();
+            return;
+        }
+    }
     m_ver = ver;
 
     QList<Pt> raw;
@@ -218,7 +235,15 @@ void Trackmap::buildContour()
         m.insert("points", pointList(pts));
         return m;
     };
-    // Unterste Schicht: eine durchgehende dunkle Linie ("Casing") als Trennstreifen.
+    // Ganz unten die Boxengasse: duenner und grau, die Strecke liegt darueber.
+    if (m_pit.size() >= 2) {
+        QList<QPointF> gasse;
+        for (const QPointF& p : m_pit)
+            gasse.append(*norm(p.x(), p.y()));
+        parts.append(part(QStringLiteral("#0b0b12"), 2.8, gasse));
+        parts.append(part(QStringLiteral("#8c8c98"), 1.1, gasse));
+    }
+    // Darueber eine durchgehende dunkle Linie ("Casing") als Trennstreifen.
     parts.append(part(QStringLiteral("#0b0b12"), 4.4, loop));
 
     if (!hasMeta) {
@@ -353,7 +378,9 @@ void Trackmap::update(const QList<QJsonObject>& drivers, int focusIndex, bool co
     QVariantList cars;
     for (const QJsonObject& d : drivers) {
         const QJsonArray pos = d.value(QLatin1String("pos_xz")).toArray();
-        if (pos.size() < 2 || jb(d, "dnf") || jb(d, "dsq") || jb(d, "in_pit"))
+        // In der Box nur, wenn die Boxengasse gezeichnet ist - sonst stuende der Punkt neben der Strecke.
+        const bool inPit = jb(d, "in_pit");
+        if (pos.size() < 2 || jb(d, "dnf") || jb(d, "dsq") || (inPit && m_pit.isEmpty()))
             continue;
         if (isQuali && ji(d, "driver_status") == 0)
             continue;                                      // Garage -> nicht auf die Karte
@@ -364,8 +391,8 @@ void Trackmap::update(const QList<QJsonObject>& drivers, int focusIndex, bool co
             m_move[idx] = Move{wx, wz, nowMs};
         } else if (std::hypot(wx - rec.value().x, wz - rec.value().z) > STOPPED_M) {
             m_move[idx] = Move{wx, wz, nowMs};
-        } else if (nowMs - rec.value().t > STOPPED_MS) {
-            continue;                                      // steht (geparkt/Crash) -> weg
+        } else if (nowMs - rec.value().t > STOPPED_MS && !inPit) {
+            continue;                                      // steht (geparkt/Crash) -> weg; im Boxenstopp bleibt er
         }
         const auto p = norm(wx, wz);
         if (!p)
@@ -379,7 +406,7 @@ void Trackmap::update(const QList<QJsonObject>& drivers, int focusIndex, bool co
         c.insert("color", Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff")));
         c.insert("focused", focused);
         c.insert("retired", false);
-        c.insert("opacity", 1.0);
+        c.insert("opacity", inPit ? 0.55 : 1.0);
         c.insert("label", showNumbers && ji(d, "position") > 0 ? QString::number(ji(d, "position")) : QString());
         cars.append(c);
     }

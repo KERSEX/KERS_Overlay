@@ -32,6 +32,7 @@ public:
     void setHz(int hz) override;
     bool hasOwnExtras() const override { return true; }
     QJsonArray trackPoints() const override { return m_track; }
+    QJsonArray pitPoints() const override { return m_pit; }
     QJsonObject championship() const override;
 
 private:
@@ -60,6 +61,7 @@ private:
     QTimer m_timer;
     QList<Driver> m_drivers;
     QJsonArray m_track;
+    QJsonArray m_pit;
     QJsonObject m_settings;
     int m_rcId = 0;
     double m_rcNext = 12.0;        // erste Rennleitungs-Meldung nach 12 s

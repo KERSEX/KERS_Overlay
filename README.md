@@ -314,26 +314,48 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Höhenprofil, Namensschilder. Oben steht, was man sieht: `FIGHT FOR P6`,
   `OVERTAKE FOR P3 · NAME`, `PIT STOP · NAME`, `HOT LAP · NAME`, `LEADER · NAME`
   oder `P5 · NAME`, rechts `VIRTUAL CAM` (welche Kamera läuft, steht nicht da).
+  Namensschilder dicht fahrender Autos rücken übereinander statt sich zu verdecken.
 * **Kameras:** Vogel (fast senkrecht von oben, Fahrtrichtung oben), Verfolger
   (schräg von hinten oben), Heli (hoch, seitlich, Teleobjektiv), Onboard
   (T-Kamera über dem Helm: Halo, Lenkrad, Vorderreifen), Heck (Blick zurück über
-  den Heckflügel) und feste TV-Kameras an der Kurvenaußenseite. Die Autos neigen
-  sich mit dem Höhenprofil.
+  den Heckflügel) und feste TV-Kameras: eine an jeder Kurve (außen am Scheitel,
+  Schikanen teilen sich eine), auf langen Geraden alle 600 m eine. Die Autos
+  neigen sich mit dem Höhenprofil.
+* **Strecke:** rot-weiße Randsteine in den Kurven (innen die ganze Kurve, außen
+  am Ausgang) und die **Boxengasse**. Die lernt der Server bei der ersten
+  Durchfahrt eines Autos (Boxenstopp, Durchfahrtsstrafe — wer in der Garage
+  startet, zählt nicht) und speichert sie mit der Strecke in `data\tracks.json`.
+  Sie steht auch auf der Trackmap (HUD und Browserquelle); Autos in der Box
+  stehen dann halb durchsichtig darauf, statt zu verschwinden.
 * **Autos nach den 2026er Regeln:** 3,4 m Radstand, 1,9 m breit, rund 5,3 m
   lang; glatte Nase, Seitenkästen mit hohem Einlass, die nach hinten abfallen,
   Airbox über dem Helm, Frontflügel mit drei Elementen, Leitbleche vor den
   Seitenkästen, Heckflügel ohne Beam-Wing mit roten Lichtern an den Endplatten,
   großer Diffusor, Räder ohne Abdeckungen, Querlenker, Halo, Spiegel.
-* **Auto-Kamera:** je Motiv wechselt die Einstellung alle 8 s — im Kampf TV,
-  Heckkamera des Vorderen (zeigt den Angreifer), Verfolger, Onboard des
-  Angreifers.
+* **Auto-Kamera nach Lage:** vor und in einer Kurve die TV-Kamera dort, auf der
+  Geraden im Wechsel Heli, Verfolger und TV — im engen Kampf (< 0,5 s) auch die
+  Onboard des Angreifers und die Heckkamera des Vorderen. Eine Einstellung läuft
+  4 bis 10 s; ein Überholmanöver wird nicht zerschnitten.
 * **Auto-Regie:** sucht selbst Kämpfe (< 1 s), frische Überholmanöver,
-  Boxenstopps, den Führenden und in der Quali die schnellen Runden. Sie zeigt
-  **nie ein Auto, das gerade im Spielbild ist** — also nicht das Kamera-Auto und
-  nichts im Umkreis von rund 300 m Strecke bzw. 150 m Luftlinie. Unter Safety
+  Boxenstopps, den Führenden und in der Quali die schnellen Runden — nach
+  **Wichtigkeit**: je weiter vorn, je enger und je mehr der Abstand gerade
+  schrumpft, desto lieber (ein Kampf um P3 schlägt einen gleich engen um P15).
+  Sie zeigt **nie ein Auto, das gerade im Spielbild ist** — nicht das
+  Kamera-Auto und nichts in einer Zone darum. Wie groß die ist, hängt an der
+  Kamera im Spiel (Einstellungen › *VirtualCam* › *Spielkamera im Stream*):
+  *TV-Kameras* 300 m vor und hinter dem Auto (Vorgabe), *Verfolger/Heli* 300 m
+  vor und 80 m hinter, *Onboard/Cockpit* 250 m vor und 40 m hinter (Spiegel).
+  Das Spiel meldet seine Kamera nicht, deshalb die Einstellung. Unter Safety
   Car, VSC, in der Einführungsrunde und in den ersten zwei Runden gibt es keine
   Kämpfe (das Feld ist dann ohnehin dicht). Ist das Kamera-Auto unbekannt oder
   alles in der Nähe, blendet sich das Bild-im-Bild aus.
+* **Wiederholungen** (`REPLAY` oben links): Überholmanöver (höchstens eins je
+  30 s, das um den besseren Platz), **Unfälle und Dreher** (an der Stelle sonst
+  schnell, plötzlich fast stehend) und **Ausfälle auf der Strecke** (DNF, nicht
+  in der Boxengasse) laufen ein paar Sekunden später noch einmal — mit dem
+  ganzen Feld von damals, aus der TV-Kamera am Ort oder dem Heli. Wiederholt
+  wird nur, was das Spielbild in dem Moment nicht gezeigt hat. Wählt die Regie
+  einen Fahrer, gibt es keine Wiederholungen.
 * **Steuerung in der Regie**, Karte *VirtualCam*: an/aus, Kamera (Auto,
   Vogel, Heli, Verfolger, Onboard, Heck, TV) und Ziel (Auto-Regie oder ein
   bestimmter Fahrer — der darf dann auch im Spielbild sein). *Alles ausblenden*

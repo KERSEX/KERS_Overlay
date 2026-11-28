@@ -219,6 +219,60 @@ private slots:
         learner.learn({{0, QPointF(1, 1)}, {1, QPointF(2, 2)}}, {a, b}, 3000, 7);
         QCOMPARE(*learner.refIdx(), 1);
     }
+
+    void boxengasseAusEinerDurchfahrt()
+    {
+        // Auto 0 faehrt auf der Strecke, ~400 m durch die Box (in_pit) und wieder hinaus:
+        // sein Weg ist die Boxengasse, wird mit der Strecke gespeichert und wieder geladen.
+        // Auto 1 steht von Anfang an in der Box (Garage) - dem fehlt die Einfahrt.
+        QTemporaryDir dir;
+        const QString user = dir.filePath("tracks.json");
+        auto fahren = [](PitLaneLearner& pit, int strecke) {
+            LearnerCar car{0, 1, false, false, false, false, 1, 0.0, 0};
+            const LearnerCar garage{1, 2, true, false, false, false, 1, 0.0, 0};
+            for (double x = 0; x <= 600; x += 2) {
+                car.inPit = x > 100 && x < 500;
+                pit.learn({{0, QPointF(x, car.inPit ? 20 : 0)}, {1, QPointF(x, 40)}}, {car, garage}, strecke);
+            }
+        };
+        int punkte = 0;
+        {
+            TrackStore store(dir.filePath("keins.json"), user);
+            TrackOutline o;
+            for (int i = 0; i < 100; ++i)
+                o.pts.append(TrackPt{i * 30.0, 0, i / 100.0, 0});
+            store.sichern(7, 3000, o);
+            PitLaneLearner pit(store);
+            pit.streckeGewechselt(7, 3000);
+            QVERIFY(pit.punkte().isEmpty());
+            const int ver = pit.ver();
+            fahren(pit, 7);
+            punkte = int(pit.punkte().size());
+            QVERIFY2(punkte >= 90 && punkte <= 110, qPrintable(QString::number(punkte)));   // ~400 m / 4 m
+            QCOMPARE(pit.punkte().first(), QPointF(102, 20));
+            QCOMPARE(pit.punkte().last(), QPointF(500, 0));
+            QCOMPARE(pit.ver(), ver + 1);
+            QCOMPARE(store.eintrag(7)->pit.size(), punkte);
+        }
+        TrackStore neu(dir.filePath("keins.json"), user);
+        PitLaneLearner geladen(neu);
+        geladen.streckeGewechselt(7, 3000);
+        QCOMPARE(int(geladen.punkte().size()), punkte);
+        geladen.streckeGewechselt(7, 4200);                          // andere Laenge = andere Strecke
+        QVERIFY(geladen.punkte().isEmpty());
+
+        // Noch keine Kontur: die Boxengasse wartet und kommt mit der ersten Runde in die Datei.
+        PitLaneLearner frueh(neu);
+        frueh.streckeGewechselt(9, 3000);
+        fahren(frueh, 9);
+        QVERIFY(!frueh.punkte().isEmpty());
+        QVERIFY(!neu.istEigen(9));
+        TrackOutline o9;
+        for (int i = 0; i < 100; ++i)
+            o9.pts.append(TrackPt{i * 30.0, 5, i / 100.0, 0});
+        neu.sichern(9, 3000, o9);
+        QCOMPARE(neu.eintrag(9)->pit.size(), frueh.punkte().size());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstTracks)

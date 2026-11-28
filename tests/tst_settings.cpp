@@ -5,6 +5,7 @@
 #include "constants.h"
 #include "jsonfile.h"
 
+#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QTemporaryDir>
@@ -87,6 +88,25 @@ private slots:
         QCOMPARE(s.champPath(), dir.filePath("liga.json"));
         s.apply({{"champ_file", ""}});
         QCOMPARE(s.champPath(), QStringLiteral(":/championship.json"));
+    }
+
+    void eigeneLogosAusDataLogos()
+    {
+        // Eigene Logos liegen in <Datenordner>\logos - sie stehen in der Liste und lassen
+        // sich waehlen, auch mit Leerzeichen und Pfad davor. Andere Endungen zaehlen nicht.
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkdir(QStringLiteral("logos")));
+        for (const char* name : {"Meine Liga.png", "notiz.txt"}) {
+            QFile f(QDir(dir.path()).filePath(QStringLiteral("logos/") + QLatin1String(name)));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("x");
+        }
+        SettingsStore s(dir.path());
+        QVERIFY(s.listLogos().contains(QStringLiteral("Meine Liga.png")));
+        QVERIFY(!s.listLogos().contains(QStringLiteral("notiz.txt")));
+        QCOMPARE(nach({{"tower_logo", "Meine Liga.png"}}, "tower_logo", &s), QJsonValue("Meine Liga.png"));
+        QCOMPARE(nach({{"tower_logo", "C:\\irgendwo\\Meine Liga.png"}}, "tower_logo", &s), QJsonValue("Meine Liga.png"));
+        QCOMPARE(nach({{"tower_logo", "fehlt.png"}}, "tower_logo", &s), QJsonValue(""));
     }
 
     void kameraTaste()

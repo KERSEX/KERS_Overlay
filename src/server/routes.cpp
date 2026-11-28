@@ -97,7 +97,10 @@ HttpResponse KersServer::staticFile(const HttpRequest& req, const QString& rel) 
     if (clean.isEmpty() || clean.startsWith(QLatin1String("..")) || clean.startsWith(QLatin1Char('/'))
         || clean.contains(QLatin1String("/../")) || clean == QLatin1String("."))
         return HttpResponse::error(404);
-    const QString pfad = QStringLiteral(":/static/") + clean;
+    QString pfad = QStringLiteral(":/static/") + clean;
+    // Eigene Logos aus data\logos vor den mitgelieferten - dieselbe URL fuer beide.
+    if (clean.startsWith(QLatin1String("logos/")) && QFileInfo(QDir(m_dataDir).filePath(clean)).isFile())
+        pfad = QDir(m_dataDir).filePath(clean);
     QFileInfo info(pfad);
     if (!info.exists() || info.isDir())
         return HttpResponse::error(404);
@@ -616,7 +619,19 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     }
     if (p == QLatin1String("/api/logos")) {
         KERS_METHODS("GET")
-        return HttpResponse::json({{"logos", QJsonArray::fromStringList(SettingsStore::listLogos())}});
+        return HttpResponse::json({{"logos", QJsonArray::fromStringList(m_settings.listLogos())},
+                                   {"dir", QDir::toNativeSeparators(QDir(m_dataDir).filePath(QStringLiteral("logos")))},
+                                   {"local", zugang.verdict == AccessGuard::Verdict::Local}});
+    }
+    if (p == QLatin1String("/api/logos/open")) {
+        // Oeffnet den Ordner auf DIESEM PC - wie /api/designs/open nur von hier aus.
+        KERS_METHODS("POST")
+        if (zugang.verdict != AccessGuard::Verdict::Local)
+            return HttpResponse::json({{"error", "Nur am PC mit KERS"}}, 403);
+        const QString ordner = QDir(m_dataDir).filePath(QStringLiteral("logos"));
+        QDir().mkpath(ordner);
+        QDesktopServices::openUrl(QUrl::fromLocalFile(ordner));
+        return HttpResponse::json({{"ok", true}});
     }
     if (p == QLatin1String("/api/champfiles")) {
         KERS_METHODS("GET")

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.8 — Einstellungen
+<!-- KERS-VERSION: 0.0.9 — Einstellungen
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -311,7 +311,7 @@ h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-
     <h2>Branding</h2>
     <div class="row"><label>Titel<small>Text-Slot oben im Tower-Header (leer = aus)</small></label>
       <div class="ctl"><input type="text" data-str="brand_title" placeholder="KERS F1 OVERLAY" style="width:190px;padding:6px 8px"></div></div>
-    <div class="row"><label>Logo im Tower<small>Dateien aus <code>static/logos/</code> — dort einfach reinlegen</small></label>
+    <div class="row"><label>Logo im Tower<small>Eigene Bilder in <code id="logoDir">data\logos</code> legen (neben der EXE) — sie erscheinen hier von selbst</small></label>
       <div class="ctl"><button type="button" class="logobtn" id="logoBtn">
         <img id="logoBtnImg" alt="" style="display:none">
         <span class="lb-name" id="logoBtnName">— kein Logo —</span><span class="lb-chev">▼</span>
@@ -320,6 +320,7 @@ h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-
       <div class="pv-head"><img id="pvLogo" alt="" style="display:none"><span class="pv-title">RUNDE 5 / 18</span></div>
       <div class="pv-note">Vorschau der Tower-Kopfzeile</div>
     </div>
+    <div class="psave"><button type="button" id="logoOpen" style="background:rgba(255,255,255,.06);color:var(--txt)">Logos-Ordner öffnen</button></div>
     <div class="row"><label>Logo-Position</label>
       <div class="ctl"><select class="sel" data-sel="tower_logo_pos">
         <option value="left">oben links</option><option value="right">oben rechts</option>
@@ -1370,14 +1371,19 @@ setInterval(loadObs, 5000);
 // Galerie statt Dropdown: bei Logos sagt der Dateiname wenig, das Bild alles. Die Kacheln
 // und die Vorschau laufen auf demselben Verlauf wie die echte Kopfzeile — sonst sieht ein
 // transparentes PNG hier ganz anders aus als später im Overlay.
-let LOGOS = [];
+let LOGOS = [], LOGO_INFO = {};
 const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
 
 async function loadLogos(){
-  try{ LOGOS = (await (await fetch("/api/logos")).json()).logos || []; }catch(e){ LOGOS = []; }
+  try{ LOGO_INFO = await (await fetch("/api/logos")).json(); }catch(e){ LOGO_INFO = {}; }
+  LOGOS = LOGO_INFO.logos || [];
 }
 function renderLogoUI(){
   const cur = S.tower_logo || "";
+  // Eigene Logos liegen in data\logos auf dem KERS-PC; den Ordner oeffnen geht nur dort.
+  const dir = document.getElementById("logoDir"), open = document.getElementById("logoOpen");
+  if(dir) dir.textContent = LOGO_INFO.dir || "data\\logos";
+  if(open) open.disabled = !LOGO_INFO.local;
   const img = document.getElementById("logoBtnImg"), name = document.getElementById("logoBtnName");
   if(img && name){
     if(cur){ img.src = logoUrl(cur); img.style.display = ""; name.textContent = cur; }
@@ -1402,7 +1408,7 @@ function renderLogoGrid(){
   if(!body) return;
   if(!LOGOS.length){
     body.innerHTML = `<div class="lempty">Noch keine Bilder gefunden.<br>`
-      + `Leg deine Logos einfach in <code>static/logos/</code> — erlaubt sind `
+      + `Leg deine Logos einfach in <code>${esc(LOGO_INFO.dir || "data\\logos")}</code> — erlaubt sind `
       + `<code>.png .jpg .jpeg .webp .gif .svg</code>.<br>`
       + `Die Liste aktualisiert sich von selbst, spätestens nach 15 Sekunden.</div>`;
     return;
@@ -1420,6 +1426,9 @@ const esc = s => String(s).split("&").join("&amp;").split("<").join("&lt;").spli
 function openLogoPicker(){ renderLogoGrid(); document.getElementById("logoModal").classList.add("open"); }
 function closeLogoPicker(){ document.getElementById("logoModal").classList.remove("open"); }
 
+document.getElementById("logoOpen").addEventListener("click", ()=>{
+  fetch("/api/logos/open", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+});
 document.addEventListener("click", e=>{
   if(e.target.closest("#logoBtn")){ openLogoPicker(); return; }
   if(e.target.id==="logoClose" || e.target.id==="logoModal"){ closeLogoPicker(); return; }

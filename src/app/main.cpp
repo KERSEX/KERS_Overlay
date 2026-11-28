@@ -280,6 +280,7 @@ int main(int argc, char* argv[])
             << "- Daten:" << paths::dataDir() << "- SSL:" << QSslSocket::supportsSsl();
     if (!umgezogen.isEmpty())
         qInfo().noquote() << "[HUD] Nach data/ verschoben:" << umgezogen.join(QStringLiteral(", "));
+    paths::logosDir();                       // data\logos fuer eigene Logos (mit README.txt)
     // Reste eines Updates wegraeumen (.bak/.new/_kers_update.bat) - dass dieser
     // Code laeuft, beweist, dass die neue Fassung startet.
     const QStringList weg = app::altlastenAufraeumen(QCoreApplication::applicationFilePath());

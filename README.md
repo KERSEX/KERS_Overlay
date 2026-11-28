@@ -370,6 +370,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 * Der Server liest dafür aus dem Motion-Paket jetzt auch Höhe und Fahrtrichtung
   (`pos_y`, `heading` je Fahrer in `/api/live`), Positionen auf den Zentimeter
   und wann das Paket kam (`session.motion_t`).
+* **Eigene Logos:** einfach in `data\logos` neben der EXE legen — KERS legt den
+  Ordner beim Start samt kurzer Anleitung an. Sie stehen in den Einstellungen
+  unter *Branding › Logo im Tower* neben den mitgelieferten; *Logos-Ordner
+  öffnen* springt direkt hin. Heißt eine Datei wie ein mitgeliefertes Logo, gilt
+  die eigene. Läuft das HUD auf einem zweiten PC, braucht es die Datei dort auch.
 
 ---
 

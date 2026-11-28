@@ -52,8 +52,9 @@ public:
     QString layoutSichern(const QString& name);
     void layoutLoeschen(const QString& name);
 
-    /// Dateinamen in :/static/logos (fuer tower_logo).
-    static QStringList listLogos();
+    /// Logo-Dateinamen fuer tower_logo: mitgelieferte (:/static/logos) und eigene
+    /// (<Datenordner>\logos), nach Namen sortiert, jeder Name einmal.
+    QStringList listLogos() const;
     /// .json-Dateien im Datenordner, championship.json immer zuerst.
     QStringList listChampFiles() const;
     /// Datei, aus der der WM-Stand gelesen wird (gewaehlt -> championship.json -> eingebettet).

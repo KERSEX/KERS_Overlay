@@ -28,6 +28,10 @@ QString dataDir();
 /// Datei im Datenordner, z.B. dataFile("hud_state.json").
 QString dataFile(const QString& name);
 
+/// Eigene Logos fuer den Tower-Kopf: <dataDir>\logos, wird samt README.txt angelegt.
+/// Gleicher Name wie ein mitgeliefertes Logo -> das eigene gilt.
+QString logosDir();
+
 /// Wurzel der eingebetteten Assets als QML-taugliche URL: "qrc:/static".
 QString assetRootUrl();
 

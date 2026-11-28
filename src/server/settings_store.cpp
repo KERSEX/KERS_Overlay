@@ -257,7 +257,7 @@ bool SettingsStore::apply(const QJsonObject& patch)
         if (!def.contains(k))
             continue;
         const QString sv = py::toStr(v);
-        // Logo-Name: nur ein Dateiname aus static/logos/, kein Pfad ("../").
+        // Logo-Name: nur ein Dateiname aus static/logos/ oder data\logos, kein Pfad ("../").
         if (k == QLatin1String("tower_logo")) {
             const QString name = py::basename(v);
             m_settings[k] = (!name.isEmpty() && listLogos().contains(name)) ? name : QString();
@@ -402,14 +402,17 @@ void SettingsStore::layoutLoeschen(const QString& name)
     saveLayouts();
 }
 
-QStringList SettingsStore::listLogos()
+QStringList SettingsStore::listLogos() const
 {
+    // Mitgelieferte stecken in der EXE, eigene legt man in data\logos (ab 0.3.3).
+    // Gleicher Name: eine Zeile - ausgeliefert wird dann die eigene (staticFile, Theme).
     static const QStringList exts = {"png", "jpg", "jpeg", "webp", "gif", "svg"};
     QStringList out;
-    const QDir dir(QStringLiteral(":/static/logos"));
-    for (const QString& f : dir.entryList(QDir::Files, QDir::Name))
-        if (exts.contains(QFileInfo(f).suffix().toLower()))
-            out << f;
+    for (const QString& ordner : {QStringLiteral(":/static/logos"), QDir(m_dataDir).filePath(QStringLiteral("logos"))})
+        for (const QString& f : QDir(ordner).entryList(QDir::Files, QDir::Name))
+            if (exts.contains(QFileInfo(f).suffix().toLower()) && !out.contains(f, Qt::CaseInsensitive))
+                out << f;
+    std::sort(out.begin(), out.end(), [](const QString& a, const QString& b) { return a.compare(b, Qt::CaseInsensitive) < 0; });
     return out;
 }
 

@@ -30,6 +30,17 @@ QString dataFile(const QString& name)
     return QDir(dataDir()).filePath(name);
 }
 
+QString logosDir()
+{
+    const QString ordner = dataFile(QStringLiteral("logos"));
+    if (QDir().mkpath(ordner)) {
+        const QString liesmich = QDir(ordner).filePath(QStringLiteral("README.txt"));
+        if (!QFileInfo::exists(liesmich) && QFile::copy(QStringLiteral(":/static/logos/README.txt"), liesmich))
+            QFile::setPermissions(liesmich, QFile::ReadOwner | QFile::WriteOwner | QFile::ReadOther);   // aus der EXE kommt sie schreibgeschuetzt
+    }
+    return ordner;
+}
+
 QString assetRootUrl()
 {
     return QStringLiteral("qrc:/static");

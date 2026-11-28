@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QDirIterator>
+#include <QFileInfo>
 #include <QFontDatabase>
 #include <QJsonArray>
 #include <QUrl>
@@ -298,10 +299,15 @@ QString Theme::damage(const QString& part) const
 
 QString Theme::brandLogo(const QString& filename) const
 {
-    // Eigenes Logo im Tower-Kopf (static/logos/, Auswahl in den Settings).
-    // Dateinamen enthalten Leerzeichen ("GFL Cut.png") - deshalb percent-encoded.
+    // Logo im Tower-Kopf (Auswahl in den Settings): ein eigenes aus data\logos geht vor,
+    // sonst das mitgelieferte. Dateinamen enthalten Leerzeichen ("GFL Cut.png") -
+    // deshalb percent-encoded bzw. ueber fromLocalFile.
+    // shortcut: ein HUD auf einem zweiten PC sucht in SEINEM data\logos - die Datei muss dann dort auch liegen.
     if (filename.isEmpty())
         return QString();
+    const QString eigen = QDir(paths::dataDir()).filePath(QStringLiteral("logos/") + filename);
+    if (QFileInfo(eigen).isFile())
+        return QUrl::fromLocalFile(eigen).toString();
     return m_assetRoot + QStringLiteral("/logos/") + QString::fromUtf8(QUrl::toPercentEncoding(filename));
 }
 

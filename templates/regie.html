@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.13 — Regie-Panel (OBS-Steuerung mit Docks, Twitch-Chat direkt oder eingebettet)
+<!-- KERS-VERSION: 0.0.14 — Regie-Panel (OBS-Steuerung mit Docks, Twitch-Chat direkt oder eingebettet)
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -425,6 +425,9 @@
   #tcMode { flex: none; min-width: 0; padding: 8px; font-size: 11px; font-weight: 700; border-radius: 6px;
             background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); color: #c6c6d0; }
   #tcMode.on { background: #9146ff; border-color: #9146ff; color: #fff; }
+  /* Aufgeklappte Liste: ohne eigene Farben weisse Schrift auf weissem Grund (Fabian 28.11.) */
+  #vcamZiel { color-scheme: dark; }
+  #vcamZiel option { background: #1c1d24; color: #fff; }
 </style>
 </head>
 <body>

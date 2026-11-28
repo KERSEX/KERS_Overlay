@@ -329,7 +329,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   schweben. Dazu rot-weiße Randsteine in den Kurven (innen die ganze Kurve,
   außen am Ausgang) und die **Boxengasse**. Die lernt der Server bei der ersten
   Durchfahrt eines Autos (Boxenstopp, Durchfahrtsstrafe — wer in der Garage
-  startet, zählt nicht) und speichert sie mit der Strecke in `data\tracks.json`.
+  startet, zählt nicht) samt Ein- und Ausfahrtsstraße, also von da, wo das Auto
+  die Strecke verlässt, bis es wieder drauf ist; der Schlenker in die Box beim
+  Stopp fällt heraus. Gespeichert wird sie mit der Strecke in `data\tracks.json`.
+  Eine Boxengasse aus einer früheren Testfassung (ohne Anschluss an die Strecke)
+  wird verworfen und beim nächsten Boxenstopp neu gelernt.
   Sie steht auch auf der Trackmap (HUD und Browserquelle); Autos in der Box
   stehen dann halb durchsichtig darauf, statt zu verschwinden.
 * **Autos nach den 2026er Regeln:** 3,4 m Radstand, 1,9 m breit, rund 5,3 m

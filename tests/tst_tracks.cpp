@@ -249,8 +249,8 @@ private slots:
             fahren(pit, 7);
             punkte = int(pit.punkte().size());
             QVERIFY2(punkte >= 90 && punkte <= 110, qPrintable(QString::number(punkte)));   // ~400 m / 4 m
-            QCOMPARE(pit.punkte().first(), QPointF(102, 20));
-            QCOMPARE(pit.punkte().last(), QPointF(500, 0));
+            QCOMPARE(pit.punkte().first(), QPointF(100, 0));         // ab der Strecke ...
+            QCOMPARE(pit.punkte().last(), QPointF(500, 0));          // ... bis zur Strecke
             QCOMPARE(pit.ver(), ver + 1);
             QCOMPARE(store.eintrag(7)->pit.size(), punkte);
         }
@@ -272,6 +272,48 @@ private slots:
             o9.pts.append(TrackPt{i * 30.0, 5, i / 100.0, 0});
         neu.sichern(9, 3000, o9);
         QCOMPARE(neu.eintrag(9)->pit.size(), frueh.punkte().size());
+    }
+
+    void boxengasseMitStrassenOhneBoxenstopp()
+    {
+        // Einfahrtsstrasse (x 100-160 schraeg weg von der Strecke), in_pit 160-460 auf
+        // z = 20 mit Boxenstopp bei x = 300 (Schlenker auf z = 28, steht dort), dann
+        // Ausfahrtsstrasse zurueck (460-540). Gelernt wird von der Strecke bis zur Strecke,
+        // ohne Schlenker. Eine alte Boxengasse (Enden 20 m neben der Strecke) faellt weg.
+        QTemporaryDir dir;
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline o;
+        for (int i = 0; i < 100; ++i)
+            o.pts.append(TrackPt{i * 30.0, 0, i / 100.0, 0});
+        store.sichern(7, 3000, o);
+        store.boxengasseMerken(7, {QPointF(160, 20), QPointF(460, 20)});   // wie vom alten Lerner
+        PitLaneLearner pit(store);
+        pit.streckeGewechselt(7, 3000);
+        QVERIFY(pit.punkte().isEmpty());
+
+        auto z = [](double x) {
+            if (x < 100 || x > 540)
+                return 0.0;
+            if (x < 160)
+                return 20.0 * (x - 100) / 60;
+            if (x > 460)
+                return 20.0 * (540 - x) / 80;
+            return 20.0 + std::max(0.0, 8.0 - std::abs(x - 300) / 2.5);   // Schlenker in die Box
+        };
+        LearnerCar car{0, 1, false, false, false, false, 1, 0.0, 0};
+        for (double x = 0; x <= 700; x += 2) {
+            car.inPit = x >= 160 && x <= 460;
+            for (int k = 0; k < (x == 300 ? 40 : 1); ++k)             // Boxenstopp: 40 Pakete Stillstand
+                pit.learn({{0, QPointF(x, z(x))}}, {car}, 7);
+        }
+        const QList<QPointF> gasse = pit.punkte();
+        QVERIFY(gasse.size() >= 20);
+        auto text = [](QPointF q) { return QStringLiteral("%1/%2").arg(q.x()).arg(q.y()).toUtf8(); };
+        QVERIFY2(gasse.first().x() < 125 && gasse.first().y() <= 7, text(gasse.first()).constData());
+        QVERIFY2(gasse.last().x() > 505 && gasse.last().y() <= 7, text(gasse.last()).constData());
+        for (const QPointF& q : gasse)
+            QVERIFY2(q.y() <= 20.5, text(q).constData());            // kein Schlenker
+        QCOMPARE(store.eintrag(7)->pit, gasse);
     }
 };
 

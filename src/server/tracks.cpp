@@ -6,6 +6,7 @@
 
 #include <QFile>
 #include <QJsonArray>
+#include <QLineF>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QDebug>
@@ -24,6 +25,35 @@ double abstand(const TrackPt& a, const TrackPt& b)
 
 double round1(double v) { return py::round(v, 1); }
 double round4(double v) { return py::round(v, 4); }
+
+/// Abstand eines Punkts zur Kontur (geschlossene Linie, nicht nur ihre Ecken).
+double abstandZurKontur(const QList<TrackPt>& k, QPointF p)
+{
+    double best = 1e18;
+    for (qsizetype i = 0, n = k.size(); i < n; ++i) {
+        const TrackPt& a = k[i];
+        const TrackPt& b = k[(i + 1) % n];
+        const double dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+        const double t = l2 > 0 ? std::clamp(((p.x() - a.x) * dx + (p.y() - a.z) * dz) / l2, 0.0, 1.0) : 0.0;
+        best = std::min(best, std::hypot(a.x + t * dx - p.x(), a.z + t * dz - p.y()));
+    }
+    return best;
+}
+
+// Boxengasse: so nah an der Streckenmitte zaehlt ein Auto als "auf der Strecke"
+// (halbe Breite + etwas); gespeicherte Boxengassen muessen mit beiden Enden so nah
+// liegen (+ Spiel), sonst stammen sie vom alten Lerner ohne Ein-/Ausfahrtsstrasse.
+constexpr double AUF_STRECKE_M = 7.0;
+constexpr double ENDE_AUF_STRECKE_M = 10.0;
+constexpr int SPUR_PUNKTE = 100;     // je Auto die letzten ~400 m (alle 4 m ein Punkt)
+constexpr int STILL_PROBEN = 20;     // so viele Pakete fast ohne Bewegung = Boxenstopp
+constexpr double STOPP_RAND_M = 45.0;   // davor und danach faellt der Schlenker in die Box raus
+
+bool endenAufStrecke(const QList<QPointF>& pit, const QList<TrackPt>& kontur)
+{
+    return pit.size() >= 2 && kontur.size() >= 10 && abstandZurKontur(kontur, pit.first()) <= ENDE_AUF_STRECKE_M
+           && abstandZurKontur(kontur, pit.last()) <= ENDE_AUF_STRECKE_M;
+}
 
 }  // namespace
 
@@ -439,60 +469,126 @@ void PitLaneLearner::streckeGewechselt(int trackId, int trackLength)
     sessionNeu();
     const TrackEntry* e = m_store.eintrag(trackId);
     const bool passt = e && (trackLength <= 0 || std::abs(e->len - trackLength) <= TRACK_LEN_TOL);
-    m_pit = passt ? e->pit : QList<QPointF>{};
+    // Ohne Anschluss an die Strecke stammt sie vom alten Lerner (nur der in_pit-Teil,
+    // samt Schlenker in die Box - Fabian 28.11.: "sieht komisch aus") -> neu lernen.
+    m_pit = passt && endenAufStrecke(e->pit, e->pts) ? e->pit : QList<QPointF>{};
     ++m_ver;
 }
 
 void PitLaneLearner::sessionNeu()
 {
-    m_drin.clear();
+    m_auto.clear();
     m_fahrt.clear();
 }
 
 void PitLaneLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int trackId)
 {
+    // Mit Kontur gehoeren Ein- und Ausfahrtsstrasse dazu: von da, wo das Auto die Strecke
+    // verlaesst, bis es wieder drauf ist - in_pit gilt nur zwischen den Linien in der Gasse.
+    // Ohne Kontur (Strecke noch nicht gelernt) nur der in_pit-Teil. Kopie: boxengasseMerken
+    // aendert den Speicher.
+    const TrackEntry* e = m_store.eintrag(trackId);
+    const QList<TrackPt> kontur = e && e->pts.size() >= 10 ? e->pts : QList<TrackPt>{};
+    auto aufStrecke = [&](QPointF q) { return abstandZurKontur(kontur, q) <= AUF_STRECKE_M; };
+
     for (const LearnerCar& c : cars) {
         const auto pos = carPos.constFind(c.index);
         if (pos == carPos.cend())
             continue;
         const QPointF p = pos.value();
         const bool drin = c.inPit && !c.dnf && !c.dsq;
-        const auto alt = m_drin.constFind(c.index);
-        const bool bekannt = alt != m_drin.cend();
-        const bool warDrin = bekannt && alt.value();
-        m_drin[c.index] = drin;
+        const bool bekannt = m_auto.contains(c.index);
+        Auto& a = m_auto[c.index];
+        const bool einfahrt = drin && bekannt && !a.drin;
+        a.drin = drin;
+        a.still = bekannt && QLineF(a.zuletzt, p).length() < 0.3 ? a.still + 1 : 0;
+        a.zuletzt = p;
 
-        if (drin && bekannt && !warDrin) {                 // Einfahrt von der Strecke
-            m_fahrt[c.index] = Fahrt{{p}, 0.0};
-            continue;
+        if (einfahrt) {
+            Fahrt neu;
+            for (qsizetype k = a.spur.size() - 1; k >= 0 && !kontur.isEmpty(); --k) {
+                neu.pts.prepend(a.spur[k]);        // Einfahrtsstrasse rueckwaerts
+                if (aufStrecke(a.spur[k]))
+                    break;
+            }
+            neu.pts.append(p);
+            for (qsizetype k = 1; k < neu.pts.size(); ++k)
+                neu.laenge += QLineF(neu.pts[k - 1], neu.pts[k]).length();
+            m_fahrt[c.index] = neu;
         }
+        if (a.spur.isEmpty() || QLineF(a.spur.last(), p).length() >= 4.0) {
+            a.spur.append(p);
+            if (a.spur.size() > SPUR_PUNKTE)
+                a.spur.removeFirst();
+        }
+        if (einfahrt)
+            continue;
         auto f = m_fahrt.find(c.index);
         if (f == m_fahrt.end())
             continue;
-        const double schritt = std::hypot(p.x() - f->pts.last().x(), p.y() - f->pts.last().y());
+        const double schritt = QLineF(f->pts.last(), p).length();
         if (schritt > 300.0) {                             // Rueckblende/Teleport
             m_fahrt.erase(f);
             continue;
         }
         if (drin) {
+            f->zurueck = 0;
+            if (a.still == STILL_PROBEN)
+                f->stopps.append(int(f->pts.size()) - 1);  // steht: Boxenstopp
             if (schritt >= 4.0) {
                 f->pts.append(p);
                 f->laenge += schritt;
             }
             continue;
         }
-        // Ausfahrt: die erste brauchbare Durchfahrt gilt. Eine Boxengasse laeuft ziemlich
-        // gerade von der Ein- zur Ausfahrt - ein Umweg (Garage in der Quali, Sprung) faellt raus.
-        f->pts.append(p);
-        f->laenge += schritt;
-        const double luft = std::hypot(p.x() - f->pts.first().x(), p.y() - f->pts.first().y());
-        if (m_pit.isEmpty() && f->laenge >= 150.0 && f->laenge <= 1500.0 && f->pts.size() >= 20
-            && f->laenge <= luft * 1.8 + 100.0) {
-            m_pit = f->pts;
-            ++m_ver;
-            m_store.boxengasseMerken(trackId, m_pit);
+        // Aus der Gasse: weiter bis wieder auf der Strecke (Ausfahrtsstrasse).
+        if (kontur.isEmpty()) {
+            f->pts.append(p);
+            f->laenge += schritt;
+        } else {
+            if (schritt >= 4.0) {
+                f->pts.append(p);
+                f->laenge += schritt;
+                f->rausWeg += schritt;
+                f->zurueck = aufStrecke(p) ? f->zurueck + 1 : 0;
+            }
+            if (f->zurueck < 3 && f->rausWeg <= 600.0)
+                continue;
+            if (f->zurueck >= 3)
+                f->pts.resize(f->pts.size() - (f->zurueck - 1));   // endet am ersten Punkt auf der Strecke
         }
+        abschliessen(*f, trackId);
         m_fahrt.erase(f);
+    }
+}
+
+void PitLaneLearner::abschliessen(Fahrt f, int trackId)
+{
+    // Die erste brauchbare Durchfahrt gilt.
+    if (!m_pit.isEmpty() || f.pts.size() < 2)
+        return;
+    // Boxenstopp: der Schlenker in die Box und wieder raus gehoert nicht zur Gasse.
+    if (!f.stopps.isEmpty()) {
+        QList<double> s{0.0};
+        for (qsizetype i = 1; i < f.pts.size(); ++i)
+            s.append(s.last() + QLineF(f.pts[i - 1], f.pts[i]).length());
+        QList<QPointF> ohne;
+        for (qsizetype i = 0; i < f.pts.size(); ++i) {
+            bool nah = false;
+            for (int k : std::as_const(f.stopps))
+                nah = nah || std::abs(s[i] - s[k]) < STOPP_RAND_M;
+            if (!nah || i == 0 || i == f.pts.size() - 1)
+                ohne.append(f.pts[i]);
+        }
+        f.pts = ohne;
+    }
+    // Eine Boxengasse laeuft ziemlich gerade von der Ein- zur Ausfahrt - ein Umweg
+    // (Garage in der Quali, Sprung) faellt raus.
+    const double luft = QLineF(f.pts.first(), f.pts.last()).length();
+    if (f.laenge >= 150.0 && f.laenge <= 2500.0 && f.pts.size() >= 20 && f.laenge <= luft * 1.8 + 100.0) {
+        m_pit = f.pts;
+        ++m_ver;
+        m_store.boxengasseMerken(trackId, m_pit);
     }
 }
 

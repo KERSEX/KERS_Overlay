@@ -378,7 +378,7 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
         // Daneben 1,4 m Rand (fuer die Randsteine) und darunter eine Wand bis zum Boden:
         // die Strecke steht auf "Gelaende". Ohne sah man hoeher gelegene Stuecke von unten
         // als schwebendes Band (Fabian 28.11.: "man sieht die Strecke durch").
-        const QVector3D tiefer(0, -0.02f, 0);
+        const QVector3D tiefer(0, -0.15f, 0);   // unter der Boxengasse (-0,08): wo sie dicht daneben liegt, bleibt sie sichtbar
         for (const float s : {1.f, -1.f}) {
             const QVector3D ai = p[i] + li * (s * h) + tiefer, aj = p[j] + lj * (s * h) + tiefer;
             const QVector3D bi = p[i] + li * (s * (h + 1.4f)) + tiefer, bj = p[j] + lj * (s * (h + 1.4f)) + tiefer;
@@ -418,7 +418,7 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
     if (g >= 2) {
         const QColor boxAsphalt(42, 46, 54);
         auto tg = [&](int i) { return (gasse[std::min(i + 1, g - 1)] - gasse[std::max(i - 1, 0)]).normalized(); };
-        const QVector3D tief(0, -0.04f, 0), linieHoch(0, -0.015f, 0);
+        const QVector3D tief(0, -0.08f, 0), linieHoch(0, -0.06f, 0);   // Abstaende fuer die Tiefe der Onboard (nah 5 cm)
         for (int i = 0; i + 1 < g; ++i) {
             const QVector3D li = links(tg(i)), lj = links(tg(i + 1));
             viereck(*m, gasse[i] + li * 5.f + tief, gasse[i] - li * 5.f + tief, gasse[i + 1] - lj * 5.f + tief,

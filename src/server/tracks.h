@@ -155,9 +155,19 @@ private:
     struct Fahrt {
         QList<QPointF> pts;
         double laenge = 0.0;
+        QList<int> stopps;         // Index in pts, wo das Auto stand (Boxenstopp)
+        double rausWeg = 0.0;      // seit dem Ende von in_pit (Ausfahrtsstrasse)
+        int zurueck = 0;           // Punkte in Folge wieder auf der Strecke
     };
+    struct Auto {
+        bool drin = false;         // letzter in_pit-Stand
+        QList<QPointF> spur;       // letzte ~400 m, fuer die Einfahrtsstrasse
+        QPointF zuletzt;
+        int still = 0;             // Pakete in Folge fast ohne Bewegung
+    };
+    void abschliessen(Fahrt f, int trackId);
     TrackStore& m_store;
-    QHash<int, bool> m_drin;       // letzter in_pit-Stand je Auto
+    QHash<int, Auto> m_auto;
     QHash<int, Fahrt> m_fahrt;     // laufende Durchfahrten
     QList<QPointF> m_pit;
     int m_ver = 0;

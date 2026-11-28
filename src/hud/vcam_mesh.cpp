@@ -375,6 +375,16 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
             viereck(*m, p[i] + li * (s * h) + hoch, p[i] + li * (s * (h - 0.5f)) + hoch,
                     p[j] + lj * (s * (h - 0.5f)) + hoch, p[j] + lj * (s * h) + hoch, linie);
         }
+        // Daneben 1,4 m Rand (fuer die Randsteine) und darunter eine Wand bis zum Boden:
+        // die Strecke steht auf "Gelaende". Ohne sah man hoeher gelegene Stuecke von unten
+        // als schwebendes Band (Fabian 28.11.: "man sieht die Strecke durch").
+        const QVector3D tiefer(0, -0.02f, 0);
+        for (const float s : {1.f, -1.f}) {
+            const QVector3D ai = p[i] + li * (s * h) + tiefer, aj = p[j] + lj * (s * h) + tiefer;
+            const QVector3D bi = p[i] + li * (s * (h + 1.4f)) + tiefer, bj = p[j] + lj * (s * (h + 1.4f)) + tiefer;
+            viereck(*m, ai, bi, bj, aj, boden);
+            viereck(*m, bi, QVector3D(bi.x(), y0, bi.z()), QVector3D(bj.x(), y0, bj.z()), bj, boden);
+        }
     }
     // Randsteine: innen ueber die ganze Kurve, aussen vom Scheitel bis zum Ausgang -
     // 1,4 m breit neben dem Band, rot und weiss im Wechsel (zwei Streifen je Abschnitt).
@@ -416,6 +426,8 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
             for (const float s : {1.f, -1.f}) {
                 viereck(*m, gasse[i] + li * (s * 5.f) + linieHoch, gasse[i] + li * (s * 4.7f) + linieHoch,
                         gasse[i + 1] + lj * (s * 4.7f) + linieHoch, gasse[i + 1] + lj * (s * 5.f) + linieHoch, linie);
+                const QVector3D a = gasse[i] + li * (s * 5.f) + tief, b = gasse[i + 1] + lj * (s * 5.f) + tief;
+                viereck(*m, a, QVector3D(a.x(), y0, a.z()), QVector3D(b.x(), y0, b.z()), b, boden);   // Wand wie oben
             }
         }
     }

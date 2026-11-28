@@ -73,7 +73,8 @@ struct VcMotiv {
 /// Das Spiel sendet seine Kamera nicht - "sichtbar" heisst deshalb: das
 /// Fokus-Auto selbst und alles in einer Zone darum (vor und hinter ihm auf der
 /// Strecke getrennt, dazu Luftlinie). Die Zone haengt an der Kamera, die im Stream
-/// laeuft (Einstellung vcam_spielkamera).
+/// laeuft (Einstellung vcam_spielkamera). "ignorieren" schaltet die Regel ab
+/// (Fabian 28.11.: das Bild-im-Bild soll auch alles zeigen koennen).
 class VcDirector {
 public:
     static constexpr double HALT_MIN_MS = 8000;
@@ -87,9 +88,10 @@ public:
     double sichtLuftM = 150.0;       // Luftlinie (Strecke liegt nebeneinander)
     double freiFaktor = 4.0 / 3.0;   // einmal gesperrt: erst ein Drittel weiter wieder frei
     bool kaempfe = true;             // Kampf/Ueberholen erlaubt (kein SC/VSC/Start/rote Flagge, ab Runde 3)
+    bool sperren = true;             // false = "ignorieren": nichts gilt als im Spielbild
 
     /// Zone fuer die Kamera im Spiel: "tv" (Vorgabe: rundum), "verfolger" (kaum nach
-    /// hinten), "onboard" (nur nach vorn und Spiegel).
+    /// hinten), "onboard" (nur nach vorn und Spiegel), "ignorieren" (keine Zone).
     void setSpielkamera(const QString& art);
 
     /// focus = Index des Autos der Spielkamera (-1 = keins). nowMs = Uhr.
@@ -156,8 +158,14 @@ struct VcTvCam {
     double frac = 0;
 };
 
+/// So weit vor oder hinter sich filmt eine TV-Kamera ein Auto hoechstens (m) - weiter
+/// weg waere es winzig und das Band nur noch ein Strich. Kameras stehen hoechstens
+/// doppelt so weit auseinander, also ist immer eine in Reichweite.
+constexpr double TV_WEIT_M = 250.0;
+
 /// TV-Kameras: eine an jeder Kurve (Kurvenaussenseite am Scheitel, Schikanen zusammen),
-/// dazu auf langen Geraden alle `maxAbstandM` eine.
+/// dazu auf langen Geraden alle `maxAbstandM` eine. Hoehe: 20 m ueber dem hoechsten
+/// Punkt im Umkreis von TV_WEIT_M davor und danach.
 QList<VcTvCam> vcTvKameras(const QList<QVector3D>& kontur, const QList<double>& fracs, const QList<VcKurve>& kurven,
                            double maxAbstandM);
 

@@ -319,10 +319,15 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   (schräg von hinten oben), Heli (hoch, seitlich, Teleobjektiv), Onboard
   (T-Kamera über dem Helm: Halo, Lenkrad, Vorderreifen), Heck (Blick zurück über
   den Heckflügel) und feste TV-Kameras: eine an jeder Kurve (außen am Scheitel,
-  Schikanen teilen sich eine), auf langen Geraden alle 600 m eine. Die Autos
-  neigen sich mit dem Höhenprofil.
-* **Strecke:** rot-weiße Randsteine in den Kurven (innen die ganze Kurve, außen
-  am Ausgang) und die **Boxengasse**. Die lernt der Server bei der ersten
+  Schikanen teilen sich eine), auf langen Geraden alle 500 m eine. Eine
+  TV-Kamera steht 20 m über dem höchsten Punkt im Umkreis von 250 m, schaut also
+  nie von unten auf die Strecke. Sie filmt ein Auto, das auf sie zufährt, ab
+  250 m Abstand; ist vorn keine so nah, filmt die gerade passierte hinterher.
+  Die Autos neigen sich mit dem Höhenprofil.
+* **Strecke:** steht auf dunklem Gelände (Rand neben dem Band, darunter eine
+  Wand bis zum Boden), damit höher gelegene Stücke nicht als Band in der Luft
+  schweben. Dazu rot-weiße Randsteine in den Kurven (innen die ganze Kurve,
+  außen am Ausgang) und die **Boxengasse**. Die lernt der Server bei der ersten
   Durchfahrt eines Autos (Boxenstopp, Durchfahrtsstrafe — wer in der Garage
   startet, zählt nicht) und speichert sie mit der Strecke in `data\tracks.json`.
   Sie steht auch auf der Trackmap (HUD und Browserquelle); Autos in der Box
@@ -344,8 +349,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Kamera-Auto und nichts in einer Zone darum. Wie groß die ist, hängt an der
   Kamera im Spiel (Einstellungen › *VirtualCam* › *Spielkamera im Stream*):
   *TV-Kameras* 300 m vor und hinter dem Auto (Vorgabe), *Verfolger/Heli* 300 m
-  vor und 80 m hinter, *Onboard/Cockpit* 250 m vor und 40 m hinter (Spiegel).
-  Das Spiel meldet seine Kamera nicht, deshalb die Einstellung. Unter Safety
+  vor und 80 m hinter, *Onboard/Cockpit* 250 m vor und 40 m hinter (Spiegel);
+  dazu jeweils Luftlinie 150/100/50 m. Wer einmal gesperrt war, ist erst ein
+  Drittel weiter wieder frei. Das Spiel meldet seine Kamera nicht, deshalb die
+  Einstellung. *Ignorieren* sperrt nichts: Dann darf das Bild-im-Bild alles
+  zeigen, auch das Kamera-Auto, und wiederholt auch, was im Spielbild war. Unter Safety
   Car, VSC, in der Einführungsrunde und in den ersten zwei Runden gibt es keine
   Kämpfe (das Feld ist dann ohnehin dicht). Ist das Kamera-Auto unbekannt oder
   alles in der Nähe, blendet sich das Bild-im-Bild aus.
@@ -375,6 +383,9 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   unter *Branding › Logo im Tower* neben den mitgelieferten; *Logos-Ordner
   öffnen* springt direkt hin. Heißt eine Datei wie ein mitgeliefertes Logo, gilt
   die eigene. Läuft das HUD auf einem zweiten PC, braucht es die Datei dort auch.
+* **F1-TV-Design:** Der Abstandsbalken in den Battle-Boxen sitzt jetzt zwischen
+  dem Fahrer und seinem Vordermann (wie im KERS-Design), nicht mehr unter der
+  letzten Zeile.
 
 ---
 

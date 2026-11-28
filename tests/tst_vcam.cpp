@@ -29,6 +29,36 @@ VcCar wagen(int idx, int pos, double lapDist, double gap, bool hotlap = false)
     return c;
 }
 
+/// Stadion: zwei 1000-m-Geraden (z = -+60), dazwischen Halbkreise mit 60 m Radius um
+/// (+-500, 0), 7 m hoch, alle 5 m ein Punkt.
+QList<QVector3D> stadion(bool linksherum)
+{
+    QList<QVector3D> p;
+    for (double x = -500; x < 500; x += 5)
+        p.append(QVector3D(float(x), 7, -60));
+    for (int i = 0; i < 38; ++i) {
+        const double a = -M_PI / 2 + M_PI * i / 38;
+        p.append(QVector3D(float(500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
+    }
+    for (double x = 500; x > -500; x -= 5)
+        p.append(QVector3D(float(x), 7, 60));
+    for (int i = 0; i < 38; ++i) {
+        const double a = M_PI / 2 + M_PI * i / 38;
+        p.append(QVector3D(float(-500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
+    }
+    if (!linksherum)
+        std::reverse(p.begin(), p.end());
+    return p;
+}
+
+QList<double> gleichmaessig(qsizetype n)
+{
+    QList<double> f;
+    for (qsizetype i = 0; i < n; ++i)
+        f.append(double(i) / double(n));
+    return f;
+}
+
 }  // namespace
 
 class TestVcam : public QObject {
@@ -119,6 +149,22 @@ private slots:
         QVERIFY(!d.sichtbar(hinten, &fokus, L));
         d.setSpielkamera(QStringLiteral("tv"));
         QVERIFY(d.sichtbar(hinten, &fokus, L));
+    }
+
+    void ignorierenZeigtAlles()
+    {
+        // Fabian: "die Virtual Cam soll auch alles anzeigen koennen" - auch den Fokus
+        // und ohne bekannten Fokus.
+        VcDirector d;
+        d.setSpielkamera(QStringLiteral("ignorieren"));
+        const QList<VcCar> autos = {wagen(1, 1, 130, 0), wagen(0, 2, 100, 0.3)};   // Fokus 0 im Kampf
+        const VcMotiv m = d.waehle(autos, 0, false, L, 1000);
+        QCOMPARE(m.art, VcMotiv::Kampf);
+        QCOMPARE(m.autos, (QList<int>{1, 0}));
+        QVERIFY(d.gesperrt().isEmpty());
+        VcDirector ohne;
+        ohne.setSpielkamera(QStringLiteral("ignorieren"));
+        QVERIFY(ohne.waehle(autos, 255, false, L, 1000).art != VcMotiv::Keins);
     }
 
     void schilderUeberdeckenSichNicht()
@@ -236,38 +282,18 @@ private slots:
 
     void tvKamerasAnDenKurven()
     {
-        // Stadion: zwei 1000-m-Geraden (z = -+60), dazwischen Halbkreise mit 60 m Radius
-        // um (+-500, 0), 7 m hoch, alle 5 m ein Punkt. Erwartet: zwei Kurven, je eine
-        // Kamera AUSSEN am Scheitel, und auf jeder Geraden (~1100 m zwischen den
-        // Kurvenkameras) eine dazu.
+        // Stadion (siehe stadion()). Erwartet: zwei Kurven, je eine Kamera AUSSEN am
+        // Scheitel, und auf jeder Geraden (~1100 m zwischen den Kurvenkameras) eine dazu.
         QFETCH(bool, linksherum);
-        QList<QVector3D> p;
-        for (double x = -500; x < 500; x += 5)
-            p.append(QVector3D(float(x), 7, -60));
-        for (int i = 0; i < 38; ++i) {
-            const double a = -M_PI / 2 + M_PI * i / 38;
-            p.append(QVector3D(float(500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
-        }
-        for (double x = 500; x > -500; x -= 5)
-            p.append(QVector3D(float(x), 7, 60));
-        for (int i = 0; i < 38; ++i) {
-            const double a = M_PI / 2 + M_PI * i / 38;
-            p.append(QVector3D(float(-500 + 60 * std::cos(a)), 7, float(60 * std::sin(a))));
-        }
-        if (!linksherum)
-            std::reverse(p.begin(), p.end());
-        QList<double> fracs;
-        for (int i = 0; i < p.size(); ++i)
-            fracs.append(double(i) / p.size());
-
+        const QList<QVector3D> p = stadion(linksherum);
         const QList<VcKurve> kurven = vcKurven(p);
         QCOMPARE(kurven.size(), 2);
         QCOMPARE(kurven[0].links, kurven[1].links);
-        const QList<VcTvCam> cams = vcTvKameras(p, fracs, kurven, 600);
+        const QList<VcTvCam> cams = vcTvKameras(p, gleichmaessig(p.size()), kurven, 600);
         QCOMPARE(cams.size(), 4);
         int anKurve = 0;
         for (const VcTvCam& c : cams) {
-            QCOMPARE(c.p.y(), 16.f);                                // 9 m ueber der Strecke
+            QCOMPARE(c.p.y(), 27.f);                                // 20 m ueber der (flachen) Strecke
             const double mitte = std::hypot(std::abs(c.p.x()) - 500, c.p.z());
             if (std::abs(c.p.x()) > 500) {                          // an einer Kurve: aussen
                 ++anKurve;
@@ -279,6 +305,21 @@ private slots:
         QCOMPARE(anKurve, 2);
         for (int i = 1; i < cams.size(); ++i)
             QVERIFY(cams[i].frac > cams[i - 1].frac);
+    }
+
+    void tvKameraUeberDemHuegelDavor()
+    {
+        // Huegel (30 m) auf der Geraden kurz vor der rechten Kurve: deren Kamera muss
+        // darueber stehen, sonst sieht sie das Band von unten. Die an der linken Kurve
+        // (weit weg) nicht.
+        QList<QVector3D> p = stadion(true);
+        for (QVector3D& q : p)
+            if (q.z() < -59 && q.x() > 200 && q.x() < 470)   // Rampe hoch, oben, Rampe runter
+                q.setY(std::min(30.f, 7.f + 23.f * std::min(q.x() - 200.f, 470.f - q.x()) / 50.f));
+        const QList<VcTvCam> cams = vcTvKameras(p, gleichmaessig(p.size()), vcKurven(p), 600);
+        auto nachX = [](const VcTvCam& a, const VcTvCam& b) { return a.p.x() < b.p.x(); };
+        QCOMPARE(std::max_element(cams.begin(), cams.end(), nachX)->p.y(), 50.f);
+        QCOMPARE(std::min_element(cams.begin(), cams.end(), nachX)->p.y(), 27.f);
     }
 
     void zwischenbildZwischenZweiProben()

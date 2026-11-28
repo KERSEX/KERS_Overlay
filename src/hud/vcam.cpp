@@ -60,6 +60,7 @@ double voraus(double von, double nach)
 void VcDirector::setSpielkamera(const QString& art)
 {
     // Geschaetzt - das Spiel sagt nicht, was seine Kamera zeigt. Lieber zu viel sperren.
+    sperren = art != QLatin1String("ignorieren");
     if (art == QLatin1String("onboard")) {               // Cockpit/T-Kamera: nach vorn, hinten nur die Spiegel
         sichtVorM = 250;
         sichtHintenM = 40;
@@ -88,7 +89,7 @@ void VcDirector::reset()
 
 bool VcDirector::sichtbar(const VcCar& c, const VcCar* fokus, double streckeM, bool warGesperrt) const
 {
-    if (!fokus)
+    if (!sperren || !fokus)
         return false;
     if (c.idx == fokus->idx)
         return true;
@@ -277,9 +278,9 @@ VcMotiv VcDirector::waehle(const QList<VcCar>& autos, int focus, bool quali, dou
     merkeAbstaende(autos, nowMs);
 
     // Fokus unbekannt (Index 255) -> man weiss nicht, was im Spielbild ist. Dann
-    // lieber gar nichts zeigen (Keins = Bild-im-Bild aus).
+    // lieber gar nichts zeigen (Keins = Bild-im-Bild aus). Beim Ignorieren egal.
     const VcCar* fokus = finde(autos, focus);
-    if (!fokus) {
+    if (!fokus && sperren) {
         m_gesperrt.clear();
         if (m_motiv.art != VcMotiv::Keins) {
             m_motiv = VcMotiv{};
@@ -489,9 +490,20 @@ QList<VcTvCam> vcTvKameras(const QList<QVector3D>& p, const QList<double>& fracs
                 auffuellen(weg[plaetze[a].i], strecke);
         }
     }
-    for (const Platz& q : std::as_const(alle))
-        cams.append({p[q.i] + q.aussen.normalized() * q.abstand + QVector3D(0, 9, 0),
-                     q.i < fracs.size() && fracs[q.i] >= 0 ? fracs[q.i] : weg[q.i] / L});
+    // Hoehe: 20 m ueber dem hoechsten Punkt des Stuecks, das die Kamera filmt (TV_WEIT_M
+    // davor und danach) - sonst schaut sie von unten auf das Band (Fabian: "man sieht
+    // die Strecke durch") oder so flach darueber, dass es nur ein Strich ist.
+    for (const Platz& q : std::as_const(alle)) {
+        float oben = p[q.i].y();
+        for (int j = indexBei(weg[q.i] - TV_WEIT_M + L), s = 0; s < n; j = (j + 1) % n, ++s) {
+            oben = std::max(oben, p[j].y());
+            if (wegVon(q.i, j) > TV_WEIT_M && wegVon(q.i, j) < L - TV_WEIT_M - 1)
+                break;
+        }
+        QVector3D pos = p[q.i] + q.aussen.normalized() * q.abstand;
+        pos.setY(oben + 20.f);
+        cams.append({pos, q.i < fracs.size() && fracs[q.i] >= 0 ? fracs[q.i] : weg[q.i] / L});
+    }
     std::sort(cams.begin(), cams.end(), [](const VcTvCam& a, const VcTvCam& b) { return a.frac < b.frac; });
     return cams;
 }
@@ -793,7 +805,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     const VcCar* vorn = m_motiv.autos.isEmpty() ? nullptr : finde(m_autos, m_motiv.autos.first());
     const double fracVorn = vorn && m_streckeM > 0 ? std::fmod(std::max(0.0, vorn->lapDist) / m_streckeM, 1.0) : -1;
     const bool kurve = fracVorn >= 0 && kurveNah(fracVorn);
-    const bool tvNah = fracVorn >= 0 && tvVoraus(fracVorn) < 400;
+    const bool tvNah = fracVorn >= 0 && tvVoraus(fracVorn) < TV_WEIT_M;
     bool eng = false;
     if (m_motiv.art == VcMotiv::Kampf || m_motiv.art == VcMotiv::Ueberholen)
         for (int idx : std::as_const(m_motiv.autos))
@@ -883,7 +895,7 @@ void VirtualCam::wiederholungMerken(const Wiederholung& w)
 void VirtualCam::unfallMerken(int idx, double t)
 {
     m_unfallT[idx] = t;
-    if (idx == m_fokus || m_regie.gesperrt().contains(idx))
+    if (m_regie.sperren && (idx == m_fokus || m_regie.gesperrt().contains(idx)))
         return;                                    // im Spielbild - die Zuschauer haben es gesehen
     wiederholungMerken({VcMotiv{VcMotiv::Fahrer, {idx}, 0}, QStringLiteral("INCIDENT · %1").arg(name(idx)), t - 6.0,
                         t + 3.0, true, QString()});
@@ -905,7 +917,7 @@ void VirtualCam::ausfallMerken(int idx)
     c.idx = idx;
     c.p = zuletzt.p;
     c.lapDist = std::max(0.0, zuletzt.dist);
-    if (!fokus || m_regie.sichtbar(c, fokus, m_streckeM))
+    if (m_regie.sperren && (!fokus || m_regie.sichtbar(c, fokus, m_streckeM)))
         return;                                    // im Spielbild oder unklar
     wiederholungMerken({VcMotiv{VcMotiv::Fahrer, {idx}, 0}, QStringLiteral("DNF · %1").arg(name(idx)),
                         zuletzt.t - 10.0, zuletzt.t + 1.5, true, QString()});
@@ -942,7 +954,7 @@ bool VirtualCam::tvAmOrt(double frac) const
 {
     for (const VcTvCam& c : m_tv) {
         const double d = voraus(frac, c.frac);
-        if (std::min(d, 1.0 - d) * m_streckeM < 350)
+        if (std::min(d, 1.0 - d) * m_streckeM < TV_WEIT_M)
             return true;
     }
     return false;
@@ -951,7 +963,8 @@ bool VirtualCam::tvAmOrt(double frac) const
 void VirtualCam::profilRechnen()
 {
     // Bekannte Bins uebernehmen, Luecken linear (ueber Start/Ziel hinweg) fuellen,
-    // dann leicht glaetten. Keine Daten -> flach auf 0.
+    // dann leicht glaetten (nur +-1 Bin: mehr rundet Senken wie Eau Rouge ab - die Autos
+    // fuhren dann unter dem Band). Keine Daten -> flach auf 0.
     m_bandH = QVector<double>(BINS, 0.0);
     QList<int> bekannt;
     for (int i = 0; i < BINS; ++i)
@@ -968,9 +981,9 @@ void VirtualCam::profilRechnen()
     QVector<double> glatt(BINS);
     for (int i = 0; i < BINS; ++i) {
         double sum = 0;
-        for (int d = -3; d <= 3; ++d)
+        for (int d = -1; d <= 1; ++d)
             sum += m_bandH[(i + d + BINS) % BINS];
-        glatt[i] = sum / 7;
+        glatt[i] = sum / 3;
     }
     m_bandH = glatt;
 }
@@ -1021,7 +1034,7 @@ void VirtualCam::baueStrecke()
     m_kurven = vcKurven(m_kontur);
     m_streckenNetz = vcStreckenNetz(m_kontur, start, m_kurven, gasse);
     const auto alt = m_tv.size();
-    m_tv = vcTvKameras(m_kontur, m_konturFrac, m_kurven, 600.0);
+    m_tv = vcTvKameras(m_kontur, m_konturFrac, m_kurven, 2 * TV_WEIT_M);
     if (m_tv.size() != alt)
         m_tvAktiv = -1;
     m_konturVer = m_track ? m_track->version() : -1;
@@ -1105,32 +1118,38 @@ void VirtualCam::kameraRechnen(double dt, bool schnitt)
         m_fovSoll = std::clamp(float(2.0 * std::atan((spanne + 28.f) * 0.6f / abstand) * 180.0 / PI), 6.f, 40.f);
     } else {   // tv
         const double L = m_streckeM > 0 ? m_streckeM : 5000.0;
-        auto vorausM = [&](const VcTvCam& c) { return voraus(std::max(0.0, vorn->frac), c.frac) * L; };
-        const bool vorbei = m_tvAktiv >= 0 && m_tvAktiv < m_tv.size()
-                            && (vorausM(m_tv[m_tvAktiv]) > L - 80 || vorausM(m_tv[m_tvAktiv]) > 700);   // erst 80 m danach schneiden
-        if (!m_tv.isEmpty() && (m_tvAktiv < 0 || m_tvAktiv >= m_tv.size() || schnitt || vorbei)) {
+        auto vorM = [&](int i) { return voraus(std::max(0.0, vorn->frac), m_tv[i].frac) * L; };   // Kamera vor dem Auto
+        auto hinterM = [&](int i) { return L - vorM(i); };                                            // Auto an ihr vorbei
+        // Am liebsten faehrt das Auto auf eine Kamera zu (60 m bis TV_WEIT_M vor ihm), sonst
+        // filmt die gerade passierte hinterher, sonst die naechste vorn (weit weg).
+        auto rang = [&](int i) {
+            const double v = vorM(i), h = hinterM(i);
+            return v >= 60 && v <= TV_WEIT_M ? v : h <= TV_WEIT_M ? 1e5 + h : 2e5 + v;
+        };
+        if (!m_tv.isEmpty()) {
             int beste = 0;
-            double besteD = 1e18;
-            for (int i = 0; i < m_tv.size(); ++i) {
-                const double d = vorausM(m_tv[i]);
-                const double wert = d >= 60 ? d : d + L;          // lieber eine Kamera VOR dem Auto
-                if (wert < besteD) {
-                    besteD = wert;
+            for (int i = 1; i < m_tv.size(); ++i)
+                if (rang(i) < rang(beste))
                     beste = i;
-                }
-            }
-            if (beste != m_tvAktiv)
+            const bool gueltig = m_tvAktiv >= 0 && m_tvAktiv < m_tv.size();
+            // Die aktive bleibt, solange das Auto auf sie zufaehrt (auch die letzten 60 m)
+            // oder hinter ihr wegfaehrt und vorn keine in Reichweite ist.
+            const bool bleibt = gueltig && !schnitt
+                                && (vorM(m_tvAktiv) <= TV_WEIT_M
+                                    || (hinterM(m_tvAktiv) <= TV_WEIT_M && rang(beste) >= 1e5));
+            if (!bleibt && beste != m_tvAktiv) {
                 schnitt = true;
-            m_tvAktiv = beste;
+                m_tvAktiv = beste;
+            }
         }
         if (m_tv.isEmpty()) {
             m_augeSoll = ziel - vor * 60.f + oben * 48.f;
             m_ziel3Soll = ziel;
             m_fovSoll = 40.f;
         } else {
-            // Steht die naechste Kamera weit vorn auf einer Geraden, waere das Auto winzig ->
-            // die Auto-Kamera wechselt (update() liest das Flag).
-            if (vorausM(m_tv[m_tvAktiv]) > 450)
+            // Weiter weg als TV_WEIT_M waere das Auto winzig -> die Auto-Kamera wechselt
+            // (update() liest das Flag).
+            if (std::min(vorM(m_tvAktiv), hinterM(m_tvAktiv)) > TV_WEIT_M)
                 m_tvZuWeit = true;
             m_augeSoll = m_tv[m_tvAktiv].p;
             m_ziel3Soll = ziel + oben * 1.f;
@@ -1308,12 +1327,15 @@ void VirtualCam::tick()
         platz.append(QRectF(x - b / 2, y - 4.0 / BILD_H - h, b, h));
     }
     vcSchilderEntzerren(platz);
+    QVariantList drin;
     for (int i = 0; i < schilder.size(); ++i) {
+        if (platz[i].top() < 0)
+            continue;                    // ragte oben aus dem Bild in die Kopfzeile
         QVariantMap s = schilder[i].toMap();
         s.insert("y", platz[i].bottom() + 4.0 / BILD_H);
-        schilder[i] = s;
+        drin.append(s);
     }
-    m_schilder = schilder;
+    m_schilder = drin;
     emit bildChanged();
 }
 

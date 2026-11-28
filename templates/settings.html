@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.9 — Einstellungen
+<!-- KERS-VERSION: 0.0.10 — Einstellungen
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -364,11 +364,12 @@ h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-
         <option value="60">60</option>
         <option value="120">120</option>
       </select></div></div>
-    <div class="row"><label>Spielkamera im Stream<small>Was die Kamera im Spiel zeigt, zeigt das Bild-im-Bild nie. Das Spiel meldet seine Kamera nicht — hier sagst du, welche meistens läuft. Bei Onboard dürfen Autos dicht hinter dem Kamera-Auto ins Bild-im-Bild, bei TV-Kameras nicht.</small></label>
+    <div class="row"><label>Spielkamera im Stream<small>Was die Kamera im Spiel zeigt, zeigt das Bild-im-Bild nie. Das Spiel meldet seine Kamera nicht — hier sagst du, welche meistens läuft. Bei Onboard dürfen Autos dicht hinter dem Kamera-Auto ins Bild-im-Bild, bei TV-Kameras nicht. „Ignorieren“ sperrt nichts: Das Bild-im-Bild darf alles zeigen, auch das Kamera-Auto.</small></label>
       <div class="ctl"><select class="sel" data-sel="vcam_spielkamera">
-        <option value="tv">TV-Kameras (rundum gesperrt)</option>
-        <option value="verfolger">Verfolger / Heli (hinten wenig)</option>
-        <option value="onboard">Onboard / Cockpit (nur vorn + Spiegel)</option>
+        <option value="tv">TV-Kameras (300 m vor/hinter, 150 m Luftlinie)</option>
+        <option value="verfolger">Verfolger / Heli (300 m vor, 80 m hinter)</option>
+        <option value="onboard">Onboard / Cockpit (250 m vor, 40 m hinter)</option>
+        <option value="ignorieren">Ignorieren (alles zeigen)</option>
       </select></div></div>
   </div>
 

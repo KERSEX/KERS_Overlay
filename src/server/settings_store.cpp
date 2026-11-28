@@ -298,7 +298,9 @@ bool SettingsStore::apply(const QJsonObject& patch)
             continue;
         }
         if (k == QLatin1String("vcam_spielkamera")) {
-            m_settings[k] = (sv == QLatin1String("verfolger") || sv == QLatin1String("onboard")) ? sv : QStringLiteral("tv");
+            m_settings[k] = (sv == QLatin1String("verfolger") || sv == QLatin1String("onboard") || sv == QLatin1String("ignorieren"))
+                                ? sv
+                                : QStringLiteral("tv");
             continue;
         }
         if (k == QLatin1String("champ_view")) {

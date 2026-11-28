@@ -1,7 +1,7 @@
 // Eine Zeile einer F1-TV-Battle-Box (Design "F1 TV", ab 0.3.1).
 //
+//   ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  (Abstandsbalken zum Vordermann, fuellt sich, je naeher er ist)
 //   [Pos] [Logo] VOLLER NAME   −5 Rnd  +0.412  M
-//   ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  (Abstandsbalken, fuellt sich, je naeher der Vordermann)
 //
 // Gleitet wie die Tower-Zeile ueber `slot` an ihren Platz.
 
@@ -110,9 +110,10 @@ Item {
         }
     }
 
-    // Abstandsbalken an der Unterkante - fuellt sich, je naeher der Vordermann ist.
+    // Abstandsbalken an der Oberkante, also zwischen dem Fahrer und seinem Vordermann
+    // (Fabian 28.11.) - fuellt sich, je naeher der Vordermann ist.
     Rectangle {
-        anchors { left: parent.left; right: parent.right; bottom: parent.bottom
+        anchors { left: parent.left; right: parent.right; top: parent.top
                   leftMargin: 34 }
         height: 2
         color: "transparent"

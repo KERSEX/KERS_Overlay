@@ -1,6 +1,7 @@
 #include "vcam.h"
 
 #include "extras.h"
+#include "models.h"
 #include "theme.h"
 #include "vcam_mesh.h"
 
@@ -64,19 +65,20 @@ double voraus(double von, double nach)
 void VcDirector::setSpielkamera(const QString& art)
 {
     // Geschaetzt - das Spiel sagt nicht, was seine Kamera zeigt. Lieber zu viel sperren.
+    // Fabian 29.11.: "deutlich kleiner" (vorher 300/300/150, 300/80/100, 250/40/50).
     sperren = art != QLatin1String("ignorieren");
     if (art == QLatin1String("onboard")) {               // Cockpit/T-Kamera: nach vorn, hinten nur die Spiegel
-        sichtVorM = 250;
-        sichtHintenM = 40;
-        sichtLuftM = 50;
+        sichtVorM = 100;
+        sichtHintenM = 15;
+        sichtLuftM = 25;
     } else if (art == QLatin1String("verfolger")) {      // Verfolger/Heli des Spiels: kaum nach hinten
-        sichtVorM = 300;
-        sichtHintenM = 80;
-        sichtLuftM = 100;
+        sichtVorM = 120;
+        sichtHintenM = 30;
+        sichtLuftM = 40;
     } else {                                             // TV-Kameras: rundum
-        sichtVorM = 300;
-        sichtHintenM = 300;
-        sichtLuftM = 150;
+        sichtVorM = 120;
+        sichtHintenM = 120;
+        sichtLuftM = 60;
     }
 }
 
@@ -184,6 +186,15 @@ QList<QPair<double, VcMotiv>> VcDirector::kandidaten(const QList<VcCar>& autos, 
     QList<VcCar> nachPlatz = autos;
     std::stable_sort(nachPlatz.begin(), nachPlatz.end(),
                      [](const VcCar& a, const VcCar& b) { return a.pos < b.pos; });
+    // Runde 1: der Streamer ist ohnehin vorn - die Kamera gehoert ins Feld ab P10
+    // (Fabian 29.11.). Ist dort keiner frei, doch das ganze Feld.
+    const bool nurFeld = start && !quali
+                         && std::any_of(nachPlatz.cbegin(), nachPlatz.cend(),
+                                        [&](const VcCar& c) { return c.pos >= START_AB_PLATZ && frei(c.idx); });
+    if (nurFeld)
+        nachPlatz.erase(std::remove_if(nachPlatz.begin(), nachPlatz.end(),
+                                       [](const VcCar& c) { return c.pos < START_AB_PLATZ; }),
+                        nachPlatz.end());
 
     if (quali) {
         // Schnelle Runden: wer am weitesten ist, kommt zuerst ins Ziel.
@@ -193,7 +204,7 @@ QList<QPair<double, VcMotiv>> VcDirector::kandidaten(const QList<VcCar>& autos, 
                           VcMotiv{VcMotiv::Hotlap, {c.idx}, c.pos}});
     } else if (kaempfe) {
         for (const Manoever& m : m_manoever)
-            if (frei(m.vorn) && frei(m.hinten))
+            if (frei(m.vorn) && frei(m.hinten) && (!nurFeld || m.platz >= START_AB_PLATZ))
                 k.append({55.0 + platzWert(m.platz), VcMotiv{VcMotiv::Ueberholen, {m.vorn, m.hinten}, m.platz}});
 
         // Kampfgruppen: aufeinanderfolgende Plaetze mit weniger als KAMPF_S Abstand.
@@ -640,12 +651,12 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     }
     m_streckeM = strecke;
     m_quali = quali;
-    // Kein Kampf/Ueberholen unter SC/VSC/Einfuehrungsrunde und in Runde 1 - dann ist das
-    // Feld dicht und alles waere ein "Kampf" (Spa: Ketten aus 11-15 Autos). Ab Runde 2
-    // schon (Fabian 29.11.: sonst zeigt ein 5-Runden-Rennen bis zur Haelfte nur den
-    // einsamen Fuehrenden, waehrend dahinter zwei mit 0,2 s kaempfen).
+    // Kein Kampf/Ueberholen unter SC/VSC/Einfuehrungsrunde. In Runde 1 ist das Feld dicht
+    // (Spa: Ketten aus 11-15 Autos) und der Streamer ohnehin vorn - dort schaut die Regie
+    // nur ins Feld ab P10 (Fabian 29.11.), da duerfen es Kaempfe sein.
     const bool gruen = js(session, "safety_car_status", QStringLiteral("none")) == QLatin1String("none");
-    m_regie.kaempfe = gruen && ji(session, "current_lap") >= 2;
+    m_regie.kaempfe = gruen;
+    m_regie.start = !quali && ji(session, "current_lap") <= 1;
     m_regie.setSpielkamera(m_cfg.s("vcam_spielkamera"));
     m_fokus = focus;
     m_kameraWunsch = kameraWunsch.isEmpty() ? QStringLiteral("auto") : kameraWunsch;
@@ -751,6 +762,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         }
         const QColor farbe(Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff")));
         z.farbe = QVector4D(float(farbe.redF()), float(farbe.greenF()), float(farbe.blueF()), 1.f);
+        z.logo = teamLogos().value(js(d, "team"));
         if (erste) {
             z.ist = c.p;
             z.kursIst = z.proben.last().kurs;
@@ -814,7 +826,8 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         ausfallMerken(idx);
     if (!m_quali) {
         for (const VcDirector::Manoever& m : m_regie.frisch())
-            if (!m_regie.gesperrt().contains(m.vorn) && !m_regie.gesperrt().contains(m.hinten))
+            if (!m_regie.gesperrt().contains(m.vorn) && !m_regie.gesperrt().contains(m.hinten)
+                && (!m_regie.start || m.platz >= VcDirector::START_AB_PLATZ))   // Runde 1: vorn ist der Streamer
                 wiederholungMerken({VcMotiv{VcMotiv::Ueberholen, {m.vorn, m.hinten}, m.platz},
                                     QStringLiteral("OVERTAKE FOR P%1 · %2").arg(m.platz).arg(name(m.vorn)),
                                     probeT - 5.0, probeT + 2.5, false, QString(), probeT + 2.7});
@@ -1399,6 +1412,10 @@ void VirtualCam::tick()
         s.insert("text", text);
         s.insert("farbe", QColor::fromRgbF(z->farbe.x(), z->farbe.y(), z->farbe.z()));
         s.insert("haupt", motiv.autos.contains(idx));
+        // Einzeln fuers F1-TV-Design (Platzkaestchen, Teamlogo, Name wie im Tower)
+        s.insert("pos", c ? c->pos : 0);
+        s.insert("name", c ? c->name.toUpper() : z->name.toUpper());
+        s.insert("logo", z->logo);
         schilder.append(s);
         // Groesse wie in VirtualCam.qml: 18 px hoch, Text (11 px) + 14 px breit, 4 px ueber dem Anker.
         const double b = (text.size() * 6.6 + 14.0) / BILD_B, h = 18.0 / BILD_H;

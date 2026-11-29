@@ -83,12 +83,14 @@ public:
     static constexpr double UEBERHOL_MS = 6000;
     static constexpr double KAMPF_S = 1.0;
     static constexpr double WECHSEL_PUNKTE = 8;     // so viel spannender muss ein neues Motiv sein
+    static constexpr int START_AB_PLATZ = 10;       // Runde 1: Kamera ins Feld ab hier (Streamer ist vorn)
 
-    double sichtVorM = 300.0;        // vor dem Fokus-Auto auf der Strecke
-    double sichtHintenM = 300.0;     // dahinter
-    double sichtLuftM = 150.0;       // Luftlinie (Strecke liegt nebeneinander)
+    double sichtVorM = 120.0;        // vor dem Fokus-Auto auf der Strecke
+    double sichtHintenM = 120.0;     // dahinter
+    double sichtLuftM = 60.0;        // Luftlinie (Strecke liegt nebeneinander)
     double freiFaktor = 4.0 / 3.0;   // einmal gesperrt: erst ein Drittel weiter wieder frei
-    bool kaempfe = true;             // Kampf/Ueberholen erlaubt (kein SC/VSC/Start/rote Flagge, ab Runde 3)
+    bool kaempfe = true;             // Kampf/Ueberholen erlaubt (kein SC/VSC/rote Flagge)
+    bool start = false;              // Runde 1 im Rennen: nur das Feld ab START_AB_PLATZ (wenn dort einer frei ist)
     bool sperren = true;             // false = "ignorieren": nichts gilt als im Spielbild
 
     /// Zone fuer die Kamera im Spiel: "tv" (Vorgabe: rundum), "verfolger" (kaum nach
@@ -225,6 +227,7 @@ private:
         double kursIst = 0;
         QVector4D farbe;
         QString name;
+        QString logo;               // Teamlogo (Dateiname wie im Tower) - fuer das F1-TV-Design
         double frac = -1;
         double neigung = 0;         // Steigung aus dem Hoehenprofil (rad, Nase hoch > 0)
         bool weg = false;           // nicht mehr im Feld (DNF) - bleibt fuer Wiederholungen

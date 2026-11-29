@@ -359,15 +359,20 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Sie zeigt **nie ein Auto, das gerade im Spielbild ist** — nicht das
   Kamera-Auto und nichts in einer Zone darum. Wie groß die ist, hängt an der
   Kamera im Spiel (Einstellungen › *VirtualCam* › *Spielkamera im Stream*):
-  *TV-Kameras* 300 m vor und hinter dem Auto (Vorgabe), *Verfolger/Heli* 300 m
-  vor und 80 m hinter, *Onboard/Cockpit* 250 m vor und 40 m hinter (Spiegel);
-  dazu jeweils Luftlinie 150/100/50 m. Wer einmal gesperrt war, ist erst ein
+  *TV-Kameras* 120 m vor und hinter dem Auto (Vorgabe), *Verfolger/Heli* 120 m
+  vor und 30 m hinter, *Onboard/Cockpit* 100 m vor und 15 m hinter (Spiegel);
+  dazu jeweils Luftlinie 60/40/25 m. Wer einmal gesperrt war, ist erst ein
   Drittel weiter wieder frei. Das Spiel meldet seine Kamera nicht, deshalb die
   Einstellung. *Ignorieren* sperrt nichts: Dann darf das Bild-im-Bild alles
   zeigen, auch das Kamera-Auto, und wiederholt auch, was im Spielbild war. Unter Safety
-  Car, VSC, in der Einführungsrunde und in der ersten Runde gibt es keine
-  Kämpfe (das Feld ist dann ohnehin dicht), ab Runde 2 schon. Ist das Kamera-Auto
+  Car, VSC und in der Einführungsrunde gibt es keine Kämpfe. Ist das Kamera-Auto
   unbekannt oder alles in der Nähe, blendet sich das Bild-im-Bild aus.
+* **Startrunde:** In Runde 1 ist der Streamer ohnehin vorn — die Auto-Regie
+  schaut dann nur ins Feld ab P10 (Kämpfe, Überholmanöver, Fahrer). Ist dort
+  keiner frei (Kamera im Spiel im Mittelfeld), nimmt sie doch das ganze Feld.
+* **Im F1-TV-Design** sieht die VirtualCam aus wie die Battle-Boxen: Kopf mit
+  rotem Akzent und mittiger Unterschrift („BATTLE FOR P1“), Schilder wie
+  Tower-Zeilen mit Platz (P1 rot), Teamfarbe, Teamlogo und Namen.
 * **Runde 1 an Strecken, deren Startlinie hinter der Ziellinie liegt** (Spa:
   rund 400 m): Dort meldet das Spiel bis zur Startlinie die volle Streckenlänge
   als Rundenmeter. Die VirtualCam nimmt dann die Lage auf der Strecke — sonst

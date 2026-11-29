@@ -137,10 +137,11 @@ private slots:
 
     void sperrzoneNachSpielkamera()
     {
-        // 100 m hinter dem Kamera-Auto: TV-Kameras sehen das, Onboard nicht.
+        // 100 m hinter dem Kamera-Auto: TV-Kameras sehen das, Onboard nicht. 80 m davor
+        // sieht auch die Onboard.
         VcDirector d;
         const VcCar fokus = wagen(0, 2, 1000, 1.0);
-        const VcCar hinten = wagen(1, 3, 900, 1.0), vorn = wagen(2, 1, 1100, 0);
+        const VcCar hinten = wagen(1, 3, 900, 1.0), vorn = wagen(2, 1, 1080, 0);
         QVERIFY(d.sichtbar(hinten, &fokus, L));
         d.setSpielkamera(QStringLiteral("onboard"));
         QVERIFY(!d.sichtbar(hinten, &fokus, L));
@@ -165,6 +166,32 @@ private slots:
         VcDirector ohne;
         ohne.setSpielkamera(QStringLiteral("ignorieren"));
         QVERIFY(ohne.waehle(autos, 255, false, L, 1000).art != VcMotiv::Keins);
+    }
+
+    void startRundeImFeldAbP10()
+    {
+        // Fabian 29.11.: in Runde 1 ist der Streamer vorn - die Kamera gehoert ins Feld
+        // ab P10. P2/P3 (0,2 s) waeren sonst spannender als P11/P12 (0,4 s).
+        QList<VcCar> autos;
+        for (int p = 1; p <= 14; ++p)
+            autos.append(wagen(p, p, 4700 - (p - 1) * 300.0, 2.0));   // je 300 m auseinander
+        autos[2].gapAhead = 0.2;
+        autos[11].gapAhead = 0.4;
+        VcDirector d;
+        d.start = true;
+        const VcMotiv m = d.waehle(autos, 1, false, L, 1000);      // Streamer auf P1
+        QCOMPARE(m.art, VcMotiv::Kampf);
+        QCOMPARE(m.fuerPlatz, 11);
+        VcDirector spaeter;                                         // ab Runde 2: das ganze Feld
+        QCOMPARE(spaeter.waehle(autos, 1, false, L, 1000).fuerPlatz, 2);
+        // Ist ab P10 keiner frei (Streamer im Mittelfeld), doch das ganze Feld.
+        VcDirector mitte;
+        mitte.start = true;
+        const QList<VcCar> b = {wagen(1, 1, 4000, 0), wagen(2, 2, 3990, 0.3), wagen(10, 10, 1000, 9.0),
+                                wagen(11, 11, 990, 0.2)};
+        const VcMotiv m2 = mitte.waehle(b, 10, false, L, 1000);
+        QCOMPARE(m2.art, VcMotiv::Kampf);
+        QCOMPARE(m2.fuerPlatz, 1);
     }
 
     void nachDerZielflaggeKeinKampf()
@@ -239,22 +266,23 @@ private slots:
     void sperreMitHysterese()
     {
         VcDirector d;
-        QList<VcCar> autos = {wagen(7, 1, 290, 0), wagen(0, 2, 0, 1.0)};
-        QCOMPARE(d.waehle(autos, 0, false, L, 1000).art, VcMotiv::Keins);        // 290 m: gesperrt
-        autos[0].lapDist = 350;
-        autos[0].p.setX(350);
-        QCOMPARE(d.waehle(autos, 0, false, L, 11000).art, VcMotiv::Keins);       // 350 m: noch gesperrt
-        autos[0].lapDist = 410;
-        autos[0].p.setX(410);
-        QCOMPARE(d.waehle(autos, 0, false, L, 21000).art, VcMotiv::Fuehrender);  // 410 m: frei
+        // TV-Zone 120 m, einmal gesperrt erst ab 160 m wieder frei.
+        QList<VcCar> autos = {wagen(7, 1, 110, 0), wagen(0, 2, 0, 1.0)};
+        QCOMPARE(d.waehle(autos, 0, false, L, 1000).art, VcMotiv::Keins);        // 110 m: gesperrt
+        autos[0].lapDist = 140;
+        autos[0].p.setX(140);
+        QCOMPARE(d.waehle(autos, 0, false, L, 11000).art, VcMotiv::Keins);       // 140 m: noch gesperrt
+        autos[0].lapDist = 170;
+        autos[0].p.setX(170);
+        QCOMPARE(d.waehle(autos, 0, false, L, 21000).art, VcMotiv::Fuehrender);  // 170 m: frei
     }
 
     void streckenabstandUeberDieLinie()
     {
         VcDirector d;
         const VcCar fokus = wagen(0, 1, 20, 0);
-        VcCar c = wagen(1, 2, 4900, 1.0);
-        c.p = QVector3D(5000, 0, 0);                                // Luftlinie weit, Strecke 120 m
+        VcCar c = wagen(1, 2, 4920, 1.0);
+        c.p = QVector3D(5000, 0, 0);                                // Luftlinie weit, Strecke 100 m
         QVERIFY(d.sichtbar(c, &fokus, L));
     }
 

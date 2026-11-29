@@ -346,6 +346,12 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Geraden im Wechsel Heli, Verfolger und TV — im engen Kampf (< 0,5 s) auch die
   Onboard des Angreifers und die Heckkamera des Vorderen. Eine Einstellung läuft
   4 bis 10 s; ein Überholmanöver wird nicht zerschnitten.
+* **Im Kampf ist die Kamera auf dem Angreifer:** beim Zweiten der Gruppe — bei
+  P2 gegen P3 also auf P3, bei P1 bis P3 auf P2 (nicht auf dem Führenden). Im Bild
+  sind seine direkten Gegner davor und dahinter (bis 70 m weit). Onboard sitzt
+  bei ihm, solange einer vor ihm fährt; die Heckkamera bei ihm, solange einer
+  hinter ihm fährt (sonst beim Vorderen). Beim Überholen ist sie auf dem, der
+  überholt.
 * **Auto-Regie:** sucht selbst Kämpfe (< 1 s), frische Überholmanöver,
   Boxenstopps, den Führenden und in der Quali die schnellen Runden — nach
   **Wichtigkeit**: je weiter vorn, je enger und je mehr der Abstand gerade
@@ -372,7 +378,12 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   in der Boxengasse) laufen ein paar Sekunden später noch einmal — mit dem
   ganzen Feld von damals, aus der TV-Kamera am Ort oder dem Heli. Wiederholt
   wird nur, was das Spielbild in dem Moment nicht gezeigt hat. Wählt die Regie
-  einen Fahrer, gibt es keine Wiederholungen.
+  einen Fahrer, gibt es keine Wiederholungen. Ein Unfall kommt rund 10 s später:
+  Fährt das Auto bis dahin in die Box, hat es nur für die Boxeneinfahrt gebremst
+  (Spa: Einfahrtsstraße vor der Bus-Stop-Schikane) — dann keine Wiederholung.
+* **Nach der Zielflagge** fahren die Autos nur noch aus (Plätze und Abstände
+  stehen still): keine Kämpfe, Überholmanöver, Unfälle oder Ausfälle mehr für
+  sie — auch nicht, wenn ein Spieler danach das Spiel verlässt.
 * **Steuerung in der Regie**, Karte *VirtualCam*: an/aus, Kamera (Auto,
   Vogel, Heli, Verfolger, Onboard, Heck, TV) und Ziel (Auto-Regie oder ein
   bestimmter Fahrer — der darf dann auch im Spielbild sein). *Alles ausblenden*

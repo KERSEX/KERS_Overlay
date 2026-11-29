@@ -46,6 +46,7 @@ struct VcCar {
     double gapAhead = 0;    // s zum Vordermann
     bool inPit = false;
     bool hotlap = false;    // Quali: auf schneller Runde
+    bool imZiel = false;    // hat die Zielflagge gesehen - faehrt nur noch aus, kaempft nicht mehr
 };
 
 /// Was gezeigt wird.
@@ -151,6 +152,16 @@ VcProbe vcProbeBei(const QList<VcProbe>& proben, double t, double streckeM);
 double vcRundenMeter(double lapDist, const QVector3D& p, double streckeM, const QList<QVector3D>& kontur,
                      const QList<double>& fracs);
 
+/// Welches Motiv-Auto die Kamera traegt (Index, vorn zuerst): im Kampf der Zweite - der
+/// Angreifer des Vordersten (P1-P3: P2, P2 gegen P3: P3; Fabian 29.11.) -, sonst das
+/// erste (beim Ueberholen der Ueberholende). Ins Bild kommen seine direkten Nachbarn.
+int vcFokus(VcMotiv::Art art, int anzahl);
+
+/// An welchem Motiv-Auto (Index, vorn zuerst) Onboard bzw. Heck haengen: Onboard am Fokus,
+/// wenn vor ihm einer faehrt, sonst am Auto dahinter (hat den Fokus vor sich); Heck am
+/// Fokus, wenn hinter ihm einer faehrt, sonst am Auto davor (schaut auf ihn zurueck).
+int vcKameraTraeger(bool heck, int fokus, int anzahl);
+
 /// Kamera bei "Auto" nach Lage. Vor und in der Kurve die TV-Kamera dort (tvNah: eine in
 /// Reichweite), auf der Geraden im Wechsel Heli, Verfolger, TV - im engen Kampf auch
 /// Onboard und Heck. `schnitt` zaehlt die Einstellungen eines Motivs (0 = erste).
@@ -225,6 +236,7 @@ private:
         double von = 0, bis = 0;
         bool unfall = false;        // Unfall/Ausfall - geht vor Ueberholen
         QString kamera;             // beim Start gewaehlt
+        double frei = 0;            // fruehestens ab dann zeigen (Server-Zeit)
     };
     static QMatrix4x4 modell(const Zustand& z);
     void baueStrecke();
@@ -232,6 +244,7 @@ private:
     double hoehe(double frac) const;
     void kameraRechnen(double dt, bool schnitt);
     const VcMotiv& bildMotiv() const { return m_wdh ? m_wdh->motiv : m_motiv; }
+    QList<int> motivReihe(const VcMotiv& m) const;
     void titelSetzen();
     bool kurveNah(double frac) const;
     double tvVoraus(double frac) const;
@@ -283,6 +296,7 @@ private:
     double m_ueberholWdhMs = -1e9;  // letzte Ueberhol-Wiederholung (lokale Uhr)
     QHash<int, double> m_unfallT;   // idx -> Server-Zeit des letzten Unfalls
     QSet<int> m_aus;                // schon als DNF/DSQ gesehen
+    QSet<int> m_imZiel;             // hat die Zielflagge gesehen (auch, wenn er danach aufgibt)
 
     // Hoehen- und Tempoprofil (Rundenanteil-Bins) + Streckennetz
     static constexpr int BINS = 600;
@@ -306,6 +320,7 @@ private:
     double m_kamKurs = 0;           // Blickrichtung der mitfahrenden Kameras (weich)
     QList<int> m_kameraAutos;       // sortiert - fuer "Schnitt?"
     QString m_kameraFuer;
+    int m_kameraTraeger = -1;       // Onboard/Heck: an diesem Auto (bekommt kein Schild)
     bool m_zwangSchnitt = false;    // Sprung in der Zeit (Wiederholung an/aus)
 
     VcFrame m_frame;

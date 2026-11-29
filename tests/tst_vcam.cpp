@@ -167,6 +167,27 @@ private slots:
         QVERIFY(ohne.waehle(autos, 255, false, L, 1000).art != VcMotiv::Keins);
     }
 
+    void nachDerZielflaggeKeinKampf()
+    {
+        // Spa 29.11.: auf der Auslaufrunde stehen Plaetze und Abstaende still - P2/P3
+        // (0,02 s) waren noch "FIGHT FOR P2", obwohl beide im Ziel waren.
+        VcDirector d;
+        d.setSpielkamera(QStringLiteral("ignorieren"));
+        QList<VcCar> autos = {wagen(1, 1, 3000, 0), wagen(2, 2, 2000, 1.08), wagen(3, 3, 2010, 0.02)};
+        autos[1].imZiel = autos[2].imZiel = true;
+        VcMotiv m = d.waehle(autos, 255, false, L, 1000);
+        QVERIFY(m.art != VcMotiv::Kampf);
+        // Tauschen sie auf der Auslaufrunde die Plaetze, ist das kein Ueberholen.
+        std::swap(autos[1].pos, autos[2].pos);
+        d.waehle(autos, 255, false, L, 1500);
+        QVERIFY(d.frisch().isEmpty());
+        // Noch im Rennen: derselbe Abstand ist ein Kampf.
+        autos[1].imZiel = autos[2].imZiel = false;
+        VcDirector neu;
+        neu.setSpielkamera(QStringLiteral("ignorieren"));
+        QCOMPARE(neu.waehle(autos, 255, false, L, 1000).art, VcMotiv::Kampf);
+    }
+
     void schilderUeberdeckenSichNicht()
     {
         QList<QRectF> r = {QRectF(0.40, 0.50, 0.20, 0.07), QRectF(0.45, 0.52, 0.20, 0.07),
@@ -337,6 +358,24 @@ private slots:
         const QList<VcProbe> sprung = {{1.0, {0, 0, 0}, 0, 100}, {1.1, {500, 0, 0}, 0, 600}};
         QCOMPARE(vcProbeBei(sprung, 1.03, 5000).p.x(), 0.f);
         QCOMPARE(vcProbeBei(sprung, 1.07, 5000).p.x(), 500.f);
+    }
+
+    void kameraAufDemAngreifer()
+    {
+        // Fabian 29.11.: Kampf P1-P3 -> Kamera auf P2 (nicht auf P1), P2 gegen P3 -> auf P3.
+        QCOMPARE(vcFokus(VcMotiv::Kampf, 3), 1);
+        QCOMPARE(vcFokus(VcMotiv::Kampf, 2), 1);
+        QCOMPARE(vcFokus(VcMotiv::Ueberholen, 2), 0);   // der Ueberholende (vorn)
+        QCOMPARE(vcFokus(VcMotiv::Fuehrender, 1), 0);
+        // Onboard sieht den Gegner vor sich, Heck den dahinter.
+        QCOMPARE(vcKameraTraeger(false, 1, 2), 1);       // P2 gg. P3: Onboard P3 (sieht P2)
+        QCOMPARE(vcKameraTraeger(true, 1, 2), 0);        //            Heck an P2 (sieht P3)
+        QCOMPARE(vcKameraTraeger(false, 1, 3), 1);       // P1-P3: Onboard P2 (sieht P1)
+        QCOMPARE(vcKameraTraeger(true, 1, 3), 1);        //        Heck an P2 (sieht P3)
+        QCOMPARE(vcKameraTraeger(false, 0, 2), 1);       // Ueberholen: Onboard am Ueberholten
+        QCOMPARE(vcKameraTraeger(true, 0, 2), 0);        //             Heck am Ueberholenden
+        QCOMPARE(vcKameraTraeger(false, 0, 1), 0);       // ein Auto
+        QCOMPARE(vcKameraTraeger(true, 0, 1), 0);
     }
 
     void rundenMeterAusDerLageWennGeklemmt()

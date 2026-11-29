@@ -15,6 +15,10 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 constexpr double ENG_S = 0.5;          // so eng ist ein Kampf fuer Onboard/Heck
+constexpr float GEGNER_MAX_M = 70.f;   // so weit um das Kamera-Auto herum muss ein Gegner ins Bild
+// Unfall-Wiederholung erst so viel spaeter - faehrt er bis dahin in die Box, war es nur
+// das Bremsen fuer die Einfahrt (Spa: Einfahrtsstrasse ~8 s bis zur Linie).
+constexpr double UNFALL_WARTE_S = 8.0;
 constexpr double BILD_B = 478.0;       // Bildgroesse in VirtualCam.qml (Schilder-Masse)
 constexpr double BILD_H = 269.0;
 
@@ -119,10 +123,10 @@ void VcDirector::merkeUeberholen(const QList<VcCar>& autos, double nowMs, double
     m_frisch.clear();
     for (const VcCar& a : autos) {
         const int vorher = m_platz.value(a.idx, 0);
-        if (!kaempfe || vorher <= 0 || a.pos <= 0 || a.pos >= vorher || a.inPit)
+        if (!kaempfe || vorher <= 0 || a.pos <= 0 || a.pos >= vorher || a.inPit || a.imZiel)
             continue;
         for (const VcCar& b : autos) {
-            if (b.idx == a.idx || b.inPit || m_platz.value(b.idx, 0) != a.pos || b.pos != vorher)
+            if (b.idx == a.idx || b.inPit || b.imZiel || m_platz.value(b.idx, 0) != a.pos || b.pos != vorher)
                 continue;
             double d = std::abs(a.lapDist - b.lapDist);
             if (streckeM > 0) {
@@ -198,7 +202,8 @@ QList<QPair<double, VcMotiv>> VcDirector::kandidaten(const QList<VcCar>& autos, 
             double eng = 99;
             while (j + 1 < nachPlatz.size() && nachPlatz[j + 1].pos == nachPlatz[j].pos + 1
                    && nachPlatz[j + 1].gapAhead > 0 && nachPlatz[j + 1].gapAhead < KAMPF_S
-                   && !nachPlatz[j].inPit && !nachPlatz[j + 1].inPit) {
+                   && !nachPlatz[j].inPit && !nachPlatz[j + 1].inPit
+                   && !nachPlatz[j].imZiel && !nachPlatz[j + 1].imZiel) {
                 if (nachPlatz[j + 1].gapAhead < eng) {
                     eng = nachPlatz[j + 1].gapAhead;
                     engster = j + 1;
@@ -227,7 +232,7 @@ QList<QPair<double, VcMotiv>> VcDirector::kandidaten(const QList<VcCar>& autos, 
     }
     if (!quali) {
         for (const VcCar& c : nachPlatz)
-            if (c.inPit && frei(c.idx))
+            if (c.inPit && !c.imZiel && frei(c.idx))
                 k.append({30.0 + 0.6 * platzWert(c.pos), VcMotiv{VcMotiv::Box, {c.idx}, c.pos}});
         for (const VcCar& c : nachPlatz) {
             if (frei(c.idx)) {
@@ -260,7 +265,7 @@ bool VcDirector::gueltig(const VcMotiv& m, const QList<VcCar>& autos, const QSet
             return false;
         std::sort(cs.begin(), cs.end(), [](const VcCar* a, const VcCar* b) { return a->pos < b->pos; });
         for (int i = 1; i < cs.size(); ++i)
-            if (cs[i]->pos != cs[i - 1]->pos + 1 || cs[i]->inPit || cs[i - 1]->inPit
+            if (cs[i]->pos != cs[i - 1]->pos + 1 || cs[i]->inPit || cs[i - 1]->inPit || cs[i]->imZiel || cs[i - 1]->imZiel
                 || cs[i]->gapAhead > KAMPF_S + 0.5)
                 return false;
         return true;
@@ -335,6 +340,18 @@ VcMotiv VcDirector::waehle(const QList<VcCar>& autos, int focus, bool quali, dou
         m_seit = nowMs;
     }
     return m_motiv;
+}
+
+int vcFokus(VcMotiv::Art art, int anzahl)
+{
+    return art == VcMotiv::Kampf && anzahl >= 2 ? 1 : 0;
+}
+
+int vcKameraTraeger(bool heck, int fokus, int anzahl)
+{
+    if (heck)
+        return fokus + 1 < anzahl ? fokus : std::max(0, fokus - 1);
+    return fokus > 0 ? fokus : std::max(0, std::min(anzahl - 1, fokus + 1));
 }
 
 QString vcAutoKamera(VcMotiv::Art art, int schnitt, bool kurveNah, bool tvNah, bool eng)
@@ -618,6 +635,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         m_warteschlange.clear();
         m_wdh.reset();
         m_aus.clear();
+        m_imZiel.clear();
         m_unfallT.clear();
     }
     m_streckeM = strecke;
@@ -667,14 +685,25 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     m_autos.clear();
     QSet<int> da;
     QList<int> unfaelle, ausfaelle;
+    QSet<int> inBox;                       // auch Ausgeschiedene (scheiden oft in der Box aus)
     int aufStrecke = 0, langsam = 0;
     for (const QJsonObject& d : drivers) {
         const int idx = ji(d, "index");
+        if (jb(d, "in_pit"))
+            inBox.insert(idx);
+        // Im Ziel: faehrt nur noch die Auslaufrunde (Plaetze und Abstaende stehen) - kein
+        // Kampf, Unfall oder Ausfall mehr (Spa 29.11.: "FIGHT FOR P2" nach der Zielflagge,
+        // Spieler verlaesst danach das Spiel = "DNF"). Faehrt er wieder (neues Rennen), vergessen.
+        const bool aus = jb(d, "dnf") || jb(d, "dsq");
+        if (jb(d, "finished"))
+            m_imZiel.insert(idx);
+        else if (!aus)
+            m_imZiel.remove(idx);
         // Ausgeschieden: einmal merken (auf der Strecke -> Wiederholung), dann raus.
-        if (jb(d, "dnf") || jb(d, "dsq")) {
+        if (aus) {
             if (!m_aus.contains(idx)) {
                 m_aus.insert(idx);
-                if (jb(d, "dnf") && !jb(d, "in_pit"))
+                if (jb(d, "dnf") && !jb(d, "in_pit") && !m_imZiel.contains(idx))
                     ausfaelle.append(idx);
             }
             continue;
@@ -693,6 +722,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         c.lapDist = vcRundenMeter(jd(d, "lap_distance"), c.p, m_streckeM, m_kontur, m_konturFrac);
         c.gapAhead = jd(d, "gap_to_ahead");
         c.inPit = jb(d, "in_pit");
+        c.imZiel = m_imZiel.contains(idx);
         c.hotlap = m_quali && m_shared.qualiStatus(d) == QLatin1String("track");
         const double tempo = jd(d, "speed");
         m_autos.append(c);
@@ -736,7 +766,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         }
         // Tempoprofil: was ist hier normal? Daraus Unfall/Dreher - an dieser Stelle sonst
         // schnell, jetzt fast stehend, und vor 2 s noch normal unterwegs.
-        if (gruen && !c.inPit && frac >= 0 && neueProbe && d.contains(QLatin1String("speed"))) {
+        if (gruen && !c.inPit && !c.imZiel && frac >= 0 && neueProbe && d.contains(QLatin1String("speed"))) {
             const int b = bin(frac);
             const double typ = m_vAnzahl[b] >= 5 ? m_vSumme[b] : 0.0;
             if (typ >= 60) {
@@ -787,10 +817,17 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
             if (!m_regie.gesperrt().contains(m.vorn) && !m_regie.gesperrt().contains(m.hinten))
                 wiederholungMerken({VcMotiv{VcMotiv::Ueberholen, {m.vorn, m.hinten}, m.platz},
                                     QStringLiteral("OVERTAKE FOR P%1 · %2").arg(m.platz).arg(name(m.vorn)),
-                                    probeT - 5.0, probeT + 2.5, false, QString()});
+                                    probeT - 5.0, probeT + 2.5, false, QString(), probeT + 2.7});
     }
+    // Zu alt - oder gar kein Unfall: wer in die Box faehrt, bevor die Wiederholung dran
+    // waere, hat nur fuer die Einfahrt gebremst (vor der Linie gilt er noch nicht als in
+    // der Box; Spa 29.11.: "INCIDENT" vor der Bus-Stop-Schikane, Linie 8 s spaeter).
     m_warteschlange.erase(std::remove_if(m_warteschlange.begin(), m_warteschlange.end(),
-                                         [this](const Wiederholung& w) { return w.von < m_neuesteT - VERLAUF_S + 1; }),
+                                         [this, &inBox](const Wiederholung& w) {
+                                             return w.von < m_neuesteT - VERLAUF_S + 1
+                                                    || (w.unfall && !w.motiv.autos.isEmpty()
+                                                        && inBox.contains(w.motiv.autos.first()) && m_neuesteT < w.frei);
+                                         }),
                           m_warteschlange.end());
     if (manuell && m_wdh) {                      // Regie hat ein Ziel gewaehlt -> sofort live
         m_wdh.reset();
@@ -799,7 +836,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     if (!manuell && !m_wdh && !m_warteschlange.isEmpty()) {
         const Wiederholung& w = m_warteschlange.first();
         const bool ueberholtLive = m_motiv.art == VcMotiv::Ueberholen && now - m_regie.seit() < 5000;
-        if (m_neuesteT >= w.bis + 0.2 && now - m_wdhEndeMs >= 6000 && !ueberholtLive) {
+        if (m_neuesteT >= w.frei && now - m_wdhEndeMs >= 6000 && !ueberholtLive) {
             m_wdh = m_warteschlange.takeFirst();
             m_wdhStart = true;
             if (!m_wdh->unfall)
@@ -825,10 +862,13 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         m_schnittSeit = now;
         neuWaehlen = true;
     }
-    const VcCar* vorn = m_motiv.autos.isEmpty() ? nullptr : finde(m_autos, m_motiv.autos.first());
-    const double fracVorn = vorn && m_streckeM > 0 ? std::fmod(std::max(0.0, vorn->lapDist) / m_streckeM, 1.0) : -1;
-    const bool kurve = fracVorn >= 0 && kurveNah(fracVorn);
-    const bool tvNah = fracVorn >= 0 && tvVoraus(fracVorn) < TV_WEIT_M;
+    // Lage (Kurve, TV-Kamera in Reichweite) nach dem Auto, das die Kamera traegt.
+    const QList<int> reihe = motivReihe(m_motiv);
+    const VcCar* vorn = reihe.isEmpty() ? nullptr : finde(m_autos, reihe.first());
+    const VcCar* fokusAuto = reihe.isEmpty() ? nullptr : finde(m_autos, reihe[vcFokus(m_motiv.art, int(reihe.size()))]);
+    const double fracFokus = fokusAuto && m_streckeM > 0 ? std::fmod(std::max(0.0, fokusAuto->lapDist) / m_streckeM, 1.0) : -1;
+    const bool kurve = fracFokus >= 0 && kurveNah(fracFokus);
+    const bool tvNah = fracFokus >= 0 && tvVoraus(fracFokus) < TV_WEIT_M;
     bool eng = false;
     if (m_motiv.art == VcMotiv::Kampf || m_motiv.art == VcMotiv::Ueberholen)
         for (int idx : std::as_const(m_motiv.autos))
@@ -921,7 +961,7 @@ void VirtualCam::unfallMerken(int idx, double t)
     if (m_regie.sperren && (idx == m_fokus || m_regie.gesperrt().contains(idx)))
         return;                                    // im Spielbild - die Zuschauer haben es gesehen
     wiederholungMerken({VcMotiv{VcMotiv::Fahrer, {idx}, 0}, QStringLiteral("INCIDENT · %1").arg(name(idx)), t - 6.0,
-                        t + 3.0, true, QString()});
+                        t + 3.0, true, QString(), t + 3.0 + UNFALL_WARTE_S});
 }
 
 void VirtualCam::ausfallMerken(int idx)
@@ -943,7 +983,7 @@ void VirtualCam::ausfallMerken(int idx)
     if (m_regie.sperren && (!fokus || m_regie.sichtbar(c, fokus, m_streckeM)))
         return;                                    // im Spielbild oder unklar
     wiederholungMerken({VcMotiv{VcMotiv::Fahrer, {idx}, 0}, QStringLiteral("DNF · %1").arg(name(idx)),
-                        zuletzt.t - 10.0, zuletzt.t + 1.5, true, QString()});
+                        zuletzt.t - 10.0, zuletzt.t + 1.5, true, QString(), zuletzt.t + 1.7});
 }
 
 bool VirtualCam::kurveNah(double frac) const
@@ -1075,35 +1115,53 @@ QMatrix4x4 VirtualCam::modell(const Zustand& z)
     return m;
 }
 
+QList<int> VirtualCam::motivReihe(const VcMotiv& m) const
+{
+    // Vorn zuerst - im Kampf nach dem aktuellen Platz (nach einem Tausch stimmt die
+    // Reihenfolge der Liste nicht mehr). Unbekannte ans Ende.
+    QList<int> r = m.autos;
+    if (m.art == VcMotiv::Kampf) {
+        auto platz = [this](int idx) {
+            const VcCar* c = finde(m_autos, idx);
+            return c && c->pos > 0 ? c->pos : 99;
+        };
+        std::stable_sort(r.begin(), r.end(), [&platz](int a, int b) { return platz(a) < platz(b); });
+    }
+    return r;
+}
+
 void VirtualCam::kameraRechnen(double dt, bool schnitt)
 {
     const VcMotiv& motiv = bildMotiv();
-    QList<const Zustand*> zs;
-    for (int idx : motiv.autos)
+    m_kameraTraeger = -1;
+    QList<int> reihe;
+    for (int idx : motivReihe(motiv))
         if (m_zustand.contains(idx))
-            zs.append(&m_zustand[idx]);
-    if (zs.isEmpty())
+            reihe.append(idx);
+    if (reihe.isEmpty())
         return;                          // nichts zu zeigen - update() hat das Bild schon aus
     const QString& art = m_kameraArt;
 
-    QVector3D ziel;
-    for (const Zustand* z : zs)
-        ziel += z->ist;
-    ziel /= float(zs.size());
-    float spanne = 0;                    // wie weit die Motiv-Autos auseinander sind
-    for (const Zustand* z : zs)
-        spanne = std::max(spanne, (z->ist - ziel).length() * 2.f);
-    const Zustand* vorn = zs.first();
-    const Zustand* hinten = zs.last();   // Angreifer im Kampf
+    // Die Kamera traegt den Fokus (im Kampf der Zweite); ins Bild kommen seine direkten
+    // Nachbarn im Motiv, hoechstens GEGNER_MAX_M weit - weiter weg waeren alle winzig.
+    const int f = vcFokus(motiv.art, int(reihe.size()));
+    const Zustand* fokus = &m_zustand[reihe[f]];
+    const QVector3D ziel = fokus->ist;
+    float spanne = 0;                    // so viel muss um den Fokus herum ins Bild
+    for (int n : {f - 1, f + 1})
+        if (n >= 0 && n < reihe.size())
+            spanne = std::max(spanne, std::min((m_zustand[reihe[n]].ist - ziel).length(), GEGNER_MAX_M) * 2.f);
     const QVector3D oben(0, 1, 0);
     const bool amAuto = art == QLatin1String("onboard") || art == QLatin1String("heck");
 
     if (amAuto) {
         // Fest am Auto, mit Neigung. Onboard = T-Kamera ueber dem Helm: Blick nach vorn
         // ueber Halo, Lenkrad und Vorderreifen. Heck = auf der Airbox, Blick zurueck ueber
-        // den Heckfluegel (im Kampf am Vorderen - zeigt den Angreifer).
+        // den Heckfluegel. Welches Auto: vcKameraTraeger (Onboard sieht den Gegner vor
+        // sich, Heck den dahinter).
         const bool heck = art == QLatin1String("heck");
-        const Zustand& z = heck ? *vorn : *hinten;
+        m_kameraTraeger = reihe[vcKameraTraeger(heck, f, int(reihe.size()))];
+        const Zustand& z = m_zustand[m_kameraTraeger];
         const QMatrix4x4 m = modell(z);
         m_augeSoll = m.map(heck ? QVector3D(0, 1.45f, -0.35f) : QVector3D(0, 1.25f, -0.42f));
         m_ziel3Soll = m.map(heck ? QVector3D(0, -0.67f, -12.35f) : QVector3D(0, -0.69f, 9.58f));   // 10-11 Grad nach unten
@@ -1114,9 +1172,9 @@ void VirtualCam::kameraRechnen(double dt, bool schnitt)
         // Blickrichtung zieht weich nach: Verfolger zuegig, Vogel ruhig, Heli traege.
         const double kKurs = art == QLatin1String("heli") ? 0.4 : art == QLatin1String("vogel") ? 1.0 : 1.5;
         if (schnitt)
-            m_kamKurs = hinten->kursIst;
+            m_kamKurs = fokus->kursIst;
         else
-            m_kamKurs += winkelDiff(hinten->kursIst, m_kamKurs) * (1.0 - std::exp(-dt * kKurs));
+            m_kamKurs += winkelDiff(fokus->kursIst, m_kamKurs) * (1.0 - std::exp(-dt * kKurs));
     }
     const QVector3D vor = vorwaerts(m_kamKurs);
     const QVector3D rechts(-vor.z(), 0, vor.x());
@@ -1141,7 +1199,7 @@ void VirtualCam::kameraRechnen(double dt, bool schnitt)
         m_fovSoll = std::clamp(float(2.0 * std::atan((spanne + 28.f) * 0.6f / abstand) * 180.0 / PI), 6.f, 40.f);
     } else {   // tv
         const double L = m_streckeM > 0 ? m_streckeM : 5000.0;
-        auto vorM = [&](int i) { return voraus(std::max(0.0, vorn->frac), m_tv[i].frac) * L; };   // Kamera vor dem Auto
+        auto vorM = [&](int i) { return voraus(std::max(0.0, fokus->frac), m_tv[i].frac) * L; };  // Kamera vor dem Auto
         auto hinterM = [&](int i) { return L - vorM(i); };                                            // Auto an ihr vorbei
         // Am liebsten faehrt das Auto auf eine Kamera zu (60 m bis TV_WEIT_M vor ihm), sonst
         // filmt die gerade passierte hinterher, sonst die naechste vorn (weit weg).
@@ -1290,10 +1348,7 @@ void VirtualCam::tick()
     f.track = m_streckenNetz;
     f.car = m_autoNetz;
     // Das Kamera-Auto bekommt kein Schild (es steht hinter/unter der Linse).
-    const int eigenes = motiv.autos.isEmpty() ? -1
-                        : onboard            ? motiv.autos.last()
-                        : heck               ? motiv.autos.first()
-                                             : -1;
+    const int eigenes = onboard || heck ? m_kameraTraeger : -1;
     for (auto it = m_zustand.cbegin(); it != m_zustand.cend(); ++it) {
         if (!zeigen(*it))
             continue;
@@ -1303,7 +1358,6 @@ void VirtualCam::tick()
         f.cars.append(in);
     }
     m_frame = f;
-
 
     // Namensschilder: Motiv-Autos + bis zu drei nahe; was sich ueberdeckt, rueckt nach oben.
     QMatrix4x4 proj;

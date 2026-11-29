@@ -144,6 +144,13 @@ struct VcProbe {
 /// 0,1 s weiter, Spruenge > 60 m (Rueckblende, Box) ohne Gleiten, Rundenmeter ueber Start/Ziel.
 VcProbe vcProbeBei(const QList<VcProbe>& proben, double t, double streckeM);
 
+/// Rundenmeter, dem man trauen kann. Meist lap_distance - aber in Runde 1 klemmt das
+/// Spiel sie ab der Ziellinie auf die Streckenlaenge, bis an der Startlinie Runde 2
+/// beginnt (Spa: ~400 m lang). Dort und bei negativen Werten zaehlt die Lage: der
+/// naechste Konturpunkt (Rundenanteil aus `fracs`). Ohne Kontur: auf 0..Laenge begrenzt.
+double vcRundenMeter(double lapDist, const QVector3D& p, double streckeM, const QList<QVector3D>& kontur,
+                     const QList<double>& fracs);
+
 /// Kamera bei "Auto" nach Lage. Vor und in der Kurve die TV-Kamera dort (tvNah: eine in
 /// Reichweite), auf der Geraden im Wechsel Heli, Verfolger, TV - im engen Kampf auch
 /// Onboard und Heck. `schnitt` zaehlt die Einstellungen eines Motivs (0 = erste).

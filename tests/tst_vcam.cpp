@@ -338,6 +338,23 @@ private slots:
         QCOMPARE(vcProbeBei(sprung, 1.03, 5000).p.x(), 0.f);
         QCOMPARE(vcProbeBei(sprung, 1.07, 5000).p.x(), 500.f);
     }
+
+    void rundenMeterAusDerLageWennGeklemmt()
+    {
+        // Spa, Runde 1 (Mitschnitt 29.11.): ab der Ziellinie meldet das Spiel 7007,5 m
+        // (= Laenge), bis an der Startlinie ~400 m spaeter Runde 2 beginnt. Stadion mit
+        // Start/Ziel bei Punkt 0 (x = -500, z = -60), Runde 2340 m.
+        const QList<QVector3D> p = stadion(true);
+        const QList<double> f = gleichmaessig(p.size());
+        const double L = 2340;
+        QCOMPARE(vcRundenMeter(1234.5, p[0], L, p, f), 1234.5);              // normal: unveraendert
+        // 300 m hinter der Linie, aber "festgeklemmt": Lage zaehlt (Punkt 60)
+        QVERIFY(std::abs(vcRundenMeter(L + 0.5, QVector3D(-200, 7, -61), L, p, f) - f[60] * L) < 1e-6);
+        QVERIFY(std::abs(vcRundenMeter(-25, QVector3D(-480, 7, -60), L, p, f) - f[4] * L) < 1e-6);   // negativ
+        // Weit neben der Strecke (Boxengasse) oder ohne Kontur: nur begrenzt
+        QCOMPARE(vcRundenMeter(L + 0.5, QVector3D(-200, 7, 200), L, p, f), L);
+        QCOMPARE(vcRundenMeter(-25, QVector3D(-200, 7, -60), L, {}, {}), 0.0);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestVcam)

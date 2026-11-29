@@ -557,6 +557,25 @@ VcProbe vcProbeBei(const QList<VcProbe>& pr, double t, double streckeM)
     return r;
 }
 
+double vcRundenMeter(double lapDist, const QVector3D& p, double streckeM, const QList<QVector3D>& kontur,
+                     const QList<double>& fracs)
+{
+    if (streckeM <= 0 || (lapDist >= 0 && lapDist < streckeM - 1.0))
+        return lapDist;
+    // Festgeklemmt oder negativ: der naechste Konturpunkt mit Rundenanteil (hoechstens
+    // 50 m daneben - weiter weg ist es die Boxengasse oder ein Notausgang).
+    int best = -1;
+    float bestQ = 50.f * 50.f;
+    for (int i = 0; i < kontur.size() && i < fracs.size(); ++i) {
+        const float dx = kontur[i].x() - p.x(), dz = kontur[i].z() - p.z();
+        if (fracs[i] >= 0 && dx * dx + dz * dz < bestQ) {
+            bestQ = dx * dx + dz * dz;
+            best = i;
+        }
+    }
+    return best >= 0 ? fracs[best] * streckeM : std::clamp(lapDist, 0.0, streckeM);
+}
+
 // ── Steuerung ────────────────────────────────────────────────────────────────
 VirtualCam::VirtualCam(SharedState& shared, Config& cfg, Trackmap* track, QObject* parent)
     : QObject(parent)
@@ -603,10 +622,12 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     }
     m_streckeM = strecke;
     m_quali = quali;
-    // Kein Kampf/Ueberholen unter SC/VSC/Einfuehrungsrunde und in den ersten zwei
-    // Runden - dann ist das Feld dicht und alles waere ein "Kampf" (wie Battles).
+    // Kein Kampf/Ueberholen unter SC/VSC/Einfuehrungsrunde und in Runde 1 - dann ist das
+    // Feld dicht und alles waere ein "Kampf" (Spa: Ketten aus 11-15 Autos). Ab Runde 2
+    // schon (Fabian 29.11.: sonst zeigt ein 5-Runden-Rennen bis zur Haelfte nur den
+    // einsamen Fuehrenden, waehrend dahinter zwei mit 0,2 s kaempfen).
     const bool gruen = js(session, "safety_car_status", QStringLiteral("none")) == QLatin1String("none");
-    m_regie.kaempfe = gruen && ji(session, "current_lap") >= 3;
+    m_regie.kaempfe = gruen && ji(session, "current_lap") >= 2;
     m_regie.setSpielkamera(m_cfg.s("vcam_spielkamera"));
     m_fokus = focus;
     m_kameraWunsch = kameraWunsch.isEmpty() ? QStringLiteral("auto") : kameraWunsch;
@@ -667,7 +688,9 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         c.pos = ji(d, "position");
         c.name = js(d, "name");
         c.p = QVector3D(float(xz.at(0).toDouble()), float(jd(d, "pos_y")), float(xz.at(1).toDouble()));
-        c.lapDist = jd(d, "lap_distance");
+        // Runde 1 in Spa: sonst "stuenden" die Autos 400 m lang an der Linie - mit deren
+        // Hoehe (unter dem Band), Tempo-Vergleich (falscher Unfall) und TV-Kamera.
+        c.lapDist = vcRundenMeter(jd(d, "lap_distance"), c.p, m_streckeM, m_kontur, m_konturFrac);
         c.gapAhead = jd(d, "gap_to_ahead");
         c.inPit = jb(d, "in_pit");
         c.hotlap = m_quali && m_shared.qualiStatus(d) == QLatin1String("track");
@@ -1280,6 +1303,7 @@ void VirtualCam::tick()
         f.cars.append(in);
     }
     m_frame = f;
+
 
     // Namensschilder: Motiv-Autos + bis zu drei nahe; was sich ueberdeckt, rueckt nach oben.
     QMatrix4x4 proj;

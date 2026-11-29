@@ -315,6 +315,88 @@ private slots:
             QVERIFY2(q.y() <= 20.5, text(q).constData());            // kein Schlenker
         QCOMPARE(store.eintrag(7)->pit, gasse);
     }
+
+    void boxengasseNichtVonAusgeschiedenen()
+    {
+        // Spa 29.11.: Auto 0 faehrt in die Box, scheidet 0,1 s spaeter aus (DNF) und faehrt
+        // in seine Garage (Schlenker auf z = 28) und wieder hinaus - daraus keine Gasse.
+        // Die naechste saubere Durchfahrt (Auto 1) gilt.
+        QTemporaryDir dir;
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline o;
+        for (int i = 0; i < 100; ++i)
+            o.pts.append(TrackPt{i * 30.0, 0, i / 100.0, 0});
+        store.sichern(7, 3000, o);
+        PitLaneLearner pit(store);
+        pit.streckeGewechselt(7, 3000);
+        auto z = [](double x, bool garage) {
+            if (x < 100 || x > 540)
+                return 0.0;
+            if (x < 160)
+                return 20.0 * (x - 100) / 60;
+            if (x > 460)
+                return 20.0 * (540 - x) / 80;
+            return garage && std::abs(x - 300) < 20 ? 28.0 : 20.0;
+        };
+        LearnerCar aus{0, 1, false, false, false, false, 1, 0.0, 0};
+        for (double x = 0; x <= 700; x += 2) {
+            aus.inPit = x >= 160 && x <= 460;
+            aus.dnf = x >= 164;
+            for (int k = 0; k < (x == 300 ? 300 : 1); ++k)            // steht 5 s in der Garage
+                pit.learn({{0, QPointF(x, z(x, true))}}, {aus}, 7);
+        }
+        QVERIFY(pit.punkte().isEmpty());
+        QVERIFY(store.eintrag(7)->pit.isEmpty());
+
+        LearnerCar gut{1, 2, false, false, false, false, 1, 0.0, 0};
+        for (double x = 0; x <= 700; x += 2) {
+            gut.inPit = x >= 160 && x <= 460;
+            pit.learn({{1, QPointF(x, z(x, false))}}, {gut}, 7);
+        }
+        QVERIFY(pit.punkte().size() >= 20);
+        for (const QPointF& q : pit.punkte())
+            QVERIFY(q.y() <= 20.5);
+    }
+
+    void boxengasseVomAltenLernerWirdNeuGelernt()
+    {
+        // Ohne Lerner-Stand ("pit_v") stammt sie von einem aelteren Lerner - verwerfen,
+        // auch wenn beide Enden auf der Strecke liegen (Fabians Spa-Gasse vom 29.11.).
+        QTemporaryDir dir;
+        const QString user = dir.filePath("tracks.json");
+        {
+            TrackStore store(dir.filePath("keins.json"), user);
+            TrackOutline o;
+            for (int i = 0; i < 100; ++i)
+                o.pts.append(TrackPt{i * 30.0, 0, i / 100.0, 0});
+            store.sichern(7, 3000, o);
+            QList<QPointF> gasse;
+            for (int x = 100; x <= 500; x += 4)
+                gasse.append(QPointF(x, x == 100 || x == 500 ? 0 : 20));
+            store.boxengasseMerken(7, gasse);
+        }
+        QFile f(user);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QJsonObject roh = QJsonDocument::fromJson(f.readAll()).object();
+        f.close();
+        QJsonObject e = roh.value(QStringLiteral("7")).toObject();
+        QCOMPARE(e.value(QStringLiteral("pit_v")).toInt(), PIT_LERNER);   // neu gelernte tragen ihn
+        {
+            TrackStore jetzt(dir.filePath("keins.json"), user);
+            PitLaneLearner pit(jetzt);
+            pit.streckeGewechselt(7, 3000);
+            QCOMPARE(pit.punkte().size(), qsizetype(101));
+        }
+        e.remove(QStringLiteral("pit_v"));
+        roh[QStringLiteral("7")] = e;
+        QVERIFY(f.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        f.write(QJsonDocument(roh).toJson());
+        f.close();
+        TrackStore alt(dir.filePath("keins.json"), user);
+        PitLaneLearner pit(alt);
+        pit.streckeGewechselt(7, 3000);
+        QVERIFY(pit.punkte().isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstTracks)

@@ -25,10 +25,16 @@ struct TrackPt {
     int sector = 0;
 };
 
+/// Stand des Boxengassen-Lerners ("pit_v" in tracks.json). Gassen eines aelteren Stands
+/// werden beim Laden verworfen und neu gelernt. 2 = Ein-/Ausfahrt, ohne Box-Schlenker,
+/// nicht von Ausgeschiedenen (29.11.2026).
+constexpr int PIT_LERNER = 2;
+
 struct TrackEntry {
     int len = 0;
     QList<TrackPt> pts;
     QList<QPointF> pit;    // Boxengasse (x, z) in Fahrtrichtung, leer = noch nicht gelernt
+    int pitLerner = 0;     // mit welchem Lerner-Stand die Boxengasse gelernt wurde
     std::optional<int> rot;
     std::optional<bool> flip;
 };

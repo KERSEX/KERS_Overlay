@@ -163,6 +163,7 @@ QHash<int, TrackEntry> tracksPruefen(const QJsonObject& roh)
                 }
                 neu.pit.append(QPointF(p.at(0).toDouble(), p.at(1).toDouble()));
             }
+            neu.pitLerner = e.value(QLatin1String("pit_v")).toInt();
         }
         raus.insert(tid, neu);
     }
@@ -222,10 +223,14 @@ void TrackStore::sichern(int trackId, int trackLength, const TrackOutline& outli
     e.len = trackLength;
     e.pts = konturAufEineRunde(outline.pts, trackLength);
     // Boxengasse behalten: aus dem alten Eintrag oder schon gelernt, bevor es eine Kontur gab.
-    if (const TrackEntry* alt = eintrag(trackId); alt && !alt->pit.isEmpty() && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL)
+    if (const TrackEntry* alt = eintrag(trackId); alt && !alt->pit.isEmpty() && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL) {
         e.pit = alt->pit;
-    if (m_pitOffen.contains(trackId))
+        e.pitLerner = alt->pitLerner;
+    }
+    if (m_pitOffen.contains(trackId)) {
         e.pit = m_pitOffen.take(trackId);
+        e.pitLerner = PIT_LERNER;
+    }
     m_user.insert(trackId, e);
     speichern();
     qInfo() << QStringLiteral("[TRACKS] %1 gelernt und gespeichert (%2 Punkte, %3 m)").arg(trackInfo(trackId).name).arg(outline.pts.size()).arg(trackLength);
@@ -244,6 +249,7 @@ void TrackStore::ausrichtungMerken(int trackId, int rot, bool flip)
         kopie.len = vorlage->len;
         kopie.pts = vorlage->pts;
         kopie.pit = vorlage->pit;
+        kopie.pitLerner = vorlage->pitLerner;
         it = m_user.insert(trackId, kopie);
     }
     if (it->rot && *it->rot == rot && it->flip && *it->flip == flip)
@@ -269,6 +275,7 @@ void TrackStore::boxengasseMerken(int trackId, const QList<QPointF>& pit)
         it = m_user.insert(trackId, *vorlage);
     }
     it->pit = pit;
+    it->pitLerner = PIT_LERNER;
     speichern();
     qInfo() << QStringLiteral("[TRACKS] Boxengasse %1 gelernt (%2 Punkte)").arg(trackInfo(trackId).name).arg(pit.size());
 }
@@ -304,6 +311,7 @@ void TrackStore::speichern()
             for (const QPointF& p : it->pit)
                 pit.append(QJsonArray{round1(p.x()), round1(p.y())});
             e["pit"] = pit;
+            e["pit_v"] = it->pitLerner;
         }
         raus[QString::number(it.key())] = e;
     }
@@ -469,9 +477,10 @@ void PitLaneLearner::streckeGewechselt(int trackId, int trackLength)
     sessionNeu();
     const TrackEntry* e = m_store.eintrag(trackId);
     const bool passt = e && (trackLength <= 0 || std::abs(e->len - trackLength) <= TRACK_LEN_TOL);
-    // Ohne Anschluss an die Strecke stammt sie vom alten Lerner (nur der in_pit-Teil,
-    // samt Schlenker in die Box - Fabian 28.11.: "sieht komisch aus") -> neu lernen.
-    m_pit = passt && endenAufStrecke(e->pit, e->pts) ? e->pit : QList<QPointF>{};
+    // Von einem aelteren Lerner (Stand < PIT_LERNER: nur der in_pit-Teil samt Schlenker in
+    // die Box - Fabian 28.11.: "sieht komisch aus"; Garagen-Schlenker eines Ausgeschiedenen)
+    // oder ohne Anschluss an die Strecke -> neu lernen.
+    m_pit = passt && e->pitLerner >= PIT_LERNER && endenAufStrecke(e->pit, e->pts) ? e->pit : QList<QPointF>{};
     ++m_ver;
 }
 
@@ -495,8 +504,15 @@ void PitLaneLearner::learn(const QHash<int, QPointF>& carPos, const QList<Learne
         const auto pos = carPos.constFind(c.index);
         if (pos == carPos.cend())
             continue;
+        if (c.dnf || c.dsq) {
+            // Ausgeschieden: faehrt in die Garage oder verschwindet - daraus keine Gasse
+            // (Spa 29.11.: DNF 0,1 s nach der Einfahrt, der Garagen-Schlenker blieb drin).
+            m_fahrt.remove(c.index);
+            m_auto.remove(c.index);
+            continue;
+        }
         const QPointF p = pos.value();
-        const bool drin = c.inPit && !c.dnf && !c.dsq;
+        const bool drin = c.inPit;
         const bool bekannt = m_auto.contains(c.index);
         Auto& a = m_auto[c.index];
         const bool einfahrt = drin && bekannt && !a.drin;

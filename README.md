@@ -331,9 +331,10 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Durchfahrt eines Autos (Boxenstopp, Durchfahrtsstrafe — wer in der Garage
   startet, zählt nicht) samt Ein- und Ausfahrtsstraße, also von da, wo das Auto
   die Strecke verlässt, bis es wieder drauf ist; der Schlenker in die Box beim
-  Stopp fällt heraus. Gespeichert wird sie mit der Strecke in `data\tracks.json`.
-  Eine Boxengasse aus einer früheren Testfassung (ohne Anschluss an die Strecke)
-  wird verworfen und beim nächsten Boxenstopp neu gelernt.
+  Stopp fällt heraus. Wer dabei ausscheidet, zählt nicht (der fährt in seine
+  Garage). Gespeichert wird sie mit der Strecke in `data\tracks.json`.
+  Eine Boxengasse aus einer früheren Testfassung wird verworfen und beim
+  nächsten Boxenstopp neu gelernt.
   Sie steht auch auf der Trackmap (HUD und Browserquelle); Autos in der Box
   stehen dann halb durchsichtig darauf, statt zu verschwinden.
 * **Autos nach den 2026er Regeln:** 3,4 m Radstand, 1,9 m breit, rund 5,3 m
@@ -358,9 +359,13 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Drittel weiter wieder frei. Das Spiel meldet seine Kamera nicht, deshalb die
   Einstellung. *Ignorieren* sperrt nichts: Dann darf das Bild-im-Bild alles
   zeigen, auch das Kamera-Auto, und wiederholt auch, was im Spielbild war. Unter Safety
-  Car, VSC, in der Einführungsrunde und in den ersten zwei Runden gibt es keine
-  Kämpfe (das Feld ist dann ohnehin dicht). Ist das Kamera-Auto unbekannt oder
-  alles in der Nähe, blendet sich das Bild-im-Bild aus.
+  Car, VSC, in der Einführungsrunde und in der ersten Runde gibt es keine
+  Kämpfe (das Feld ist dann ohnehin dicht), ab Runde 2 schon. Ist das Kamera-Auto
+  unbekannt oder alles in der Nähe, blendet sich das Bild-im-Bild aus.
+* **Runde 1 an Strecken, deren Startlinie hinter der Ziellinie liegt** (Spa:
+  rund 400 m): Dort meldet das Spiel bis zur Startlinie die volle Streckenlänge
+  als Rundenmeter. Die VirtualCam nimmt dann die Lage auf der Strecke — sonst
+  stünden die Autos unter dem Band, und das Tempo gälte als Unfall.
 * **Wiederholungen** (`REPLAY` oben links): Überholmanöver (höchstens eins je
   30 s, das um den besseren Platz), **Unfälle und Dreher** (an der Stelle sonst
   schnell, plötzlich fast stehend) und **Ausfälle auf der Strecke** (DNF, nicht

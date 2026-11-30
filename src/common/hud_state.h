@@ -21,7 +21,7 @@ struct HudState {
     // OBS - siehe hud/README.md "Overlay in OBS holen"
     bool obsWindow = false;
     int obsW = 1920, obsH = 1080;
-    bool obsFindable = false;
+    bool obsFindable = true;    // ab 0.3.4 ab Werk an (Fabian); kostet den Taskleisten-Eintrag
     bool obsChroma = false;
     QString obsChromaColor = QStringLiteral("#FF00FF");
     int panelX = 900, panelY = 60;

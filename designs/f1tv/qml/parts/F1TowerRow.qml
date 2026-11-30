@@ -118,6 +118,29 @@ Item {
     }
     readonly property bool wertFett: (!quali && inPit) || (quali && poleTime > 0 && bestLap > 0 && bestLap - poleTime < 0.0005)
 
+    // ── Im Ziel: kariert als Zeilen-Hintergrund, nach rechts kraeftiger (ab 0.3.4) ──
+    Loader {
+        x: 34
+        width: row.width - 34
+        height: row.height
+        active: row.isFinished && !row.quali
+        sourceComponent: Canvas {
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                var c = getContext("2d");
+                c.reset();
+                var s = height / 4;
+                for (var y = 0; y < 4; ++y)
+                    for (var x = 0; x * s < width; ++x)
+                        if ((x + y) % 2 === 0) {
+                            c.fillStyle = Qt.rgba(1, 1, 1, 0.04 + 0.14 * x * s / width);
+                            c.fillRect(x * s, y * s, s, s);
+                        }
+            }
+        }
+    }
+
     // ── Kamera-Fahrer ("auf wen bin ich drauf") ──────────────────────────────
     // Farben ueber design.json: extra.focus (Strich + Pfeil), extra.focusBg
     // (Zeile, #AARRGGBB).
@@ -304,13 +327,6 @@ Item {
                                                                                    : Theme.textMuted
             font { family: Theme.display; pixelSize: 15; weight: Font.Bold; features: ({ "tnum": 1 }) }
         }
-    }
-
-    // ── Zielflagge: rechts neben der Zeile, wer durch ist (ab 0.3.4) ─────────
-    Zielflagge {
-        visible: row.isFinished && !row.quali
-        anchors { left: parent.right; leftMargin: 5; verticalCenter: parent.verticalCenter }
-        z: 4
     }
 
     // ── Reifen: rundes Symbol, Boegen in der Farbe der Mischung, Alter in der Mitte

@@ -216,7 +216,6 @@ void RaceState::sessionWechsel()
     m_session.fastest_lap_driver.clear();
     m_raceControl.clear();
     m_finalLapGemeldet = false;
-    m_kollisionT.clear();
     m_carPos.clear();
     m_carMotion.clear();
     m_final.clear();
@@ -782,13 +781,9 @@ void RaceState::handleEvent(const QByteArray& d)
             pushRc(QStringLiteral("fl"), QStringLiteral("%1: Schnellste Runde %2:%3").arg(name).arg(mm).arg(ss, 6, 'f', 3, QLatin1Char('0')));
         }
     } else if (code == QLatin1String("COLL") && d.size() >= HEADER_SIZE + 6) {
-        // Je Autopaar hoechstens alle 60 s - wer sich beruehrt, beruehrt sich oft mehrmals.
+        // Jede Meldung (Fabian) - das Spiel meldet dasselbe Paar selbst fruehestens nach ~4 s wieder.
         const int a = std::min(u8(d, b), u8(d, b + 1)), c = std::max(u8(d, b), u8(d, b + 1));
-        const double jetzt = now();
-        if (jetzt - m_kollisionT.value(a * 100 + c, -1e9) >= 60.0) {
-            m_kollisionT[a * 100 + c] = jetzt;
-            pushRc(QStringLiteral("collision"), QStringLiteral("%1 / %2: Kollision").arg(carName(a), carName(c)));
-        }
+        pushRc(QStringLiteral("collision"), QStringLiteral("%1 / %2: Kollision").arg(carName(a), carName(c)));
     } else if (code == QLatin1String("RTMT") && d.size() >= HEADER_SIZE + 5) {
         pushRc(QStringLiteral("retire"), QStringLiteral("%1: Aufgabe (DNF)").arg(carName(u8(d, b))));
     } else if (code == QLatin1String("RDFL")) {

@@ -270,8 +270,8 @@ auch wenn das Fenster eine andere Größe hat — praktisch, weil das HUD meist 
 Zwei Wege:
 
 * **Fensteraufnahme.** Das HUD kann ein zweites, undurchsichtiges Fenster für die
-  Aufnahme öffnen. Damit OBS es überhaupt findet, im Schaltbrett *In OBS auffindbar*
-  einschalten — sonst blendet OBS das Fenster aus.
+  Aufnahme öffnen. Damit OBS es überhaupt findet, muss im Schaltbrett *In OBS auffindbar*
+  an sein (ab 0.3.4 ab Werk) — sonst blendet OBS das Fenster aus.
 * **Browserquelle.** `http://localhost:5100/` mit transparentem Hintergrund, oder
   einzelne Bausteine über `/part/<name>`.
 
@@ -315,15 +315,17 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 
 * **Rennende im F1-TV-Tower:** In der letzten Runde steht „FINAL LAP“ statt der
   Rundenzahl; sobald der Führende im Ziel ist, steht die Zielflagge links und rechts
-  von „LAP 5 / 5“, und jeder Fahrer im Ziel bekommt sie rechts neben seiner Zeile.
+  von „LAP 5 / 5“, und die Zeile jedes Fahrers im Ziel wird kariert hinterlegt.
 * **FINAL LAP als Meldung:** einmal im Banner der Rennleitung, wenn der Führende in
   die letzte Runde geht (in allen Designs und im Browser).
 * **Plätze seit dem Start im F1-TV-Tower:** nach Runde 1 und dann alle 3 Runden für
   10 s ▲/▼ statt der Abstände — wie der Comeback-Badge und mit ihm abschaltbar.
-* **Kollisionen als Meldung:** „A / B: Kollision“, je Autopaar höchstens alle 60 s.
+* **Kollisionen als Meldung:** „A / B: Kollision“, jede, die das Spiel meldet.
 * **Quali im F1-TV-Tower:** unten die besten Sektoren mit Fahrer und die theoretische
   Bestzeit daraus. Es zählen nur gültige Sektoren (Track Limits zählen nicht).
 * **Pit-Projektion im F1-TV-Stil** (wie bisher nur bei beschädigtem Kamera-Auto).
+* **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
+  Eine schon gespeicherte Einstellung bleibt, wie sie ist.
 
 ---
 

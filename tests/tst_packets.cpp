@@ -504,15 +504,12 @@ private slots:
         QCOMPARE(last().text, QStringLiteral("McLaren #4: Schnellste Runde 1:21.234"));
         QCOMPARE(f.st->session().fastest_lap_time, 81.234);
 
-        // Kollision: je Autopaar hoechstens alle 60 s eine Meldung (ab 0.3.4)
+        // Kollision: jede Meldung des Spiels, auch dasselbe Paar gleich wieder (ab 0.3.4)
         const int vorKoll = f.st->raceControl().size();
         f.st->feed(T::event("COLL", QByteArray("\x01\x00", 2)));
         QCOMPARE(last().type, QStringLiteral("collision"));
         QCOMPARE(last().text, QStringLiteral("Leclerc / McLaren #4: Kollision"));
         f.st->feed(T::event("COLL", QByteArray("\x00\x01", 2)));               // dasselbe Paar
-        QCOMPARE(f.st->raceControl().size(), vorKoll + 1);
-        f.clock += 61;
-        f.st->feed(T::event("COLL", QByteArray("\x00\x01", 2)));
         QCOMPARE(f.st->raceControl().size(), vorKoll + 2);
 
         f.st->feed(T::event("RTMT", QByteArray(1, '\0')));

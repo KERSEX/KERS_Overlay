@@ -324,6 +324,8 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 * **Quali im F1-TV-Tower:** unten die besten Sektoren mit Fahrer und die theoretische
   Bestzeit daraus. Es zählen nur gültige Sektoren (Track Limits zählen nicht).
 * **Pit-Projektion im F1-TV-Stil** (wie bisher nur bei beschädigtem Kamera-Auto).
+* **Wiederholungen in der VirtualCam mit Wischer:** ein schräges Band zieht übers Bild,
+  hält kurz mit „REPLAY“ und zieht ab; am Ende der Wiederholung dasselbe ohne Schrift.
 * **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
   Eine schon gespeicherte Einstellung bleibt, wie sie ist.
 

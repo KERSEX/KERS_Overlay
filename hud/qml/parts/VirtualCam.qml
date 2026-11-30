@@ -122,5 +122,8 @@ Rectangle {
                 }
             }
         }
+
+        // Wischer bei Beginn/Ende einer Wiederholung (ab 0.3.4)
+        ReplayWipe { replay: vc.src.replay; z: 10 }
     }
 }

@@ -188,6 +188,7 @@ const Style* styleFor(const QString& kind)
     static const QHash<QString, Style> styles = {
         {"penalty", {u"⚑", "#ff5a5a"}},        // ⚑
         {"tracklimit", {u"⚠", "#ffcc00"}},     // ⚠
+        {"collision", {u"⚠", "#ffcc00"}},      // ⚠ (ab 0.3.4)
         {"mom", {u"⚡", "#2fd9ff"}},            // ⚡
         {"retire", {u"✖", "#b0b6c0"}},         // ✖
         {"redflag", {u"⚑", "#ff2a1a"}},        // ⚑

@@ -30,6 +30,7 @@ Item {
     property int rowH: 34
     property bool quali: false
     property bool intervall: false      // Rennen: Abstand zum Vordermann statt zum Fuehrenden
+    property bool plaetze: false        // Rennen: Plaetze seit dem Start statt Abstand (ab 0.3.4)
     property real poleTime: 0
     readonly property var ex: Theme.extra
 
@@ -56,6 +57,8 @@ Item {
     required property bool drs
     required property bool overtakeActive
     required property int penalties
+    required property int comeback
+    required property bool isFinished
 
     height: rowH
     y: slot * rowH
@@ -67,6 +70,7 @@ Item {
     }
 
     readonly property bool raus: dnf || dsq
+    readonly property bool plaetzeJetzt: plaetze && !quali && !raus
     readonly property color farbeRaus: ex.out || "#7c7e88"
 
     // Spalten rechts (Breite des Werts, des Reifens) - der Name nimmt den Rest.
@@ -274,7 +278,7 @@ Item {
         Text {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             text: row.leaderText
-            opacity: row.quali || !row.intervall ? 1 : 0
+            opacity: (row.quali || !row.intervall) && !row.plaetzeJetzt ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
             color: row.wertFarbe
             font { family: Theme.display; pixelSize: 15
@@ -284,12 +288,29 @@ Item {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             visible: !row.quali
             text: row.intervallText
-            opacity: !row.quali && row.intervall ? 1 : 0
+            opacity: !row.quali && row.intervall && !row.plaetzeJetzt ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 300 } }
             color: row.wertFarbe
             font { family: Theme.display; pixelSize: 15
                    weight: row.wertFett ? Font.Bold : Font.Medium; features: ({ "tnum": 1 }) }
         }
+        // Plaetze seit dem Start (nach Runde 1, dann alle 3 Runden - Tower.qml)
+        Text {
+            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            text: row.comeback > 0 ? "▲" + row.comeback : row.comeback < 0 ? "▼" + (-row.comeback) : "–"
+            opacity: row.plaetzeJetzt ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 300 } }
+            color: row.comeback > 0 ? (row.ex.gain || "#2ad04b") : row.comeback < 0 ? (row.ex.loss || "#e10600")
+                                                                                   : Theme.textMuted
+            font { family: Theme.display; pixelSize: 15; weight: Font.Bold; features: ({ "tnum": 1 }) }
+        }
+    }
+
+    // ── Zielflagge: rechts neben der Zeile, wer durch ist (ab 0.3.4) ─────────
+    Zielflagge {
+        visible: row.isFinished && !row.quali
+        anchors { left: parent.right; leftMargin: 5; verticalCenter: parent.verticalCenter }
+        z: 4
     }
 
     // ── Reifen: rundes Symbol, Boegen in der Farbe der Mischung, Alter in der Mitte

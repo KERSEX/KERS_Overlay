@@ -145,6 +145,7 @@ class SessionState : public QObject {
     KERS_PROP(QString, sessionName, QString())   // type_name vom Server ("Q2", "Rennen", "Sprint" ...)
     KERS_PROP(int, currentLap, 0)
     KERS_PROP(int, totalLaps, 0)
+    KERS_PROP(bool, raceFinished, false)         // Rennen: der Fuehrende hat die Zielflagge gesehen (ab 0.3.4)
     KERS_PROP(int, timeLeft, 0)                  // Sekunden (Quali)
     KERS_PROP(QString, poleName, QString())      // wer die Bestzeit haelt (Quali)
     KERS_PROP(QString, boostLabel, QStringLiteral("DRS"))
@@ -161,6 +162,9 @@ class SessionState : public QObject {
     // Quali
     KERS_PROP(double, poleTime, 0.0)
     KERS_PROP(int, elimCut, 0)
+    // Je Sektor {zeit, name, logo, farbe} - nur gueltige (Server); idealLap = Summe, 0 solange einer fehlt
+    KERS_PROP(QVariantList, bestSectors, QVariantList())
+    KERS_PROP(double, idealLap, 0.0)
     // Wetter-Ticker: Liste von {label, emoji, rain, now}
     KERS_PROP(QVariantList, ticker, QVariantList())
 public:
@@ -187,6 +191,7 @@ class SettingsState : public QObject {
     // SessionState; ein Vertipper faellt in QML nicht auf (still `undefined`).
     KERS_PROP(bool, showTrackName, true)
     KERS_PROP(bool, showTicker, true)
+    KERS_PROP(bool, comeback, true)              // Plaetze seit dem Start zeigen (F1-TV-Tower, ab 0.3.4)
     KERS_PROP(int, dmgCrit, 60)
     // Platz der Trackmap (tc/tr/rc/bl/bc/br)
     KERS_PROP(QString, mapCorner, QStringLiteral("tr"))

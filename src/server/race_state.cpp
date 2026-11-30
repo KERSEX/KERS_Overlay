@@ -215,6 +215,8 @@ void RaceState::sessionWechsel()
     m_session.fastest_lap_time = 0.0;
     m_session.fastest_lap_driver.clear();
     m_raceControl.clear();
+    m_finalLapGemeldet = false;
+    m_kollisionT.clear();
     m_carPos.clear();
     m_carMotion.clear();
     m_final.clear();
@@ -499,6 +501,10 @@ void RaceState::handleLapData(const QByteArray& d)
     // current_lap = Runde des Fuehrenden, jeden Frame neu gesetzt (nicht monoton).
     if (maxLap > 0)
         m_session.current_lap = maxLap;
+    if (!m_session.is_quali && m_session.total_laps > 1 && maxLap == m_session.total_laps && !m_finalLapGemeldet) {
+        m_finalLapGemeldet = true;
+        pushRc(QStringLiteral("flag"), QStringLiteral("FINAL LAP"));
+    }
 }
 
 // ── PID 7: Car Status ────────────────────────────────────────────────────────
@@ -723,21 +729,22 @@ void RaceState::handleSessionHistory(const QByteArray& d)
             }
         }
     }
-    // Bestsektoren: jeder Sektor kann in einer ANDEREN Runde gefallen sein.
+    // Bestsektoren: jeder Sektor kann in einer ANDEREN Runde gefallen sein. Nur gueltige
+    // (m_lapValidBitFlags @13: 0x02/0x04/0x08 = S1/S2/S3) - die "beste Sektor"-Runde des
+    // Spiels zaehlt abgekuerzte mit (Fabian 29.11.: "natuerlich nur gueltig").
     std::array<double, 3> secs{0, 0, 0};
-    bool any = false;
-    for (int k = 0; k < 3; ++k) {
-        const int so = lapOff(u8(d, base + 4 + k));
+    for (int lap = 1, n = u8(d, base + 1); lap <= n; ++lap) {          // m_numLaps
+        const int so = lapOff(lap);
         if (so < 0)
-            continue;
-        const int msPart = u16(d, so + secOff[k][0]);
-        const int mnPart = u8(d, so + secOff[k][1]);
-        const double t = mnPart * 60 + msPart / 1000.0;
-        secs[k] = (t > 0 && t < 300) ? t : 0.0;
-        if (secs[k] > 0)
-            any = true;
+            break;
+        const int gueltig = u8(d, so + 13);
+        for (int k = 0; k < 3; ++k) {
+            const double t = u8(d, so + secOff[k][1]) * 60 + u16(d, so + secOff[k][0]) / 1000.0;
+            if ((gueltig & (0x02 << k)) && t > 0 && t < 300 && (secs[k] == 0 || t < secs[k]))
+                secs[k] = t;
+        }
     }
-    if (any)
+    if (secs[0] > 0 || secs[1] > 0 || secs[2] > 0)
         dr.best_sectors = secs;
 }
 
@@ -773,6 +780,14 @@ void RaceState::handleEvent(const QByteArray& d)
             const int mm = static_cast<int>(lapTime / 60);
             const double ss = std::fmod(lapTime, 60.0f);
             pushRc(QStringLiteral("fl"), QStringLiteral("%1: Schnellste Runde %2:%3").arg(name).arg(mm).arg(ss, 6, 'f', 3, QLatin1Char('0')));
+        }
+    } else if (code == QLatin1String("COLL") && d.size() >= HEADER_SIZE + 6) {
+        // Je Autopaar hoechstens alle 60 s - wer sich beruehrt, beruehrt sich oft mehrmals.
+        const int a = std::min(u8(d, b), u8(d, b + 1)), c = std::max(u8(d, b), u8(d, b + 1));
+        const double jetzt = now();
+        if (jetzt - m_kollisionT.value(a * 100 + c, -1e9) >= 60.0) {
+            m_kollisionT[a * 100 + c] = jetzt;
+            pushRc(QStringLiteral("collision"), QStringLiteral("%1 / %2: Kollision").arg(carName(a), carName(c)));
         }
     } else if (code == QLatin1String("RTMT") && d.size() >= HEADER_SIZE + 5) {
         pushRc(QStringLiteral("retire"), QStringLiteral("%1: Aufgabe (DNF)").arg(carName(u8(d, b))));

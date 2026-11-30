@@ -190,6 +190,8 @@ private:
     int m_playerIdx = 0;
     QList<RaceControlMsg> m_raceControl;
     int m_rcId = 0;
+    bool m_finalLapGemeldet = false;           // "FINAL LAP" einmal je Session
+    QHash<int, double> m_kollisionT;           // Autopaar (a*100+b) -> letzte Kollisionsmeldung
     QHash<QString, double> m_lastQuali;
     QHash<int, QPointF> m_carPos;
     QHash<int, CarMotion> m_carMotion;

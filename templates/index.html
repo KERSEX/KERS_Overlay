@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.5 — Overlay (Produktion) — Kopie von test.html
+<!-- KERS-VERSION: 0.0.6 — Overlay (Produktion) — Kopie von test.html
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -2270,6 +2270,7 @@ function render(data) {
     lastRcId = mEntry.id;
     if (mEntry.type === "penalty") raceMsg("⚑", esc(mEntry.text), "#ff5a5a");
     else if (mEntry.type === "tracklimit") raceMsg("⚠", esc(mEntry.text), "#ffcc00");
+    else if (mEntry.type === "collision") raceMsg("⚠", esc(mEntry.text), "#ffcc00");
     else if (mEntry.type === "mom") raceMsg("⚡", esc(mEntry.text), "#2fd9ff");
     else if (mEntry.type === "fl") { /* großes FL-Banner übernimmt (updateFLBanner) */ }
     else if (mEntry.type === "retire") raceMsg("✖", esc(mEntry.text), "#b0b6c0");

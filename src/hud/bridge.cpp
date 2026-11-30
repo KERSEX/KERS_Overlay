@@ -2,6 +2,7 @@
 
 #include "demo_feed.h"
 #include "sse_feed.h"
+#include "theme.h"
 
 #include <QJSValue>
 #include <QJsonArray>
@@ -438,6 +439,33 @@ void OverlayBridge::updateSession(const QJsonObject& session, const QJsonObject&
     st->set_sessionName(js(session, "type_name"));
     st->set_currentLap(ji(session, "current_lap"));
     st->set_totalLaps(totalLaps);
+    // F1 TV (ab 0.3.4): Zielflagge im Kopf, sobald der Fuehrende durch ist; in der Quali
+    // je Sektor der Beste (gueltige Bestsektoren je Fahrer rechnet der Server).
+    bool raceFinished = false;
+    QVariantList bestSectors;
+    double ideal = 0.0;
+    for (int k = 0; k < 3; ++k) {
+        const QJsonObject* bester = nullptr;
+        double zeit = 0.0;
+        for (const QJsonObject& d : drivers) {
+            if (k == 0 && ji(d, "position") == 1)
+                raceFinished = !isQuali && jb(d, "finished");
+            const double v = isQuali ? d.value(QLatin1String("best_sectors")).toArray().at(k).toDouble() : 0.0;
+            if (v > 0 && (zeit == 0.0 || v < zeit)) {
+                zeit = v;
+                bester = &d;
+            }
+        }
+        if (isQuali)
+            bestSectors.append(QVariantMap{{"zeit", zeit},
+                                           {"name", bester ? js(*bester, "name") : QString()},
+                                           {"logo", bester ? teamLogos().value(js(*bester, "team")) : QString()},
+                                           {"farbe", bester ? Theme::teamColors().value(js(*bester, "team")) : QString()}});
+        ideal = (k == 0 || ideal > 0) && zeit > 0 ? ideal + zeit : 0.0;
+    }
+    st->set_raceFinished(raceFinished);
+    st->set_bestSectors(bestSectors);
+    st->set_idealLap(isQuali ? ideal : 0.0);
     st->set_timeLeft(ji(session, "time_left"));
     st->set_title(title);
     st->set_subtitle(subtitle);

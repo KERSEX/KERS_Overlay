@@ -15,6 +15,10 @@ mehr. Jeder Baustein lässt sich einzeln abschalten und frei platzieren.
 ohne zweiten Prozess. Einstellungen, WM-Stände und Fensterlage aus 0.2.x werden
 unverändert weiterbenutzt — siehe [Neu in 0.3.0](#neu-in-030).
 
+**Neu in 0.3.4:** F1-TV-Design mit Zielflagge, FINAL LAP, Plätzen seit dem Start
+und den besten Sektoren in der Quali; Kollisionen als Meldung. Siehe
+[Neu in 0.3.4](#neu-in-034).
+
 **Neu in 0.3.3:** VirtualCam — ein Bild-im-Bild mit eigener 3D-Kamera, das zeigt,
 was *woanders* auf der Strecke passiert. Siehe [Neu in 0.3.3](#neu-in-033).
 
@@ -304,6 +308,22 @@ räumt beim ersten Start die alte 243-MB-Datei (`KERS_Subsystems.exe.bak`) weg.
 Der Server der alten Fassung (`data\main.exe` mit seinem Konsolenfenster) läuft
 nach dem Tausch noch weiter — 0.3.0 beendet ihn vor dem eigenen Serverstart von
 selbst, aber nur genau diesen aus dem eigenen Ordner.
+
+---
+
+## Neu in 0.3.4
+
+* **Rennende im F1-TV-Tower:** In der letzten Runde steht „FINAL LAP“ statt der
+  Rundenzahl; sobald der Führende im Ziel ist, steht die Zielflagge links und rechts
+  von „LAP 5 / 5“, und jeder Fahrer im Ziel bekommt sie rechts neben seiner Zeile.
+* **FINAL LAP als Meldung:** einmal im Banner der Rennleitung, wenn der Führende in
+  die letzte Runde geht (in allen Designs und im Browser).
+* **Plätze seit dem Start im F1-TV-Tower:** nach Runde 1 und dann alle 3 Runden für
+  10 s ▲/▼ statt der Abstände — wie der Comeback-Badge und mit ihm abschaltbar.
+* **Kollisionen als Meldung:** „A / B: Kollision“, je Autopaar höchstens alle 60 s.
+* **Quali im F1-TV-Tower:** unten die besten Sektoren mit Fahrer und die theoretische
+  Bestzeit daraus. Es zählen nur gültige Sektoren (Track Limits zählen nicht).
+* **Pit-Projektion im F1-TV-Stil** (wie bisher nur bei beschädigtem Kamera-Auto).
 
 ---
 

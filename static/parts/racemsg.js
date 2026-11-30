@@ -17,6 +17,7 @@ KERS.onData(data => {
     lastRcId = mEntry.id;
     if (mEntry.type === "penalty") raceMsg("⚑", esc(mEntry.text), "#ff5a5a");
     else if (mEntry.type === "tracklimit") raceMsg("⚠", esc(mEntry.text), "#ffcc00");
+    else if (mEntry.type === "collision") raceMsg("⚠", esc(mEntry.text), "#ffcc00");
     else if (mEntry.type === "mom") raceMsg("⚡", esc(mEntry.text), "#2fd9ff");
     else if (mEntry.type === "fl") { /* grosses FL-Banner uebernimmt (flbanner.html) */ }
     else if (mEntry.type === "retire") raceMsg("✖", esc(mEntry.text), "#b0b6c0");

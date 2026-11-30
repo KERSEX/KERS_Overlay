@@ -38,6 +38,7 @@ set(KERS_QML_FILES
     parts/TowerRow.qml
     parts/Trackmap.qml
     parts/VirtualCam.qml
+    parts/Zielflagge.qml
 )
 
 set(_kers_qml_abs)

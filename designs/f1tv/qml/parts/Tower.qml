@@ -39,6 +39,20 @@ Item {
         onTriggered: tower.intervall = !tower.intervall
         onRunningChanged: if (!running) tower.intervall = false
     }
+    /** Plaetze seit dem Start statt Abstand: zu Beginn von Runde 2, 5, 8 ... fuer 10 s
+     *  (Fabian 29.11.: nach Runde 1 und alle 3 Runden). Nur mit "Comeback-Badge". */
+    property bool plaetze: false
+    Timer { id: plaetzeAus; interval: 10000; onTriggered: tower.plaetze = false }
+    Connections {
+        target: Kers.session
+        function onCurrentLapChanged() {
+            const runde = Kers.session.currentLap;
+            if (!tower.quali && Kers.settings.comeback && runde >= 2 && (runde - 2) % 3 === 0) {
+                tower.plaetze = true;
+                plaetzeAus.restart();
+            }
+        }
+    }
 
     readonly property int rowCount: Kers.drivers.count
     property int maxRowsSeen: 0
@@ -111,14 +125,32 @@ Item {
             }
 
             Rectangle {
+                id: lapBar
                 width: parent.width
                 height: 32
                 color: tower.ex.lapBar || Theme.headerRowBg
+                // Letzte Runde -> "FINAL LAP"; Fuehrender im Ziel -> Zielflagge links und rechts
+                // der Runden (Fabian 29.11., ab 0.3.4).
+                readonly property bool imZiel: !tower.quali && Kers.session.raceFinished
+                readonly property bool letzte: !tower.quali && !imZiel && Kers.session.totalLaps > 1
+                                               && Kers.session.currentLap >= Kers.session.totalLaps
 
                 Row {
                     anchors.centerIn: parent
                     spacing: 6
+                    Zielflagge {
+                        visible: lapBar.imZiel
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                     Text {
+                        visible: lapBar.letzte
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "FINAL LAP"
+                        color: Theme.textMain
+                        font { family: Theme.display; pixelSize: 17; weight: Font.Black; letterSpacing: 1.5 }
+                    }
+                    Text {
+                        visible: !lapBar.letzte
                         anchors.baseline: wert.baseline
                         text: tower.quali ? (Kers.session.sessionName !== "" ? Kers.session.sessionName : "Q") : "LAP"
                         color: Theme.textMain
@@ -126,6 +158,7 @@ Item {
                     }
                     Text {
                         id: wert
+                        visible: !lapBar.letzte
                         text: tower.quali ? (Kers.session.timeLeft > 0 ? Fmt.clock(Kers.session.timeLeft) : "")
                                           : (Kers.session.currentLap > 0 ? Kers.session.currentLap : "–")
                         color: Theme.textMain
@@ -133,10 +166,14 @@ Item {
                     }
                     Text {
                         anchors.baseline: wert.baseline
-                        visible: !tower.quali && Kers.session.totalLaps > 0
+                        visible: !tower.quali && Kers.session.totalLaps > 0 && !lapBar.letzte
                         text: "/ " + Kers.session.totalLaps
                         color: Theme.textMain
                         font { family: Theme.display; pixelSize: 15; weight: Font.Medium; features: ({ "tnum": 1 }) }
+                    }
+                    Zielflagge {
+                        visible: lapBar.imZiel
+                        anchors.verticalCenter: parent.verticalCenter
                     }
                 }
             }
@@ -185,6 +222,7 @@ Item {
                     rowH: tower.rowH
                     quali: tower.quali
                     intervall: tower.intervall
+                    plaetze: tower.plaetze
                     poleTime: Kers.session.poleTime
                 }
             }
@@ -200,11 +238,95 @@ Item {
             }
         }
 
+        // ── Fuss: in der Quali die besten (gueltigen) Sektoren + theoretische Bestzeit ─
+        // (Fabian 29.11., ab 0.3.4) - sonst nur Abstand.
         Item {
             id: fuss
             anchors.top: body.bottom
             width: parent.width
-            height: 10
+            readonly property bool zeigen: tower.quali && Kers.session.bestSectors.some(s => s.zeit > 0)
+            height: zeigen ? sektoren.height + 16 : 10
+
+            Column {
+                id: sektoren
+                visible: fuss.zeigen
+                y: 8
+                width: parent.width
+
+                Rectangle {
+                    width: parent.width
+                    height: 26
+                    color: tower.ex.lapBar || Theme.headerRowBg
+                    Text {
+                        anchors.centerIn: parent
+                        text: "BEST SECTORS"
+                        color: Theme.textMain
+                        font { family: Theme.display; pixelSize: 13; weight: Font.Bold; letterSpacing: 1 }
+                    }
+                }
+                Repeater {
+                    model: Kers.session.bestSectors
+                    Item {
+                        id: sektor
+                        required property var modelData
+                        required property int index
+                        width: sektoren.width
+                        height: 28
+                        Text {
+                            x: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "S" + (sektor.index + 1)
+                            color: Theme.textMuted
+                            font { family: Theme.display; pixelSize: 13; weight: Font.Bold }
+                        }
+                        Image {
+                            x: 38
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 18
+                            height: 18
+                            source: sektor.modelData.logo ? Theme.teamLogo(sektor.modelData.logo) : ""
+                            visible: source != ""
+                            fillMode: Image.PreserveAspectFit
+                            sourceSize { width: 36; height: 36 }
+                            smooth: true
+                            mipmap: true
+                        }
+                        Text {
+                            x: 62
+                            width: zeit.x - x - 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: sektor.modelData.name || "–"
+                            elide: Text.ElideRight
+                            color: Theme.textMain
+                            font { family: Theme.display; pixelSize: 14; weight: Font.Bold; capitalization: Font.AllUppercase }
+                        }
+                        Text {
+                            id: zeit
+                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                            text: sektor.modelData.zeit > 0 ? Fmt.time(sektor.modelData.zeit) : "–"
+                            color: tower.ex.purple || "#8f2ad8"
+                            font { family: Theme.display; pixelSize: 15; weight: Font.Bold; features: ({ "tnum": 1 }) }
+                        }
+                    }
+                }
+                Item {
+                    width: parent.width
+                    height: 30
+                    Text {
+                        x: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "THEORETICAL BEST"
+                        color: Theme.textMuted
+                        font { family: Theme.display; pixelSize: 13; weight: Font.Bold; letterSpacing: 0.5 }
+                    }
+                    Text {
+                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                        text: Kers.session.idealLap > 0 ? Fmt.time(Kers.session.idealLap) : "–"
+                        color: Theme.textMain
+                        font { family: Theme.display; pixelSize: 16; weight: Font.Black; features: ({ "tnum": 1 }) }
+                    }
+                }
+            }
         }
 
         // ── Noch keine Daten ─────────────────────────────────────────────────

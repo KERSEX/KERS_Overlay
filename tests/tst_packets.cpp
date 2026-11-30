@@ -432,10 +432,12 @@ private slots:
         f.base();
         Pkt p(11, T::SIZE_HISTORY);
         const int b = HDR;
-        p.u8(b, 0).u8(b + 3, 2).u8(b + 4, 1).u8(b + 5, 2).u8(b + 6, 2);
-        const int l1 = b + 7, l2 = b + 7 + 14;
-        p.u32(l1, 90000).u16(l1 + 4, 28500);
-        p.u32(l2, 79500).u16(l2 + 7, 26000).u16(l2 + 10, 5000).u8(l2 + 12, 1);
+        p.u8(b, 0).u8(b + 1, 3).u8(b + 3, 2).u8(b + 4, 1).u8(b + 5, 2).u8(b + 6, 2);
+        const int l1 = b + 7, l2 = b + 7 + 14, l3 = b + 7 + 28;
+        p.u32(l1, 90000).u16(l1 + 4, 28500).u8(l1 + 13, 0x03);                      // S1 gueltig
+        p.u32(l2, 79500).u16(l2 + 7, 26000).u16(l2 + 10, 5000).u8(l2 + 12, 1).u8(l2 + 13, 0x0f);
+        // Runde 3: S2 schneller, aber ungueltig (Bit 0x04 fehlt) -> zaehlt nicht
+        p.u16(l3 + 7, 25000).u8(l3 + 13, 0x0b);
         f.st->feed(p);
         const Driver& a = f.st->drivers()[0];
         QCOMPARE(a.best_lap, 79.5);
@@ -452,6 +454,22 @@ private slots:
         bad.u8(HDR, 30);                                  // Index ausserhalb -> nichts
         f.st->feed(bad);
         QVERIFY(!f.st->drivers().contains(30));
+    }
+
+    void finalLapEinmal()
+    {
+        // Rennen ueber 50 Runden (session()): faehrt der Fuehrende in Runde 50, kommt
+        // "FINAL LAP" genau einmal (ab 0.3.4).
+        Fixture f;
+        f.base();
+        QVERIFY(f.st->raceControl().isEmpty());
+        LapRow fuehrender = car1();
+        fuehrender.lap = 50;
+        f.st->feed(lapData(car0(), fuehrender));
+        f.st->feed(lapData(car0(), fuehrender));
+        QCOMPARE(f.st->raceControl().size(), 1);
+        QCOMPARE(f.st->raceControl().last().type, QStringLiteral("flag"));
+        QCOMPARE(f.st->raceControl().last().text, QStringLiteral("FINAL LAP"));
     }
 
     void events()
@@ -485,6 +503,17 @@ private slots:
         QCOMPARE(last().type, QStringLiteral("fl"));
         QCOMPARE(last().text, QStringLiteral("McLaren #4: Schnellste Runde 1:21.234"));
         QCOMPARE(f.st->session().fastest_lap_time, 81.234);
+
+        // Kollision: je Autopaar hoechstens alle 60 s eine Meldung (ab 0.3.4)
+        const int vorKoll = f.st->raceControl().size();
+        f.st->feed(T::event("COLL", QByteArray("\x01\x00", 2)));
+        QCOMPARE(last().type, QStringLiteral("collision"));
+        QCOMPARE(last().text, QStringLiteral("Leclerc / McLaren #4: Kollision"));
+        f.st->feed(T::event("COLL", QByteArray("\x00\x01", 2)));               // dasselbe Paar
+        QCOMPARE(f.st->raceControl().size(), vorKoll + 1);
+        f.clock += 61;
+        f.st->feed(T::event("COLL", QByteArray("\x00\x01", 2)));
+        QCOMPARE(f.st->raceControl().size(), vorKoll + 2);
 
         f.st->feed(T::event("RTMT", QByteArray(1, '\0')));
         QCOMPARE(last().text, QStringLiteral("Leclerc: Aufgabe (DNF)"));

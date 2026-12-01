@@ -172,7 +172,7 @@ Rectangle {
             }
         }
 
-        // Wischer bei Beginn/Ende einer Wiederholung (ab 0.3.4) - rot wie P1 im Tower
-        ReplayWipe { replay: vc.src.replay; farbe: vc.ex.p1Bg || Theme.accent; z: 10 }
+        // Wischer bei Beginn/Ende einer Wiederholung (ab 0.3.4)
+        ReplayWipe { replay: vc.src.replay; z: 10 }
     }
 }

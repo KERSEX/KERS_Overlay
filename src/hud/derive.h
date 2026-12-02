@@ -22,6 +22,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QMap>
+#include <QSet>
 #include <QString>
 #include <QVariant>
 #include <QVariantMap>
@@ -181,6 +182,7 @@ private:
     QHash<int, std::array<double, 3>> m_bestLapSecs;  // Sektoren der SCHNELLSTEN Runde
     QHash<int, double> m_prevLastLap;
     QHash<int, std::array<double, 2>> m_lastQualiSecs;
+    QSet<int> m_rundeUngueltig;     // Quali: laufende Runde war irgendwann ungueltig (Track Limits)
     QHash<int, double> m_curS3;
     bool m_haveLastSecType = false;
     int m_lastSecType = -1;

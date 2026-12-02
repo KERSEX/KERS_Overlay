@@ -106,7 +106,7 @@ void Battles::updatePrediction(const QList<QJsonObject>& drivers, bool active)
     std::optional<Pred> best;
     for (int i = 0; i < drivers.size(); ++i) {
         const QJsonObject& d = drivers.at(i);
-        if (i == 0 || jb(d, "in_pit") || jb(d, "dnf") || jb(d, "dsq"))
+        if (i == 0 || jb(d, "in_pit") || jb(d, "dnf") || jb(d, "dsq") || jb(d, "finished"))
             continue;
         const double gap = jd(d, "gap_to_ahead");
         const int idx = ji(d, "index");
@@ -143,7 +143,8 @@ QList<Battles::Group> Battles::findGroups(const QList<QJsonObject>& drivers)
 
     for (const QJsonObject& d : drivers) {
         const int idx = ji(d, "index");
-        if (jb(d, "dnf") || jb(d, "dsq") || jb(d, "in_pit")) {
+        // Im Ziel kaempft niemand mehr (ab 0.3.4) - wie Ausfall und Box.
+        if (jb(d, "dnf") || jb(d, "dsq") || jb(d, "in_pit") || jb(d, "finished")) {
             m_link[idx] = false;
             flush();
             cur.clear();

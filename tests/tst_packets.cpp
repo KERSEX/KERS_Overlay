@@ -194,6 +194,21 @@ private slots:
         QCOMPARE(h.st->session().track_name, QStringLiteral("Strecke #77"));
     }
 
+    void vorhersageBis64Samples()
+    {
+        // Ein langes Wochenende legt die Rennvorhersage nach hinten - Index 58 fiel frueher weg.
+        Pkt p(1, T::SIZE_SESSION_MIN + 64 * 8);
+        const int b = HDR;
+        p.u8(b + 6, 15).i8(b + 7, 11).u16(b + 4, 5793);
+        p.u8(b + 126, 60);
+        const int fc = b + 127 + 58 * 8;
+        p.u8(fc + 0, 15).u8(fc + 1, 30).u8(fc + 2, 1).u8(fc + 7, 20);
+        Fixture f;
+        f.st->feed(p);
+        QCOMPARE(f.st->session().forecast.size(), 1);
+        QCOMPARE(f.st->session().forecast.at(0).toObject().value("t").toInt(), 30);
+    }
+
     void participantsPacket()
     {
         Fixture f;
@@ -554,6 +569,20 @@ private slots:
             g.st->feed(T::event("CHQF"));
         QCOMPARE(g.st->raceControl().size(), RC_KEEP);
         QCOMPARE(g.st->raceControl().last().id, 41);
+    }
+
+    void uidNullIstKeineSession()
+    {
+        // Nach dem Rennen kommen Ereignisse mit Session-Kennung 0 - kein Sessionwechsel.
+        Fixture f;
+        f.st->feed(session(15));
+        f.st->feed(participants());
+        f.st->feed(lapData(car0(), car1()));
+        const int runde = f.st->session().current_lap;
+        QVERIFY(runde > 0);
+        f.st->feed(T::event("SCAR", QByteArray("\x01\x00", 2), 0));
+        QCOMPARE(f.st->drivers().size(), 2);
+        QCOMPARE(f.st->session().current_lap, runde);
     }
 
     void sessionChange()

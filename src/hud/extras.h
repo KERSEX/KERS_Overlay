@@ -35,7 +35,11 @@ class Trackmap : public QObject {
     Q_OBJECT
     KERS_PROP(bool, isVisible, false)
     KERS_PROP(int, size, 400)
+    // Quali: die laufende Runde des Kamera-Fahrers ist ungueltig (ab 0.3.4, Fabian)
+    KERS_PROP(bool, ungueltig, false)
     Q_PROPERTY(QVariantList contour READ contour NOTIFY contourChanged)
+    // Die Strecke als eine geschlossene Linie in Fahrtrichtung (letzter Punkt = erster)
+    Q_PROPERTY(QVariantList loop READ loop NOTIFY contourChanged)
     Q_PROPERTY(QVariantList flags READ flags NOTIFY contourChanged)
     Q_PROPERTY(QVariantList cars READ cars NOTIFY carsChanged)
 public:
@@ -48,6 +52,7 @@ public:
     Trackmap(Config& cfg, DataSource* source, QObject* parent = nullptr);
 
     QVariantList contour() const { return m_contour; }
+    QVariantList loop() const { return m_loop; }
     QVariantList flags() const { return m_flags; }
     QVariantList cars() const { return m_cars; }
 
@@ -110,6 +115,7 @@ private:
     double m_fitF = 1.0, m_fitCx = 50.0, m_fitCz = 50.0;
     QString m_tfSig;
     QVariantList m_contour;
+    QVariantList m_loop;
     QVariantList m_flags;
     QString m_flagSig;
     QVariantList m_cars;

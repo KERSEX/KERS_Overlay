@@ -236,6 +236,11 @@ int RaceState::feed(const QByteArray& d)
         qWarning() << QStringLiteral("[UDP] Format %1 empfangen, erwartet %2 - im Spiel UDP-Format auf '2026' stellen").arg(h.format).arg(EXPECTED_FORMAT);
         m_warnedFormat = h.format;
     }
+    // Kennung 0 gehoert zu keiner Session: das Spiel schickt nach dem Rennen z. B. SCAR-
+    // Ereignisse damit (Spa: 0,5 s nach SEND). Bisher galt das als Sessionwechsel und
+    // loeschte Rundenzahl, Zielflagge und Ergebnis.
+    if (h.sessionUid == 0)
+        return h.packetId;
     if (!m_haveUid || h.sessionUid != m_lastUid) {
         if (m_haveUid)
             sessionWechsel();
@@ -298,13 +303,13 @@ void RaceState::handleSession(const QByteArray& d)
             zones.append(QJsonObject{{"s", round4(zs)}, {"f", zf}});
     }
 
-    // Wetter-Vorhersage: Anzahl @ +126, danach 8-Byte-Samples
-    // (sessionType@0, timeOffset@1, weather@2, rainPercentage@7).
+    // Wetter-Vorhersage: Anzahl @ +126, danach bis zu 64 8-Byte-Samples (seit F1 24;
+    // vorher 56) (sessionType@0, timeOffset@1, weather@2, rainPercentage@7).
     QJsonArray forecast;
     int currentRain = 0;
     if (d.size() >= base + 127) {
         const int numFc = u8(d, base + 126);
-        for (int i = 0; i < std::min(numFc, 56); ++i) {
+        for (int i = 0; i < std::min(numFc, 64); ++i) {
             const int off = base + 127 + i * 8;
             if (d.size() < off + 8)
                 break;

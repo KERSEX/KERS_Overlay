@@ -324,8 +324,16 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 * **Quali im F1-TV-Tower:** unten die besten Sektoren mit Fahrer und die theoretische
   Bestzeit daraus. Es zählen nur gültige Sektoren (Track Limits zählen nicht).
 * **Pit-Projektion im F1-TV-Stil** (wie bisher nur bei beschädigtem Kamera-Auto).
+* **Trackmap in der Quali:** Wird die Runde des Kamera-Fahrers ungültig, läuft von
+  seiner Stelle aus Rot in Fahrtrichtung einmal um die Strecke; sie bleibt rot, bis
+  die Runde vorbei ist (nur im HUD).
 * **Wiederholungen in der VirtualCam mit Wischer:** zwei schräge dunkle Bänder ziehen übers
   Bild, halten kurz mit „REPLAY“ und ziehen ab; am Ende der Wiederholung dasselbe ohne Schrift.
+* **Korrekturen:** Ein S3 aus einer ungültigen Quali-Runde wird nicht mehr lila; die
+  Wettervorhersage liest alle 64 Einträge (vorher 56, bei langen Wochenenden fehlte das Rennen).
+  Kurz nach dem Rennende sprang der Kopf auf „LAP – / 5“ und Zielflagge, Meldungen und
+  Ergebnis waren weg (ein Spiel-Paket ohne Session galt als neue Session). Nach der
+  Zielflagge zeigen die Battle-Boxen keine Kämpfe mehr zwischen Fahrern im Ziel.
 * **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
   Eine schon gespeicherte Einstellung bleibt, wie sie ist.
 

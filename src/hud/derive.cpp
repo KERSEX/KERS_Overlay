@@ -343,6 +343,7 @@ void SharedState::resetSession()
     m_bestLapSecs.clear();
     m_prevLastLap.clear();
     m_lastQualiSecs.clear();
+    m_rundeUngueltig.clear();
     m_curS3.clear();
     m_stintLen.clear();
     m_prevComp.clear();
@@ -466,21 +467,29 @@ DeriveResult SharedState::derive(const QJsonObject& data)
         if (isQuali && lastLap > 0
             && (!m_prevLastLap.contains(idx) || m_prevLastLap.value(idx) != lastLap)) {
             m_prevLastLap[idx] = lastLap;
+            // Gerade beendete Runde ungueltig (Track Limits) -> ihr S3 wird kein Bestsektor.
+            const bool warUngueltig = m_rundeUngueltig.remove(idx);
             const auto lsIt = m_lastQualiSecs.constFind(idx);
             const double s1c = s1 > 0 ? s1 : (lsIt != m_lastQualiSecs.cend() ? lsIt.value()[0] : 0.0);
             const double s2c = s2 > 0 ? s2 : (lsIt != m_lastQualiSecs.cend() ? lsIt.value()[1] : 0.0);
             const double s3c = (s1c > 0 && s2c > 0) ? (lastLap - s1c - s2c) : 0.0;
             if (s3c > 0) {
                 m_curS3[idx] = s3c;                       // fuers Onboard
-                std::array<double, 3>& p = pb(idx);
-                if (s3c < p[2])
-                    p[2] = s3c;
-                if (s3c < m_secBest[2])
-                    m_secBest[2] = s3c;
+                if (!warUngueltig) {
+                    std::array<double, 3>& p = pb(idx);
+                    if (s3c < p[2])
+                        p[2] = s3c;
+                    if (s3c < m_secBest[2])
+                        m_secBest[2] = s3c;
+                }
                 if (std::abs(lastLap - jd(d, "best_lap")) < 0.005)
                     m_bestLapSecs[idx] = {s1c, s2c, s3c};
             }
         }
+
+        // Das Spiel setzt lap_invalid an der Linie schon fuer die NEUE Runde zurueck -> merken.
+        if (isQuali && jb(d, "lap_invalid"))
+            m_rundeUngueltig.insert(idx);
 
         // Zuletzt gueltige S1/S2 merken -> ueberlebt den Start/Ziel-Reset oben.
         if (s1 > 0 && s2 > 0)

@@ -273,6 +273,7 @@ void Trackmap::buildContour()
         flush(&m_pts.first());           // Schleife schliessen
     }
     m_contour = parts;
+    m_loop = pointList(loop);
     emit contourChanged();
 }
 
@@ -337,6 +338,7 @@ void Trackmap::update(const QList<QJsonObject>& drivers, int focusIndex, bool co
 {
     if (!enabled || !connected || !m_bounds || !m_done) {
         set_isVisible(false);
+        set_ungueltig(false);
         return;
     }
     set_isVisible(true);
@@ -351,6 +353,12 @@ void Trackmap::update(const QList<QJsonObject>& drivers, int focusIndex, bool co
     const double dot = m_cfg.d("dotsize") > 0 ? m_cfg.d("dotsize") : 1.0;
     const bool showNumbers = m_cfg.b("mapnumbers");
     const bool isQuali = jb(session, "is_quali");
+
+    bool ungueltig = false;
+    for (const QJsonObject& d : drivers)
+        if (ji(d, "index") == focusIndex)
+            ungueltig = isQuali && jb(d, "lap_invalid");
+    set_ungueltig(ungueltig);
 
     // Ausgeschiedene: on track aufgegeben -> Punkt bleibt kurz verblassend stehen.
     // In der Box aufgegeben -> gar kein Punkt.

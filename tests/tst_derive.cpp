@@ -5,6 +5,8 @@
 #include <QJsonObject>
 #include <QtTest>
 
+#include <cmath>
+
 using namespace kers::hud;
 
 namespace {
@@ -51,6 +53,23 @@ private slots:
         const DeriveResult r2 = sh.derive(payload(true, drivers2));
         SectorView v3 = sh.sectorView(r2.drivers.at(1), true, QStringLiteral("track"));
         QCOMPARE(v3.classes[0], QStringLiteral("sy"));
+    }
+
+    void ungueltigeRunde_S3WirdKeinBestsektor()
+    {
+        Config cfg;
+        SharedState sh(cfg);
+        // Track Limits in S3: 30 + 40 + 25 = 95, Runde ungueltig.
+        QJsonObject d = driver(1, 1, 30.0, 40.0, 0.0);
+        d["lap_invalid"] = true;
+        sh.derive(payload(true, QJsonArray{d}));
+        // Linie: neue Runde (wieder gueltig), S1/S2 auf 0, letzte Runde 95.
+        sh.derive(payload(true, QJsonArray{driver(1, 1, 0.0, 0.0, 95.0)}));
+        QVERIFY(std::isinf(sh.secBest()[2]));
+        // Gegenprobe: gueltige Runde 96 -> S3 26 zaehlt.
+        sh.derive(payload(true, QJsonArray{driver(1, 1, 30.0, 40.0, 95.0)}));
+        sh.derive(payload(true, QJsonArray{driver(1, 1, 0.0, 0.0, 96.0)}));
+        QCOMPARE(sh.secBest()[2], 26.0);
     }
 
     void imRennenKeineEinfaerbung()

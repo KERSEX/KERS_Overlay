@@ -67,6 +67,83 @@ Item {
         }
     }
 
+    // ── Ungueltige Quali-Runde des Kamera-Fahrers (ab 0.3.4, Fabian) ────────
+    // Von seiner Stelle laeuft Rot in Fahrtrichtung einmal um die Strecke (heller
+    // Kopf vorne); danach bleibt sie rot, bis die Runde vorbei ist.
+    Canvas {
+        id: rot
+        anchors.fill: parent
+        renderStrategy: Canvas.Cooperative
+
+        property real weg: 1            // Anteil der Runde, der schon rot ist
+        property int start: 0           // Index in src.loop, an dem es losging
+
+        opacity: map.src.ungueltig ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 300 } }
+        onWegChanged: requestPaint()
+        onWidthChanged: requestPaint()
+
+        Connections {
+            target: map.src
+            function onContourChanged() { rot.requestPaint(); }
+            function onUngueltigChanged() {
+                if (!map.src.ungueltig)
+                    return;
+                rot.start = rot.naechsterPunkt();
+                lauf.restart();
+            }
+        }
+        NumberAnimation { id: lauf; target: rot; property: "weg"; from: 0; to: 1
+                          duration: 1600; easing.type: Easing.InOutSine }
+
+        /** Punkt der Kontur, der dem Kamera-Fahrer am naechsten liegt. */
+        function naechsterPunkt() {
+            var cars = map.src.cars, pts = map.src.loop;
+            for (var i = 0; i < cars.length; i++) {
+                if (!cars[i].focused)
+                    continue;
+                var best = 0, bd = Infinity;
+                for (var k = 0; k < pts.length; k++) {
+                    var dx = pts[k].x - cars[i].x, dy = pts[k].y - cars[i].y;
+                    if (dx * dx + dy * dy < bd) {
+                        bd = dx * dx + dy * dy;
+                        best = k;
+                    }
+                }
+                return best;
+            }
+            return 0;
+        }
+
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.reset();
+            var pts = map.src.loop, n = pts.length - 1;     // letzter = erster Punkt
+            if (n < 2)
+                return;
+            var u = map.unit;
+            var p = pts[start % n];
+            ctx.beginPath();
+            ctx.moveTo(p.x * u, p.y * u);
+            for (var k = 1, bis = Math.round(weg * n); k <= bis; k++) {
+                p = pts[(start + k) % n];
+                ctx.lineTo(p.x * u, p.y * u);
+            }
+            ctx.strokeStyle = "#e10600";
+            ctx.lineWidth = 2.0 * u;
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+            ctx.stroke();
+            if (weg < 1) {
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(p.x * u, p.y * u, 1.4 * u, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
     // ── Gelbe Flaggen ───────────────────────────────────────────────────────
     Canvas {
         id: flags

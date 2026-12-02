@@ -282,6 +282,22 @@ private slots:
         a = einmal("POST", "/api/settings/reset");
         QCOMPARE(a.json().value("rows").toInt(), 0);
         QCOMPARE(einmal("GET", "/api/settings/reset").status, 405);
+        // Standardwerte fuer settings2.html: gleiche Schluessel wie die Einstellungen, eigene Aenderungen bleiben aussen vor
+        einmal("POST", "/api/settings", R"({"rows":7})");
+        const QJsonObject def = einmal("GET", "/api/settings/defaults").json();
+        QCOMPARE(def.value("rows").toInt(), 0);
+        QCOMPARE(def.keys(), einmal("GET", "/api/settings").json().keys());
+        QCOMPARE(einmal("POST", "/api/settings/defaults").status, 405);
+        einmal("POST", "/api/settings/reset");
+    }
+
+    void neueSeiten()
+    {
+        for (const char* pfad : {"/regie2", "/settings2"}) {
+            const Antwort a = einmal("GET", pfad);
+            QCOMPARE(a.status, 200);
+            QVERIFY(a.body.contains("KERS-VERSION: 1."));
+        }
     }
 
     void udpUndSse()

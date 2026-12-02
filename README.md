@@ -16,8 +16,9 @@ ohne zweiten Prozess. Einstellungen, WM-Stände und Fensterlage aus 0.2.x werden
 unverändert weiterbenutzt — siehe [Neu in 0.3.0](#neu-in-030).
 
 **Neu in 0.3.4:** F1-TV-Design mit Zielflagge, FINAL LAP, Plätzen seit dem Start
-und den besten Sektoren in der Quali; Kollisionen als Meldung. Siehe
-[Neu in 0.3.4](#neu-in-034).
+und den besten Sektoren in der Quali; Kollisionen als Meldung; neue Regie
+(`/regie2`) zum Selbst-Zusammenbauen und neue Einstellungen (`/settings2`) mit Suche.
+Siehe [Neu in 0.3.4](#neu-in-034).
 
 **Neu in 0.3.3:** VirtualCam — ein Bild-im-Bild mit eigener 3D-Kamera, das zeigt,
 was *woanders* auf der Strecke passiert. Siehe [Neu in 0.3.3](#neu-in-033).
@@ -123,6 +124,8 @@ Läuft der Server, erreichst du diese Seiten unter `http://localhost:5100`
 | `/` | Das komplette Overlay als Browserquelle |
 | `/regie` | Regie-Panel: Charts, WM-Stand, Battle- und Hotlap-Boxen von Hand ein- und ausblenden |
 | `/settings` | Alle Einstellungen: Design, Branding, Farben, Deckkraft, welche Bausteine sichtbar sind, Layout, WM-Punkte, OBS |
+| `/regie2` | Neue Regie (ab 0.3.4): Seiten, Spalten und Module selbst anordnen, je Gerät gemerkt |
+| `/settings2` | Neue Einstellungen (ab 0.3.4): Suche, Abschnitte, geänderte Werte markiert und einzeln zurücksetzbar |
 
 ---
 
@@ -336,6 +339,25 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Zielflagge zeigen die Battle-Boxen keine Kämpfe mehr zwischen Fahrern im Ziel.
 * **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
   Eine schon gespeicherte Einstellung bleibt, wie sie ist.
+* **Neue Regie `/regie2`, zum Selbst-Zusammenbauen:** Mit *Anpassen* legst du Seiten und
+  Spalten an und ziehst Module hinein, verschiebst sie (Maus, Finger oder Pfeiltasten) und
+  entfernst sie. 25 Module: Zeitenliste, Kamera-Tipp, Quali-Hochrechnung, Strecke, Battles,
+  Kamerawahl, Einblendungen, VirtualCam, Mitschnitt, Session, Pace, Rennleitung, WM-Stand,
+  Wetter, Datenlage, je ein Modul für OBS-Szenen, -Quellen, -Audio, -Übergänge,
+  Stream & Aufnahme, -Statistik und eigene OBS-Docks, Twitch-Chat, Twitch-Stream und Notizen.
+  Jedes Gerät merkt sich sein Layout; über *Teilen* lässt es sich per Code übertragen.
+  Neu gegenüber `/regie`:
+  * Kamera per Tipp auch auf Kamera-Tipps, Battles, Autos auf der Karte und im Raster *Kamerawahl*.
+  * Spieldaten mitschneiden.
+  * Sendeleiste oben, deren Streifen grün, gelb oder kariert zeigt, was auf der Strecke los ist.
+  * Am Handy schaltet die Zeitenliste von selbst auf kompakt.
+
+  `/regie` bleibt unverändert daneben.
+* **Neue Einstellungen `/settings2`:** dieselben Einstellungen, nach Abschnitten
+  sortiert und durchsuchbar. Was vom Standard abweicht, ist markiert und lässt sich
+  einzeln zurücksetzen. *Nur geänderte* zeigt genau diese. Schalter mit zwei Werten
+  (Strafen links/rechts, Battle-Boxen 0–4) sind Auswahlfelder, der Ankerpunkt im Layout ein
+  Raster. `/settings` bleibt unverändert daneben.
 
 ---
 

@@ -43,6 +43,8 @@ const VersionedTemplate VERSIONED_TEMPLATES[] = {
     {"testopti.html", "Overlay (Sparfassung)"},
     {"regie.html", "Regie-Panel"},
     {"settings.html", "Diese Seite"},
+    {"regie2.html", "Regie (Neubau)"},
+    {"settings2.html", "Einstellungen (Neubau)"},
 };
 
 QByteArray lesen(const QString& pfad, bool* ok = nullptr)
@@ -536,6 +538,9 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     if (p == QLatin1String("/opti")) { KERS_METHODS("GET") return page("testopti.html"); }
     if (p == QLatin1String("/regie")) { KERS_METHODS("GET") return page("regie.html"); }
     if (p == QLatin1String("/settings")) { KERS_METHODS("GET") return page("settings.html"); }
+    // Neubau ab 0.3.4 (Fabian): laeuft neben den alten Seiten, bis er umsteigt
+    if (p == QLatin1String("/regie2")) { KERS_METHODS("GET") return page("regie2.html"); }
+    if (p == QLatin1String("/settings2")) { KERS_METHODS("GET") return page("settings2.html"); }
     if (p == QLatin1String("/login")) { KERS_METHODS("GET") return loginPage(); }
     if (p == QLatin1String("/api/login")) { KERS_METHODS("POST") return apiLogin(req); }
     if (p == QLatin1String("/parts")) { KERS_METHODS("GET") return partsIndex(); }
@@ -607,6 +612,8 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
         emit settingsChanged();
         return HttpResponse::json(m_settings.settings());
     }
+    // settings2.html markiert damit, was vom Standard abweicht - statt die Werte zu doppeln
+    if (p == QLatin1String("/api/settings/defaults")) { KERS_METHODS("GET") return HttpResponse::json(SettingsStore::defaults()); }
     if (p == QLatin1String("/api/presets")) { KERS_METHODS("GET", "POST") return apiPresets(req); }
     if (p == QLatin1String("/api/layouts")) { KERS_METHODS("GET", "POST") return apiLayouts(req); }
     if (p == QLatin1String("/api/layout")) {

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<!-- KERS-VERSION: 1.0.0 — Einstellungen (Neubau): Suche, Abschnitte, geaenderte Werte markiert und einzeln zuruecksetzbar
+     Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen (/settings) bleiben unveraendert daneben. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15151e">
+<title>KERS Einstellungen</title>
+<link rel="icon" href="/static/brand/Icon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="/static/brand/Icon.png">
+<style>
+@font-face { font-family: Inter; src: url(/static/fonts/Inter.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: Teko; src: url(/static/fonts/Teko.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+:root { color-scheme: dark; --bg: #15151e; --panel: #1d1e28; --raise: #272835; --raise2: #323342; --line: #2c2d3a;
+        --ink: #f1f1f4; --dim: #a3a5b4; --faint: #737583; --green: #2fbf71; --yellow: #ffd400; --red: #e8322b; --blue: #4b8dff; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 Inter, system-ui, sans-serif; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+a { color: var(--ink); }
+
+/* ── Kopf ── */
+.top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top); }
+.top-row { display: flex; align-items: center; gap: 10px 14px; padding: 10px 16px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto; }
+.top h1 { font-size: 18px; font-weight: 700; margin-right: 6px; }
+.search { flex: 1 1 240px; max-width: 420px; min-height: 38px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+.saved { font-size: 12.5px; color: var(--green); opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.saved.show { opacity: 1; }
+.saved.bad { color: var(--red); }
+.links { margin-left: auto; display: flex; gap: 6px; }
+
+/* ── Navigation + Inhalt ── */
+.wrap { display: grid; grid-template-columns: 200px minmax(0, 760px); gap: 32px; max-width: 1180px; margin: 0 auto; padding: 20px 16px 80px; }
+.side { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; gap: 1px; }
+.side a { display: block; padding: 7px 10px; border-radius: 6px; color: var(--dim); text-decoration: none; font-weight: 600; font-size: 13.5px; }
+.side a:hover { color: var(--ink); background: var(--panel); }
+.side a.on { color: var(--ink); background: var(--panel); box-shadow: inset 2px 0 0 var(--ink); }
+.side a .n { float: right; color: var(--yellow); font-weight: 700; font-size: 12px; }
+section.sec { padding: 24px 0 28px; border-top: 1px solid var(--line); scroll-margin-top: calc(var(--top, 64px) + 8px); }
+section.sec.first { border-top: 0; padding-top: 0; }
+.sec h2 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+.sec > p.lead { color: var(--dim); margin-bottom: 8px; max-width: 64ch; }
+.sec h3 { font-size: 13px; font-weight: 600; color: var(--dim); margin: 20px 0 2px; }
+
+/* ── Zeilen ── */
+.set { display: grid; grid-template-columns: minmax(0, 1fr) auto 30px; align-items: center; gap: 6px 14px; padding: 11px 0; border-top: 1px solid var(--line); }
+.sec h2 + .set, .sec h3 + .set, .lead + .set { border-top: 0; }
+.lab label, .lab .l { font-weight: 600; display: block; }
+.lab p { color: var(--dim); font-size: 12.5px; margin-top: 1px; max-width: 60ch; }
+.set.changed .lab label::before, .set.changed .lab .l::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); margin: 0 7px 1px 0; }
+.ctl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ctl.wide { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+.rst { grid-column: 3; grid-row: 1; width: 30px; height: 30px; border-radius: 6px; border: 0; background: none; color: var(--faint); visibility: hidden; display: grid; place-items: center; }
+.set.changed .rst { visibility: visible; }
+.rst:hover { background: var(--raise); color: var(--ink); }
+.empty-res { color: var(--dim); padding: 40px 0; text-align: center; }
+
+/* ── Bedienelemente ── */
+.sw { position: relative; width: 44px; height: 26px; border-radius: 13px; border: 0; background: var(--raise2); flex: none; }
+.sw i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--dim); transition: transform .15s, background-color .15s; }
+.sw[aria-checked="true"] { background: var(--ink); }
+.sw[aria-checked="true"] i { transform: translateX(18px); background: var(--bg); }
+.seg { display: inline-flex; background: var(--raise); border-radius: 7px; padding: 2px; gap: 2px; flex-wrap: wrap; }
+.seg button { min-height: 32px; min-width: 38px; padding: 0 10px; border: 0; background: none; border-radius: 5px; color: var(--dim); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.seg button:hover { color: var(--ink); }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.rng { display: flex; align-items: center; gap: 10px; }
+.rng input { width: 200px; accent-color: var(--ink); }
+.rng output { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); font-size: 13px; }
+.inp { min-height: 36px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.inp.n { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.inp.t { width: 220px; }
+select.inp { color-scheme: dark; max-width: 300px; }
+select.inp option { background: var(--panel); color: var(--ink); }
+input[type="color"] { width: 44px; height: 32px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 2px; }
+.key { min-height: 36px; padding: 0 14px; border-radius: 6px; border: 0; background: var(--raise); color: var(--ink); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.key:hover { background: var(--raise2); }
+.key.on { background: var(--ink); color: var(--bg); }
+.key.arm { background: var(--yellow); color: var(--bg); }
+.key.danger { color: #ff8a84; }
+.key:disabled { opacity: .4; cursor: default; }
+.mini { min-height: 28px; padding: 0 9px; border-radius: 5px; border: 0; background: var(--raise); color: var(--dim); font-size: 12px; font-weight: 600; }
+.mini:hover { color: var(--ink); }
+.mini.on { background: var(--ink); color: var(--bg); }
+.mini.arm { background: var(--yellow); color: var(--bg); }
+.mini:disabled { opacity: .35; cursor: default; }
+.note { color: var(--dim); font-size: 12.5px; margin-top: 8px; }
+.note.bad { color: #ff8a84; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+@media (pointer: coarse) { .seg button { min-height: 40px; } .key { min-height: 44px; } .sw { width: 50px; height: 30px; border-radius: 15px; } .sw i { width: 24px; height: 24px; } .sw[aria-checked="true"] i { transform: translateX(20px); } }
+
+/* ── Presets, Listen ── */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+.card { position: relative; text-align: left; padding: 12px 14px; border-radius: 8px; border: 0; background: var(--panel); }
+.card:hover { background: var(--raise); }
+.card b { display: block; font-size: 15px; }
+.card span { color: var(--dim); font-size: 12.5px; }
+.card.on { background: var(--ink); color: var(--bg); }
+.card.on span { color: #4a4b58; }
+.card .del { position: absolute; top: 8px; right: 8px; }
+.lst { margin-top: 8px; }
+.lst > div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+.lst > div:first-child { border-top: 0; }
+.lst .nm { flex: 1; min-width: 0; }
+.lst .nm small { display: block; color: var(--dim); font-size: 12px; }
+.band { flex: none; width: 34px; height: 22px; border-radius: 3px; background: var(--raise); }
+.tag { font-size: 11.5px; font-weight: 600; color: var(--dim); padding: 2px 7px; border-radius: 4px; background: var(--raise); white-space: nowrap; }
+.tag.own { color: var(--bg); background: var(--ink); }
+.tag.run { color: var(--bg); background: var(--green); }
+
+/* ── Layout ── */
+details.part { border-top: 1px solid var(--line); }
+details.part summary { display: flex; align-items: center; gap: 10px; padding: 11px 0; cursor: pointer; list-style: none; }
+details.part summary::-webkit-details-marker { display: none; }
+details.part summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid var(--dim); border-bottom: 2px solid var(--dim); transform: rotate(-45deg); transition: transform .15s; margin-right: 2px; }
+details.part[open] summary::before { transform: rotate(45deg); }
+details.part summary b { flex: 1; }
+details.part summary span { color: var(--dim); font-size: 12.5px; }
+details.part summary span.own { color: var(--yellow); }
+.pe { display: grid; grid-template-columns: auto 1fr; gap: 14px 20px; padding: 4px 0 16px 18px; align-items: center; }
+.pe .l { color: var(--dim); font-size: 13px; }
+.anchor { display: grid; grid-template-columns: repeat(3, 30px); gap: 3px; }
+.anchor button { height: 22px; border: 0; border-radius: 3px; background: var(--raise2); }
+.anchor button:hover { background: var(--dim); }
+.anchor button.on { background: var(--ink); }
+.ebenen > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
+.ebenen > div:first-child { border-top: 0; }
+.ebenen .nr { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; }
+.ebenen .z { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ebenen .z.own { color: var(--yellow); }
+.pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin-top: 10px; }
+.pts label { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 12.5px; }
+.pts input { width: 100%; min-height: 34px; padding: 4px 6px; text-align: right; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+
+/* ── Logo-Auswahl ── */
+.logobtn { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); max-width: 300px; }
+.logobtn img { height: 30px; max-width: 80px; object-fit: contain; }
+.logobtn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prev { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 14px; border-radius: 6px; margin-top: 10px;
+        background: linear-gradient(90deg, #16161e, #2a2a34); font: 600 22px/1 Teko, sans-serif; letter-spacing: .04em; }
+.prev img { object-fit: contain; }
+.prev.right { flex-direction: row-reverse; justify-content: flex-end; }
+.sheet { position: fixed; inset: 0; z-index: 60; background: rgba(8,8,12,.62); display: flex; align-items: flex-end; justify-content: center; }
+.sheet-box { width: min(760px, 100%); max-height: 86vh; overflow-y: auto; background: var(--panel); border-radius: 12px 12px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 760px) { .sheet { align-items: center; } .sheet-box { border-radius: 12px; } }
+.sheet-h { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sheet-h h2 { font-size: 18px; flex: 1; }
+.lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.lgrid button { border: 0; border-radius: 8px; background: var(--raise); padding: 0 0 8px; overflow: hidden; text-align: center; }
+.lgrid button.on { box-shadow: 0 0 0 2px var(--ink); }
+.lgrid .tw { height: 64px; display: grid; place-items: center; background: linear-gradient(90deg, #16161e, #2a2a34); margin-bottom: 6px; }
+.lgrid .tw img { max-height: 46px; max-width: 90%; object-fit: contain; }
+.lgrid small { display: block; padding: 0 6px; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Handy ── */
+@media (max-width: 859px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
+  .side { position: sticky; top: var(--top, 108px); z-index: 10; flex-direction: row; overflow-x: auto; gap: 2px; margin: 0 -16px 12px; padding: 8px 16px;
+          background: var(--bg); border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  .side a { white-space: nowrap; }
+  .side a.on { box-shadow: inset 0 -2px 0 var(--ink); }
+  .top h1 { flex-basis: 100%; }
+  .search { flex-basis: 150px; }
+  section.sec { scroll-margin-top: calc(var(--top, 120px) + 64px); }   /* Kopf + Abschnittsleiste */
+  .set .ctl:not(.inline) { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; }
+  .rng input { width: min(220px, 52vw); }
+  .links { display: none; }
+  .pe { padding-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top" id="top">
+  <div class="top-row">
+    <h1>Einstellungen</h1>
+    <input class="search" id="q" type="search" placeholder="Suchen, z. B. Deckkraft" aria-label="Einstellungen durchsuchen" autocomplete="off">
+    <button class="mini" id="onlyChanged" type="button" aria-pressed="false">Nur geänderte</button>
+    <span class="saved" id="saved" role="status" aria-live="polite">Gespeichert</span>
+    <span class="links"><a class="key" href="/regie2" style="display:inline-flex;align-items:center;text-decoration:none">Regie</a></span>
+  </div>
+</header>
+<div class="wrap">
+  <nav class="side" id="side" aria-label="Abschnitte"></nav>
+  <main id="main"></main>
+</div>
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-h"><h2 id="sheetTitle"></h2><button class="key" type="button" data-close>Schließen</button></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const lsGet = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? undefined
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.err || "Server meldet " + r.status);   // fetch wirft bei 4xx/5xx nicht
+  return j;
+}
+let savedT = 0;
+function flash(msg, bad) {
+  const el = $("#saved");
+  el.textContent = msg || "Gespeichert"; el.className = "saved show" + (bad ? " bad" : "");
+  clearTimeout(savedT); savedT = setTimeout(() => { el.className = "saved"; }, bad ? 4000 : 1400);
+}
+/** Zweimal tippen statt confirm() - Dialoge sind in der Android-WebView unzuverlaessig. */
+const ARM = { k: "", t: 0 };
+const isArmed = k => ARM.k === k && Date.now() < ARM.t;
+function arm(k, btn, label) {
+  if (isArmed(k)) { ARM.k = ""; if (btn) { btn.classList.remove("arm"); btn.textContent = btn.dataset.lbl || btn.textContent; } return true; }
+  ARM.k = k; ARM.t = Date.now() + 3000;
+  if (btn) {
+    btn.dataset.lbl = btn.dataset.lbl || btn.textContent;
+    btn.classList.add("arm"); btn.textContent = label || "Wirklich?";
+  }
+  // Danach zurueck - am Knopf selbst und in Listen, die ihn inzwischen neu gezeichnet haben
+  setTimeout(() => { if (!isArmed(k)) { if (btn) { btn.classList.remove("arm"); btn.textContent = btn.dataset.lbl; } renderCustom(); } }, 3100);
+  return false;
+}
+
+/* ═══ Was es gibt ═════════════════════════════════════════════════════════
+   Eine Liste fuer alles: daraus entstehen die Zeilen, die Suche und die Markierung
+   "geaendert". Typen: bool, seg, range, num, sel, text, color, colorx (leer = Standard). */
+const N04 = [[0, "aus"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
+const SECTIONS = [
+  { id: "presets", name: "Presets", custom: "presets", lead: "Ein Klick stellt viele Schalter auf einmal. Eigene Presets sichern alle Einstellungen und liegen auf dem Server, also auch am Handy." },
+  { id: "teile", name: "Overlay-Teile", lead: "Was im Sendebild erscheint.", groups: [
+    ["Zeitenliste", [
+      { k: "tower", t: "bool", l: "Zeitenliste", h: "Die Haupttabelle links." },
+      { k: "damage", t: "bool", l: "Frontflügel-Schaden", h: "Symbol in der Zeile. Ab welchem Schaden es blinkt, steht unter Zeitenliste." },
+      { k: "comeback", t: "bool", l: "Plätze seit dem Start", h: "Im Rennen gewonnene oder verlorene Plätze." },
+      { k: "pbflash", t: "bool", l: "Bestrunde aufblitzen", h: "Grün bei persönlicher, lila bei schnellster Runde." },
+      { k: "penside", t: "seg", o: [["left", "links"], ["right", "rechts"]], l: "Strafen stehen", h: "Rechts: auf der Seite der Zielflagge." },
+      { k: "penhidefinish", t: "bool", l: "Strafen bei Zielflagge ausblenden", h: "Wirkt nur, wenn die Strafen rechts stehen." },
+      { k: "podiumstil", t: "seg", o: [["flat", "schlicht"], ["metal", "Metall"]], l: "Ziffern auf dem Podium", h: "Gold, Silber, Bronze als Farbe oder mit Metallverlauf." },
+    ]],
+    ["Battles und Strategie", [
+      { k: "battleboxes", t: "seg", o: N04, l: "Battle-Boxen", h: "Wie viele Kämpfe gleichzeitig unten stehen. Links der um die höchste Position." },
+      { k: "hotlapboxes", t: "seg", o: N04, l: "Hotlap-Boxen", h: "Quali: wie viele fliegende Runden gleichzeitig stehen." },
+      { k: "battledir", t: "seg", o: [["row", "nebeneinander"], ["column", "übereinander"]], l: "Battle-Boxen anordnen" },
+      { k: "pred", t: "bool", l: "Kampf-Countdown", h: "„Kampf in X Runden“ über der Battle-Box." },
+      { k: "fresh", t: "bool", l: "Frischere Reifen", h: "„−N Rnd“ am Jäger, wenn seine Reifen deutlich frischer sind." },
+      { k: "undercut", t: "bool", l: "Undercut-Meldung" },
+      { k: "pitproj", t: "bool", l: "Pit-Projektion", h: "„Nach dem Stopp P?“ für das Kamera-Auto mit alten Reifen." },
+      { k: "strat", t: "bool", l: "Reifenstrategie im Lower-Third", h: "Stints und Reifenalter des Kamera-Fahrers." },
+    ]],
+    ["Onboard", [
+      { k: "onboard", t: "bool", l: "Onboard-Telemetrie", h: "Tempo, Gas und Bremse unten links." },
+      { k: "deltabar", t: "bool", l: "Live-Delta", h: "Quali: Abstand zur eigenen Bestrunde auf der Hotlap." },
+      { k: "ampel", t: "bool", l: "Sektor-Ampel", h: "Quali: drei Felder lila, grün oder gelb." },
+    ]],
+    ["Banner und Meldungen", [
+      { k: "lights", t: "bool", l: "Start-Ampel", h: "Fünf Lichter und Lights out." },
+      { k: "msgs", t: "bool", l: "Rennleitungs-Meldungen", h: "Strafen, Track Limits, Kollisionen oben in der Mitte." },
+      { k: "flbanner", t: "bool", l: "Banner für die schnellste Runde" },
+      { k: "flbdur", t: "range", min: 2, max: 10, step: .5, u: " s", l: "Banner stehen lassen" },
+      { k: "lowerthird", t: "bool", l: "Lower-Third", h: "Namensleiste beim Kamerawechsel." },
+      { k: "ltdur", t: "range", min: 2, max: 10, step: .5, u: " s", l: "Lower-Third stehen lassen" },
+      { k: "ticker", t: "bool", l: "Wetter-Ticker", h: "Wetter und Vorhersage im Kopfbereich." },
+    ]],
+    ["Quali", [
+      { k: "danger", t: "bool", l: "Gefahrenzone", h: "Countdown für den Fahrer am Ausscheide-Strich." },
+    ]],
+  ] },
+  { id: "zeitenliste", name: "Zeitenliste", lead: "Größe und Verhalten der Zeitenliste. Deckkraft und Kontur gelten für alle Panels.", items: [
+    { k: "scale", t: "range", min: .5, max: 2, step: .02, l: "Größe", h: "1,00 ist an die Bildhöhe eingepasst. Auto stellt genau das ein.", auto: true },
+    { k: "opacity", t: "range", min: .4, max: 1.25, step: .05, l: "Deckkraft", h: "Kleiner: mehr Spiel scheint durch. Ab 1,25 ganz deckend." },
+    { k: "text_outline", t: "range", min: 0, max: 1, step: .05, l: "Schrift-Kontur", h: "Dunkler Rand um die Schrift, hilft bei wenig Deckkraft." },
+    { k: "rows", t: "num", min: 0, max: 24, step: 1, l: "Zeilen", h: "0 zeigt alle Fahrer." },
+    { k: "holds", t: "num", min: 0, max: 3600, step: 30, u: "s", l: "Ergebnis stehen lassen", h: "Sekunden nach dem Ende der Session." },
+    { k: "battlethresh", t: "range", min: .5, max: 3, step: .1, u: " s", l: "Battle ab", h: "Abstand, ab dem zwei Autos als Kampf gelten." },
+    { k: "dmgcrit", t: "range", min: 30, max: 90, step: 5, u: " %", l: "Schaden blinkt ab", h: "Flügelschaden, ab dem das Symbol pulsiert." },
+    { k: "trackname", t: "bool", l: "Streckenname im Kopf", h: "Mit den Landesfarben als Band. In der Regie steht er immer." },
+  ] },
+  { id: "trackmap", name: "Trackmap", items: [
+    { k: "map", t: "bool", l: "Trackmap zeigen" },
+    { k: "mapsize", t: "range", min: 200, max: 640, step: 10, u: " px", l: "Größe" },
+    { k: "maprot", t: "range", min: 0, max: 359, step: 1, u: "°", l: "Drehung", h: "Wird für die laufende Strecke gemerkt.", hid: "rotHint" },
+    { k: "mapflip", t: "bool", l: "Spiegeln", h: "Wird ebenfalls je Strecke gemerkt." },
+    { k: "mapcorner", t: "sel", o: [["tc", "oben Mitte"], ["tr", "oben rechts"], ["rc", "rechts Mitte"], ["bl", "unten links"], ["bc", "unten Mitte"], ["br", "unten rechts"]], l: "Position", h: "Oben links fehlt mit Absicht, dort steht die Zeitenliste." },
+    { k: "dotsize", t: "range", min: .5, max: 2.5, step: .1, l: "Punktgröße" },
+    { k: "mapnumbers", t: "bool", l: "Positionsnummern in den Punkten" },
+    { k: "mapflags", t: "bool", l: "Flaggen und Sektorfarben" },
+  ] },
+  { id: "aussehen", name: "Aussehen", items: [
+    { t: "custom", c: "design", k: "design", l: "Design", s: "design hud obs kopieren ordner" },
+    { k: "brand_title", t: "text", max: 40, ph: "KERS F1 OVERLAY", l: "Titel im Tower-Kopf", h: "Leer lässt ihn weg." },
+    { t: "custom", c: "logo", k: "tower_logo", l: "Logo im Tower-Kopf", s: "logo bild branding" },
+    { k: "tower_logo_pos", t: "seg", o: [["left", "links"], ["right", "rechts"]], l: "Logo steht" },
+    { k: "tower_logo_h", t: "range", min: 16, max: 90, step: 2, u: " px", l: "Logo-Höhe" },
+    { k: "brand_accent", t: "color", l: "Akzentfarbe", h: "Färbt die roten Akzente im ganzen Overlay." },
+    { k: "header_color", t: "colorx", l: "Linie unter dem Tower-Kopf", h: "Standard ist die Akzentfarbe." },
+    { k: "row_color", t: "colorx", l: "Streifen links an den Zeilen", h: "Standard ist die Teamfarbe." },
+  ] },
+  { id: "layout", name: "Layout", custom: "layout", s: "anker versatz ebene position verschieben größe layout",
+    lead: "Wo jedes Teil im Bild steht. Am schnellsten geht es im HUD selbst: im Schaltbrett auf „Layout bearbeiten“ und die Teile mit der Maus ziehen. Hier stellst du es pixelgenau ein." },
+  { id: "vcam", name: "VirtualCam", lead: "Das Bild-im-Bild im HUD. An und aus schaltest du in der Regie.", items: [
+    { k: "vcam_fps", t: "sel", o: [["0", "Bildschirm, am flüssigsten"], ["20", "20"], ["25", "25"], ["30", "30"], ["40", "40"], ["60", "60"], ["120", "120"]], num: true, l: "Bilder pro Sekunde", h: "Weniger spart Grafiklast." },
+    { k: "vcam_spielkamera", t: "sel", o: [["tv", "TV-Kameras"], ["verfolger", "Verfolger oder Heli"], ["onboard", "Onboard oder Cockpit"], ["ignorieren", "Ignorieren, alles zeigen"]], l: "Kamera im Spielbild",
+      h: "Das Spiel meldet seine Kamera nicht. Hier sagst du, welche meistens läuft, damit das Bild-im-Bild nicht dasselbe Auto zeigt." },
+  ] },
+  { id: "wm", name: "WM-Stand", items: [
+    { t: "custom", c: "champfile", k: "champ_file", l: "Datei", s: "wm datei json championship" },
+    { k: "champ_view", t: "seg", o: [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "im Wechsel"]], l: "Anzeige", h: "Im Wechsel: alle acht Sekunden." },
+    { t: "custom", c: "points", l: "Punkte pro Platz", s: "punkte points system" },
+  ] },
+  { id: "regie", name: "Regie und Kamera", lead: "Ein Tipp in der Regie drückt im Spiel die Taste für diesen Fahrer: 1 bis 0 für P1 bis P10, Shift dazu für P11 bis P20. Gedrückt wird am PC mit KERS, im Fenster, das vorne ist.", items: [
+    { k: "camkeys", t: "bool", l: "Kamera per Tipp erlauben", h: "Aus: niemand kann über die Regie die Kamera wechseln." },
+    { k: "camnextkey", t: "text", max: 24, ph: "f8", l: "Taste „nächster Fahrer“", h: "Für P21 und P22. Leer schaltet beide ab. Erlaubt: Buchstaben, Ziffern, F1–F12, right, tab, pagedown, mit shift+, ctrl+ oder alt+." },
+    { k: "camholdms", t: "range", min: 10, max: 200, step: 10, u: " ms", l: "Taste halten", h: "Das Spiel liest die Tastatur einmal je Bild. Höher stellen, wenn Tipps verpuffen." },
+    { t: "custom", c: "admin", l: "Kommt nichts an?", s: "administrator admin rechte" },
+  ] },
+  { id: "obs", name: "OBS", custom: "obs", s: "obs websocket adresse port passwort verbinden",
+    lead: "Die Regie kann OBS steuern: Szenen, Quellen, Audio, Stream und Aufnahme. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." },
+  { id: "strecken", name: "Strecken", custom: "tracks", s: "strecke kontur gelernt löschen",
+    lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke. Fährt es in die Box, beginnt es mit einem anderen Auto neu." },
+  { id: "system", name: "System", custom: "system", s: "version zurücksetzen standard reset alt" },
+];
+
+/* ═══ Zustand ═════════════════════════════════════════════════════════════ */
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null;
+const PRESETS = {
+  voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
+  kompakt: { label: "Kompakt", desc: "Zeitenliste, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
+  minimal: { label: "Minimal", desc: "Nur die Top 10", set: { tower: true, battles: false, map: false, onboard: false, lights: true, damage: false, msgs: false, flbanner: false, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: false, danger: false, comeback: false, pbflash: false, fresh: false, strat: false, pitproj: false, rows: 10, battleboxes: 0, hotlapboxes: 0 } },
+};
+/** Eigene Presets zuerst: sie speichern ALLE Werte und treffen damit genauer. */
+function matchedPreset() {
+  for (const [n, set] of Object.entries(UP)) if (Object.entries(set).every(([k, v]) => S[k] === v)) return "u:" + n;
+  for (const [id, p] of Object.entries(PRESETS)) if (Object.entries(p.set).every(([k, v]) => S[k] === v)) return id;
+  return "";
+}
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function changed(k) {
+  if (!DEF || !(k in DEF)) return false;
+  if (k === "layout") return Object.keys(S.layout || {}).length > 0;
+  if (k === "battleboxes" && S.battles === false) return DEF.battleboxes !== 0;
+  return !same(S[k], DEF[k]);
+}
+
+/* ═══ Speichern: gesammelt, kurz verzoegert (Regler schneller) ══════════ */
+let pending = {}, saveTimer = 0, lastEdit = 0;
+function save(patch, delay, keepPreset) {
+  Object.assign(S, patch);
+  if (!keepPreset) { const m = matchedPreset(); if (S.preset !== m) { S.preset = m; patch = { ...patch, preset: m }; } }
+  Object.assign(pending, patch);
+  lastEdit = Date.now();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const body = pending; pending = {};
+    try {
+      const neu = await api("/api/settings", body);
+      if (!Object.keys(pending).length) S = neu;      // Server-Stand gilt (er prueft und begrenzt)
+      if ("camnextkey" in body && String(body.camnextkey).trim() && neu.camnextkey !== String(body.camnextkey).trim().toLowerCase())
+        flash("Diese Taste kennt KERS nicht, es bleibt " + (neu.camnextkey || "leer"), true);
+      else flash();
+    } catch (e) { flash("Nicht gespeichert: " + e.message, true); }
+    saveTimer = 0;
+    refresh();
+  }, delay ?? 250);
+  refresh();
+}
+
+/* ═══ Bauen ═══════════════════════════════════════════════════════════════ */
+const RESET_ICON = `<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function control(it) {
+  const k = it.k, id = "f-" + k;
+  switch (it.t) {
+    case "bool": return `<div class="ctl inline"><button type="button" class="sw" role="switch" id="${id}" data-k="${k}" aria-checked="false"><i></i></button></div>`;
+    case "seg": return `<div class="ctl"><div class="seg" role="group" aria-labelledby="l-${k}" data-k="${k}">${it.o.map(([v, l]) => `<button type="button" data-v="${esc(v)}">${esc(l)}</button>`).join("")}</div></div>`;
+    case "range": return `<div class="ctl"><span class="rng">${it.auto ? `<button type="button" class="mini" data-auto="${k}">Auto</button>` : ""}<input type="range" id="${id}" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step}"><output data-out="${k}"></output></span></div>`;
+    case "num": return `<div class="ctl inline"><input class="inp n" type="number" inputmode="numeric" id="${id}" data-k="${k}" min="${it.min}" max="${it.max}" step="${it.step}">${it.u ? `<span style="color:var(--dim)">${it.u}</span>` : ""}</div>`;
+    case "sel": return `<div class="ctl"><select class="inp" id="${id}" data-k="${k}"${it.num ? " data-num" : ""}>${it.o.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div>`;
+    case "text": return `<div class="ctl"><input class="inp t" type="text" id="${id}" data-k="${k}" maxlength="${it.max}" placeholder="${esc(it.ph || "")}" autocomplete="off"></div>`;
+    case "color": return `<div class="ctl inline"><input type="color" id="${id}" data-k="${k}"></div>`;
+    case "colorx": return `<div class="ctl"><span class="cx" data-cx="${k}" style="color:var(--dim);font-size:13px"></span><input type="color" id="${id}" data-k="${k}" aria-label="${esc(it.l)}"><button type="button" class="mini" data-clear="${k}">Standard</button></div>`;
+  }
+  return "";
+}
+function row(it, secName) {
+  const s = [it.l, it.h, secName, it.k, it.s].filter(Boolean).join(" ").toLowerCase();
+  if (it.t === "custom") return `<div class="set" data-row="${it.k || it.c}" data-s="${esc(s)}"${it.k ? ` data-ck="${it.k}"` : ""}><div class="lab"><span class="l" id="l-${it.k || it.c}">${esc(it.l)}</span></div><div class="ctl wide" data-custom="${it.c}"></div>${it.k ? `<button type="button" class="rst" data-reset="${it.k}" aria-label="${esc(it.l)} auf Standard" title="Auf Standard">${RESET_ICON}</button>` : "<span></span>"}</div>`;
+  const lab = it.t === "seg" ? `<span class="l" id="l-${it.k}">${esc(it.l)}</span>` : `<label for="f-${it.k}" id="l-${it.k}">${esc(it.l)}</label>`;
+  return `<div class="set" data-row="${it.k}" data-ck="${it.k}" data-s="${esc(s)}"><div class="lab">${lab}${it.h ? `<p${it.hid ? ` id="${it.hid}"` : ""}>${esc(it.h)}</p>` : ""}</div>`
+    + control(it) + `<button type="button" class="rst" data-reset="${it.k}" aria-label="${esc(it.l)} auf Standard" title="Auf Standard">${RESET_ICON}</button></div>`;
+}
+function build() {
+  $("#side").innerHTML = SECTIONS.map(s => `<a href="#${s.id}" data-nav="${s.id}">${esc(s.name)}<span class="n"></span></a>`).join("");
+  $("#main").innerHTML = SECTIONS.map(s => {
+    let h = `<section class="sec" id="${s.id}" data-s="${esc((s.name + " " + (s.s || "")).toLowerCase())}"><h2>${esc(s.name)}</h2>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ""}`;
+    if (s.items) h += s.items.map(it => row(it, s.name)).join("");
+    if (s.groups) h += s.groups.map(([g, items]) => `<h3>${esc(g)}</h3>` + items.map(it => row(it, s.name + " " + g)).join("")).join("");
+    if (s.custom) h += `<div data-custom="${s.custom}" class="customsec"></div>`;
+    return h + `</section>`;
+  }).join("") + `<p class="empty-res" id="noRes" hidden>Nichts gefunden.</p>`;
+  addEventListener("scroll", () => { if (!navT) navT = requestAnimationFrame(markNav); }, { passive: true });
+  markNav();
+}
+/** Den Abschnitt markieren, dessen Anfang zuletzt unter dem Kopf durchgelaufen ist. Am Handy
+ *  laeuft die Leiste seitlich mit, sonst verschwindet die Markierung aus dem Bild. */
+let navT = 0, navAkt = "";
+function markNav() {
+  navT = 0;
+  const linie = $("#top").offsetHeight + innerHeight * 0.25;
+  let akt = "";
+  document.querySelectorAll("section.sec:not([hidden])").forEach(s => { if (!akt || s.getBoundingClientRect().top <= linie) akt = s.id; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) {   // ganz unten: der letzte Abschnitt
+    const alle = document.querySelectorAll("section.sec:not([hidden])");
+    if (alle.length) akt = alle[alle.length - 1].id;
+  }
+  if (akt === navAkt) return;
+  navAkt = akt;
+  const side = $("#side");
+  side.querySelectorAll("a").forEach(a => {
+    const on = a.dataset.nav === akt;
+    a.classList.toggle("on", on);
+    if (on && side.scrollWidth > side.clientWidth) side.scrollLeft = a.offsetLeft - 16;   // ohne "smooth": das brach beim Sprung per #anker ab
+  });
+}
+
+/* ═══ Werte in die Felder (ohne Neubau, sonst verlieren Regler beim Ziehen den Fokus) ═ */
+function fmtVal(k, v) {
+  if (k === "scale") return v > 0 ? Number(v).toFixed(2) : "auto";
+  if (k === "opacity" || k === "text_outline") return Number(v ?? 1).toFixed(2);
+  const it = ITEMS[k], u = it && it.u ? it.u : "";
+  return (typeof v === "number" ? (v % 1 === 0 ? v : v.toFixed(1)) : v ?? "") + u;
+}
+const ITEMS = {};
+SECTIONS.forEach(s => { (s.items || []).forEach(it => { if (it.k) ITEMS[it.k] = it; }); (s.groups || []).forEach(([, l]) => l.forEach(it => { ITEMS[it.k] = it; })); });
+function refresh() {
+  const fokus = document.activeElement;
+  document.querySelectorAll("[data-k]").forEach(el => {
+    const k = el.dataset.k;
+    let v = S[k];
+    if (k === "battleboxes" && S.battles === false) v = 0;   // aeltere Presets kennen nur den Schalter
+    if (el.classList.contains("sw")) el.setAttribute("aria-checked", String(!!v));
+    else if (el.classList.contains("seg")) el.querySelectorAll("button").forEach(b => b.classList.toggle("on", String(v) === b.dataset.v));
+    else if (el === fokus) return;
+    else if (el.type === "range") el.value = k === "scale" && !(v > 0) ? 1 : v ?? el.min;
+    else if (el.type === "color") el.value = /^#[0-9a-f]{6}$/i.test(v || "") ? v : (S.brand_accent || "#e10600");
+    else el.value = v ?? "";
+  });
+  document.querySelectorAll("[data-out]").forEach(o => { o.textContent = fmtVal(o.dataset.out, S[o.dataset.out]); });
+  document.querySelectorAll("[data-auto]").forEach(b => b.classList.toggle("on", !(S[b.dataset.auto] > 0)));
+  document.querySelectorAll("[data-cx]").forEach(c => { const v = (S[c.dataset.cx] || "").trim(); c.textContent = /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : "Standard"; });
+  const zaehl = {};
+  document.querySelectorAll(".set[data-ck]").forEach(r => {
+    const c = changed(r.dataset.ck);
+    r.classList.toggle("changed", c);
+    if (c) { const sec = r.closest("section").id; zaehl[sec] = (zaehl[sec] || 0) + 1; }
+  });
+  if (changed("layout")) zaehl.layout = Object.keys(S.layout || {}).length;
+  document.querySelectorAll("#side a").forEach(a => { a.querySelector(".n").textContent = zaehl[a.dataset.nav] || ""; });
+  renderCustom();
+  filter();
+}
+
+/* ═══ Suche und "nur geaenderte" ═══════════════════════════════════════════ */
+let onlyChanged = false;
+function filter() {
+  const q = $("#q").value.trim().toLowerCase();
+  let treffer = 0;
+  document.querySelectorAll("section.sec").forEach(sec => {
+    const secHit = q && sec.dataset.s.includes(q);
+    let any = false;
+    sec.querySelectorAll(":scope > .set").forEach(r => {
+      const ok = (!q || secHit || r.dataset.s.includes(q)) && (!onlyChanged || r.classList.contains("changed"));
+      r.hidden = !ok; if (ok) any = true;
+    });
+    sec.querySelectorAll(":scope > h3").forEach(h => {   // Gruppentitel nur mit sichtbaren Zeilen darunter
+      let n = h.nextElementSibling, vis = false;
+      while (n && n.classList.contains("set")) { if (!n.hidden) vis = true; n = n.nextElementSibling; }
+      h.hidden = !vis;
+    });
+    const cs = sec.querySelector(".customsec");
+    const csOk = cs && (!q || secHit) && (!onlyChanged || (sec.id === "layout" && changed("layout")));
+    if (cs) cs.hidden = !csOk;
+    const show = any || csOk || (!q && !onlyChanged);
+    sec.hidden = !show; if (show) treffer++;
+    const lead = sec.querySelector(".lead");
+    if (lead) lead.hidden = !!(q || onlyChanged) && !csOk;
+  });
+  $("#noRes").hidden = treffer > 0;
+  $("#noRes").textContent = onlyChanged && !q ? "Alles steht auf Standard." : "Nichts gefunden.";
+  // Trennlinie nur zwischen sichtbaren Abschnitten
+  let erster = true;
+  document.querySelectorAll("section.sec").forEach(s => { s.classList.toggle("first", !s.hidden && erster); if (!s.hidden) erster = false; });
+  markNav();
+}
+
+/* ═══ Eigene Bereiche ═════════════════════════════════════════════════════ */
+const C = {};   // Name -> Funktion, die ihren Behaelter fuellt (einmal bauen, dann auffrischen)
+function renderCustom() { document.querySelectorAll("[data-custom]").forEach(el => { const f = C[el.dataset.custom]; if (f) f(el); }); }
+const once = (el, html) => { if (!el._built) { el._built = true; el.innerHTML = html; } };
+const setHtml = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+
+C.presets = el => {
+  once(el, `<div class="cards" data-p-builtin></div><h3>Eigene Presets</h3><div class="cards" data-p-user></div>`
+    + `<div class="row"><input class="inp t" id="presetName" maxlength="30" placeholder="Name, z. B. Rennen kompakt" autocomplete="off" aria-label="Name für das Preset"><button type="button" class="key" data-psave>Aktuellen Stand sichern</button></div><p class="note" id="presetErr"></p>`);
+  const cur = matchedPreset();
+  setHtml(el.querySelector("[data-p-builtin]"), Object.entries(PRESETS).map(([id, p]) => `<button type="button" class="card${cur === id ? " on" : ""}" data-preset="${id}"><b>${p.label}</b><span>${p.desc}</span></button>`).join(""));
+  const names = Object.keys(UP);
+  setHtml(el.querySelector("[data-p-user]"), names.length ? names.map(n => {
+    const on = Object.values(UP[n] || {}).filter(v => v === true).length;
+    return `<div class="card${cur === "u:" + n ? " on" : ""}" role="button" tabindex="0" data-up="${esc(n)}"><b>${esc(n)}</b><span>${on} Teile an</span>`
+      + `<button type="button" class="mini del${isArmed("pdel:" + n) ? " arm" : ""}" data-pdel="${esc(n)}" aria-label="Preset ${esc(n)} löschen">${isArmed("pdel:" + n) ? "Wirklich?" : "Löschen"}</button></div>`;
+  }).join("") : `<p class="note" style="grid-column:1/-1;margin:0">Noch keine eigenen Presets.</p>`);
+};
+
+C.design = el => {
+  once(el, `<select class="inp" id="designSel" aria-labelledby="l-design"></select><p class="note" id="designDesc" style="width:100%;margin-top:4px"></p>`
+    + `<div class="row" style="margin-top:4px"><input class="inp t" id="designName" maxlength="40" placeholder="Name für die Kopie" aria-label="Name für die Design-Kopie"><button type="button" class="key" data-dcopy>Als eigenes Design kopieren</button><button type="button" class="key" data-dopen>Ordner öffnen</button></div><p class="note" id="designNote"></p>`);
+  const sel = el.querySelector("#designSel");
+  setHtml(sel, (DESIGNS.designs || []).map(d => `<option value="${esc(d.id)}">${esc(d.name)}${d.builtin ? "" : " (eigenes)"}</option>`).join(""));
+  if (document.activeElement !== sel) sel.value = S.design || DESIGNS.current || "kers";
+  const d = (DESIGNS.designs || []).find(x => x.id === sel.value);
+  el.querySelector("#designDesc").textContent = d ? [String(d.description || "").replace(/\.\s*$/, ""), d.author ? "von " + d.author : ""].filter(Boolean).join(", ") + ". Die Browserquelle übernimmt nur die Farben." : "";
+  el.querySelectorAll("[data-dcopy],[data-dopen],#designName").forEach(b => { b.disabled = !DESIGNS.local; });
+  if (!DESIGNS.local) el.querySelector("#designNote").textContent = "Kopieren und Ordner öffnen geht nur am PC mit KERS.";
+};
+
+const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
+C.logo = el => {
+  once(el, `<button type="button" class="logobtn" data-logopick><img alt="" hidden><span></span></button><button type="button" class="key" data-logoopen>Ordner öffnen</button>`
+    + `<div class="prev" style="width:100%"><img alt="" hidden><span>RUNDE 5 / 18</span></div><p class="note" style="width:100%" id="logoNote"></p>`);
+  const cur = S.tower_logo || "", img = el.querySelector(".logobtn img"), pv = el.querySelector(".prev img"), prev = el.querySelector(".prev");
+  el.querySelector(".logobtn span").textContent = cur || "Kein Logo";
+  img.hidden = pv.hidden = !cur;
+  if (cur) { if (img.getAttribute("src") !== logoUrl(cur)) { img.src = logoUrl(cur); pv.src = logoUrl(cur); } pv.style.height = Math.min(S.tower_logo_h || 34, 50) + "px"; }
+  prev.classList.toggle("right", S.tower_logo_pos === "right");
+  el.querySelector("[data-logoopen]").disabled = !LOGO_INFO.local;
+  el.querySelector("#logoNote").textContent = `Eigene Bilder in ${LOGO_INFO.dir || "data\\logos"} legen, sie erscheinen hier von selbst.`;
+};
+function openLogos() {
+  const logos = LOGO_INFO.logos || [], cur = S.tower_logo || "";
+  openSheet("Logo wählen", logos.length ? `<div class="lgrid"><button type="button" data-logo=""${cur ? "" : ' class="on"'}><div class="tw" style="color:var(--dim)">Kein Logo</div><small>ohne</small></button>`
+    + logos.map(f => `<button type="button" data-logo="${esc(f)}"${f === cur ? ' class="on"' : ""}><div class="tw"><img src="${logoUrl(f)}" alt="" loading="lazy"></div><small title="${esc(f)}">${esc(f)}</small></button>`).join("") + `</div>`
+    : `<p class="note">Noch keine Bilder. Logos als .png, .jpg, .webp, .gif oder .svg in ${esc(LOGO_INFO.dir || "data\\logos")} legen.</p>`);
+}
+
+C.champfile = el => {
+  once(el, `<select class="inp" id="champSel" aria-labelledby="l-champ_file"></select><p class="note" id="champNote" style="width:100%"></p>`);
+  const sel = el.querySelector("select"), cur = S.champ_file || "", files = CHAMPS.files || [];
+  const opts = [`<option value="">championship.json (Standard)</option>`].concat(files.filter(f => f !== "championship.json").map(f => `<option value="${esc(f)}">${esc(f)}</option>`));
+  if (cur && !files.includes(cur)) opts.push(`<option value="${esc(cur)}">${esc(cur)} (fehlt)</option>`);   // sonst spraenge die Auswahl still auf Standard
+  setHtml(sel, opts.join(""));
+  if (document.activeElement !== sel) sel.value = cur;
+  const da = cur ? files.includes(cur) : CHAMPS.default_exists;
+  el.querySelector("#champNote").textContent = da ? `Gelesen aus ${CHAMPS.dir || "dem Datenordner"}. Weitere .json einfach dort ablegen.`
+    : `${cur || "championship.json"} liegt nicht in ${CHAMPS.dir || "dem Datenordner"}, der WM-Stand bleibt leer.`;
+};
+C.points = el => {
+  once(el, `<p class="note" style="margin-top:0;width:100%">Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.</p>`
+    + `<div class="pts" style="width:100%">` + Array.from({ length: 20 }, (_, k) => `<label>P${k + 1}<input type="number" min="0" max="100" step="1" inputmode="numeric" data-pts="${k + 1}"></label>`).join("") + `</div>`
+    + `<div class="row"><button type="button" class="key" data-ptsave>Punkte speichern</button><button type="button" class="key" data-ptstd>Standard</button></div><p class="note" id="ptsNote"></p>`);
+  if (el.contains(document.activeElement)) return;
+  const eigen = !!(PTS && PTS.custom_points), sys = (PTS && PTS.points_system) || {};
+  el.querySelectorAll("[data-pts]").forEach(inp => { const v = sys[inp.dataset.pts]; inp.value = eigen && v !== undefined ? v : ""; inp.placeholder = !eigen && v !== undefined ? v : ""; });
+  const n = el.querySelector("#ptsNote");
+  if (!n._fix) n.textContent = eigen ? "Eigene Punkte aktiv." : "Es gelten die Standard-Punkte.";
+};
+C.admin = el => once(el, `<p class="note" style="margin:0">Läuft das Spiel als Administrator, KERS aber nicht, blockt Windows die Tasten ohne Meldung. Dann beide gleich starten.</p>`);
+
+C.obs = el => {
+  once(el, `<div class="set"><div class="lab"><span class="l">Mit OBS verbinden</span><p id="obsState">–</p></div><div class="ctl inline"><button type="button" class="sw" role="switch" id="obsEn" aria-checked="false" aria-label="Mit OBS verbinden"><i></i></button></div><span></span></div>`
+    + `<div class="set"><div class="lab"><label for="obsHost">Adresse</label><p>127.0.0.1, wenn OBS auf diesem PC läuft.</p></div><div class="ctl"><input class="inp t" id="obsHost" maxlength="253" autocomplete="off"></div><span></span></div>`
+    + `<div class="set"><div class="lab"><label for="obsPort">Port</label><p>Vorgabe in OBS: 4455.</p></div><div class="ctl inline"><input class="inp n" id="obsPort" type="number" min="1" max="65535"></div><span></span></div>`
+    + `<div class="set"><div class="lab"><label for="obsPw">Passwort</label><p id="obsPwHint">Leer lassen, wenn OBS keins verlangt.</p></div><div class="ctl"><input class="inp t" id="obsPw" type="password" autocomplete="new-password"></div><span></span></div>`
+    + `<div class="row"><button type="button" class="key" data-obssave>Adresse und Passwort speichern</button></div><p class="note" id="obsNote"></p>`);
+  if (!OBSC) return;
+  const host = el.querySelector("#obsHost"), port = el.querySelector("#obsPort"), pw = el.querySelector("#obsPw");
+  if (document.activeElement !== host && !host._dirty) host.value = OBSC.host || "127.0.0.1";
+  if (document.activeElement !== port && !port._dirty) port.value = OBSC.port || 4455;
+  el.querySelector("#obsEn").setAttribute("aria-checked", String(!!OBSC.enabled));
+  pw.placeholder = OBSC.has_password ? "gespeichert" : "";
+  el.querySelector("#obsPwHint").textContent = OBSC.has_password ? "Gespeichert. Leer lassen behält es, neu eintippen ersetzt es." : "Leer lassen, wenn OBS keins verlangt.";
+  el.querySelector("#obsState").textContent = !OBSC.enabled ? "Aus." : OBSS && OBSS.connected ? `Verbunden${OBSS.version ? " mit OBS " + OBSS.version : ""}.` : (OBSS && OBSS.error) || "Verbinde …";
+};
+
+C.tracks = el => {
+  once(el, `<div class="lst" data-tl></div><p class="note" id="trackErr"></p>`);
+  const aktiv = TRK.find(t => t.aktiv), hint = $("#rotHint");
+  if (hint) hint.textContent = aktiv ? `Gilt für ${aktiv.name}. Andere Strecken behalten ihre eigene Drehung.` : "Wird für die laufende Strecke gemerkt, sobald eine erkannt ist.";
+  setHtml(el.querySelector("[data-tl]"), TRK.length ? TRK.map(t => {
+    const f = t.colors || [], own = t.quelle === "eigen";
+    const bg = f.length ? `linear-gradient(90deg,${f.map((c, k) => `${c} ${Math.round(k * 100 / f.length)}% ${Math.round((k + 1) * 100 / f.length)}%`).join(",")})` : "";
+    const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : ""].filter(Boolean).join(", ");
+    return `<div><span class="band" style="${bg ? "background:" + bg : ""}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
+      + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${own ? "selbst gelernt" : "mitgeliefert"}</span>`
+      + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
+  }).join("") : `<p class="note">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
+};
+
+C.system = el => {
+  once(el, `<div class="set"><div class="lab"><span class="l">Version</span><p id="verNote"></p></div><div class="ctl inline"><b id="ver" style="font:600 22px/1 Teko,sans-serif;letter-spacing:.03em">–</b></div><span></span></div>`
+    + `<div class="set"><div class="lab"><span class="l">Alte Seiten</span><p>Bleiben, bis die neuen alles können, was du brauchst.</p></div><div class="ctl"><a class="key" href="/settings" style="display:inline-flex;align-items:center;text-decoration:none">Alte Einstellungen</a><a class="key" href="/regie" style="display:inline-flex;align-items:center;text-decoration:none">Alte Regie</a></div><span></span></div>`
+    + `<div class="set"><div class="lab"><span class="l">Alles auf Standard</span><p>Setzt alle Einstellungen zurück. Eigene Presets, Layouts und Strecken bleiben.</p></div><div class="ctl"><button type="button" class="key danger" data-resetall>Zurücksetzen</button></div><span></span></div>`);
+  el.querySelector("#ver").textContent = VER ? "v" + VER.app : "–";
+};
+
+/* ── Layout: Anker, Versatz, Groesse je Teil; Ebenen; eigene Layouts ── */
+const ECKEN = { tl: "oben links", tc: "oben Mitte", tr: "oben rechts", lc: "links Mitte", cc: "Mitte", rc: "rechts Mitte", bl: "unten links", bc: "unten Mitte", br: "unten rechts" };
+function layWert(key) {   // eigener Eintrag ueber dem Startwert; ein Eintrag darf unvollstaendig sein (nur z)
+  const std = (LAY && LAY.standard[key]) || { ecke: "tl", dx: 0, dy: 0, z: 40, groesse: 1 };
+  const e = (S.layout || {})[key];
+  return e ? { ...std, ...e } : std;
+}
+const layEigen = key => { const e = (S.layout || {})[key]; return !!e && (e.dx !== undefined || e.dy !== undefined); };
+/** z wird ALLEIN geschrieben, sonst naegelte schon das Umsortieren der Ebenen die beweglichen Teile fest. */
+function laySetze(key, feld, wert) {
+  const alt = S.layout || {};
+  save({ layout: { ...alt, [key]: feld === "z" ? { ...(alt[key] || {}), z: wert } : { ...layWert(key), [feld]: wert } } }, 60);
+}
+function layZurueck(key) { const neu = { ...(S.layout || {}) }; delete neu[key]; save({ layout: neu }); }
+const ebZ = key => { const e = (S.layout || {})[key]; return e && e.z != null ? e.z : layWert(key).z; };
+const ebEigen = key => { const e = (S.layout || {})[key]; return !!e && e.z != null; };
+const ebReihe = () => LAY.teile.map((t, k) => ({ ...t, z: ebZ(t.key), k })).sort((a, b) => b.z - a.z || a.k - b.k);   // Gleichstand: feste Reihenfolge, sonst zappelt die Liste
+function ebSchiebe(key, r) {
+  const reihe = ebReihe(), k = reihe.findIndex(t => t.key === key), j = k + r;
+  if (k < 0 || j < 0 || j >= reihe.length) return;
+  reihe.splice(j, 0, reihe.splice(k, 1)[0]);
+  const neu = {};                                         // neu VERTEILEN: zwischen zwei gleichen Werten passt kein Tausch
+  for (const x in S.layout || {}) neu[x] = { ...S.layout[x] };
+  reihe.forEach((t, n) => { neu[t.key] = { ...(neu[t.key] || {}), z: 80 - n * 4 }; });
+  save({ layout: neu });
+}
+function ebZurueck() {
+  const neu = {};
+  for (const x in S.layout || {}) { const e = { ...S.layout[x] }; delete e.z; if (Object.keys(e).length) neu[x] = e; }
+  save({ layout: neu });
+}
+const layNorm = L => JSON.stringify(Object.keys(L || {}).sort().map(k => [k, Object.keys(L[k] || {}).sort().map(f => [f, L[k][f]])]));
+const matchedLayout = () => { const j = layNorm(S.layout); return Object.keys(UL).find(n => layNorm(UL[n]) === j) || ""; };
+C.layout = el => {
+  if (!LAY) return setHtml(el, `<p class="note">Lade …</p>`);
+  once(el, `<div data-parts></div><h3>Ebenen</h3><p class="note" style="margin-top:0">Wer oben steht, liegt im Bild vorn. Ändert nur die Ebene, nicht die Position.</p><div class="ebenen" data-eb></div>`
+    + `<div class="row"><button type="button" class="mini" data-ebreset>Ebenen auf Standard</button></div>`
+    + `<h3>Eigene Layouts</h3><p class="note" style="margin-top:0">Sichern nur die Anordnung. Farben und Schalter bleiben, dafür sind die Presets da.</p><div class="cards" data-ul></div>`
+    + `<div class="row"><input class="inp t" id="layoutName" maxlength="30" placeholder="Name, z. B. Rennen 16:9" autocomplete="off" aria-label="Name für das Layout"><button type="button" class="key" data-lsave>Aktuelles Layout sichern</button></div><p class="note" id="layoutErr"></p>`);
+  const parts = el.querySelector("[data-parts]");
+  if (!parts._built) {
+    parts._built = true;
+    parts.innerHTML = LAY.teile.map(({ key, label }) => `<details class="part" data-part="${key}"><summary><b>${esc(label)}</b><span data-pstate></span></summary>`
+      + `<div class="pe"><span class="l">Ankerpunkt</span><div class="anchor" role="group" aria-label="Ankerpunkt ${esc(label)}">`
+      + ["tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"].filter(e => LAY.ecken.includes(e)).map(e => `<button type="button" data-ecke="${e}" aria-label="${ECKEN[e]}" title="${ECKEN[e]}"></button>`).join("")
+      + `</div><label class="l" for="dx-${key}">Abstand waagerecht</label><span><input class="inp n" type="number" id="dx-${key}" min="0" max="4000" data-lay="dx"> px</span>`
+      + `<label class="l" for="dy-${key}">Abstand senkrecht</label><span><input class="inp n" type="number" id="dy-${key}" min="0" max="4000" data-lay="dy"> px</span>`
+      + `<label class="l" for="g-${key}">Größe</label><span class="rng"><input type="range" id="g-${key}" min="0.5" max="2" step="0.02" data-lay="groesse"><output></output></span>`
+      + `<span></span><span><button type="button" class="mini" data-lreset>Auf Standard</button></span></div></details>`).join("");
+  }
+  parts.querySelectorAll("details.part").forEach(dt => {
+    const key = dt.dataset.part, w = layWert(key), own = layEigen(key), st = dt.querySelector("[data-pstate]");
+    st.textContent = own ? `${ECKEN[w.ecke] || w.ecke}, ${w.dx} / ${w.dy} px${w.groesse && w.groesse !== 1 ? ", " + Math.round(w.groesse * 100) + " %" : ""}` : "Standard";
+    st.classList.toggle("own", own);
+    dt.querySelectorAll("[data-ecke]").forEach(b => b.classList.toggle("on", b.dataset.ecke === w.ecke));
+    dt.querySelectorAll("[data-lay]").forEach(inp => { if (inp !== document.activeElement) inp.value = inp.dataset.lay === "groesse" ? (w.groesse ?? 1) : w[inp.dataset.lay]; });
+    dt.querySelector("output").textContent = Math.round((w.groesse ?? 1) * 100) + " %";
+  });
+  const reihe = ebReihe();
+  setHtml(el.querySelector("[data-eb]"), reihe.map((t, n) => `<div><span class="nr">${n + 1}</span><span>${esc(t.label)}</span><span class="z${ebEigen(t.key) ? " own" : ""}" title="Ebene">${t.z}</span>`
+    + `<button type="button" class="mini" data-ebmv="${t.key}:-1"${n === 0 ? " disabled" : ""} aria-label="${esc(t.label)} weiter nach vorn">↑</button>`
+    + `<button type="button" class="mini" data-ebmv="${t.key}:1"${n === reihe.length - 1 ? " disabled" : ""} aria-label="${esc(t.label)} weiter nach hinten">↓</button></div>`).join(""));
+  const cur = matchedLayout(), names = Object.keys(UL);
+  setHtml(el.querySelector("[data-ul]"), names.length ? names.map(n => {
+    const eigen = Object.values(UL[n] || {}).filter(e => e && (e.dx !== undefined || e.dy !== undefined)).length;
+    return `<div class="card${cur === n ? " on" : ""}" role="button" tabindex="0" data-lapply="${esc(n)}"><b>${esc(n)}</b><span>${eigen} von ${LAY.teile.length} eigen platziert</span>`
+      + `<button type="button" class="mini del${isArmed("ldel:" + n) ? " arm" : ""}" data-ldel="${esc(n)}" aria-label="Layout ${esc(n)} löschen">${isArmed("ldel:" + n) ? "Wirklich?" : "Löschen"}</button></div>`;
+  }).join("") : `<p class="note" style="grid-column:1/-1;margin:0">Noch keine eigenen Layouts.</p>`);
+};
+
+/* ═══ Blatt ═══ */
+function openSheet(title, html) { $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; $("#sheet [data-close]").focus(); }
+const closeSheet = () => { $("#sheet").hidden = true; };
+
+/* ═══ Bedienung ═══════════════════════════════════════════════════════════ */
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if (t.id === "sheet" || t.closest("[data-close]")) return closeSheet();
+  if (t.closest("#onlyChanged")) { onlyChanged = !onlyChanged; t.closest("#onlyChanged").classList.toggle("on", onlyChanged); t.closest("#onlyChanged").setAttribute("aria-pressed", String(onlyChanged)); filter(); return scrollTo(0, 0); }
+  const sw = t.closest(".sw[data-k]");
+  if (sw) return save({ [sw.dataset.k]: !S[sw.dataset.k] });
+  const sb = t.closest(".seg[data-k] button");
+  if (sb) {
+    const k = sb.parentElement.dataset.k, it = ITEMS[k], raw = sb.dataset.v;
+    const v = typeof it.o[0][0] === "number" ? Number(raw) : raw;
+    return save(k === "battleboxes" ? { battleboxes: v, battles: v > 0 } : { [k]: v });   // "battles" liest das Web-Overlay noch
+  }
+  const au = t.closest("[data-auto]");
+  if (au) return save({ [au.dataset.auto]: 0 });          // 0 = automatisch einpassen
+  const cl = t.closest("[data-clear]");
+  if (cl) return save({ [cl.dataset.clear]: "" });
+  const rs = t.closest("[data-reset]");
+  if (rs && DEF) { const k = rs.dataset.reset; return save(k === "battleboxes" ? { battleboxes: DEF.battleboxes, battles: DEF.battleboxes > 0 } : { [k]: DEF[k] }); }
+  // Presets
+  const pr = t.closest("[data-preset]");
+  if (pr) { const p = PRESETS[pr.dataset.preset]; return save({ ...p.set, preset: pr.dataset.preset }, 250, true); }
+  const pd = t.closest("[data-pdel]");
+  if (pd) {
+    const n = pd.dataset.pdel;
+    if (!arm("pdel:" + n, pd)) return;
+    try { UP = (await api("/api/presets", { name: n, delete: true })).presets || {}; flash(); } catch (err) { flash(err.message, true); }
+    return refresh();
+  }
+  const up = t.closest("[data-up]");
+  if (up) { const set = UP[up.dataset.up]; if (set) save({ ...set, preset: "u:" + up.dataset.up }, 250, true); return; }
+  if (t.closest("[data-psave]")) {
+    const inp = $("#presetName"), name = inp.value.trim(), err = $("#presetErr");
+    err.textContent = "";
+    if (!name) { err.textContent = "Erst einen Namen eintragen."; return; }
+    try { const j = await api("/api/presets", { name }); UP = j.presets || {}; inp.value = ""; save({ preset: "u:" + name }, 0, true); }
+    catch (er) { err.textContent = er.message; }
+    return refresh();
+  }
+  // Aussehen
+  if (t.closest("[data-logopick]")) return openLogos();
+  const lg = t.closest("[data-logo]");
+  if (lg) { closeSheet(); return save({ tower_logo: lg.dataset.logo }); }
+  if (t.closest("[data-logoopen]")) return api("/api/logos/open", {}).catch(er => flash(er.message, true));
+  if (t.closest("[data-dopen]")) return api("/api/designs/open", {}).catch(er => flash(er.message, true));
+  if (t.closest("[data-dcopy]")) {
+    const name = $("#designName").value.trim(), note = $("#designNote");
+    if (!name) { note.textContent = "Erst einen Namen für die Kopie eintragen."; return; }
+    try {
+      const j = await api("/api/designs/export", { from: $("#designSel").value, name });
+      note.textContent = `Kopiert nach ${j.dir} und ausgewählt.`; $("#designName").value = "";
+      DESIGNS = await api("/api/designs"); save({ design: j.id });
+    } catch (er) { note.textContent = er.message; }
+    return;
+  }
+  // WM-Punkte
+  if (t.closest("[data-ptsave]") || t.closest("[data-ptstd]")) {
+    let ps = null;
+    if (t.closest("[data-ptsave]")) {
+      ps = {};
+      document.querySelectorAll("[data-pts]").forEach(inp => { if (inp.value.trim() !== "") ps[inp.dataset.pts] = Number(inp.value); });
+      if (!Object.keys(ps).length) ps = null;
+    }
+    const n = $("#ptsNote");
+    try { PTS = (await api("/api/champfile/points", { file: S.champ_file || "championship.json", points_system: ps })).championship; n._fix = false; flash(); }
+    catch (er) { n.textContent = er.message; n._fix = true; }
+    document.activeElement && document.activeElement.blur();
+    return refresh();
+  }
+  // OBS
+  if (t.closest("#obsEn")) {
+    const an = $("#obsEn").getAttribute("aria-checked") !== "true";
+    try { await api("/api/obs/config", { enabled: an }); $("#obsNote").textContent = ""; flash(); } catch (er) { $("#obsNote").textContent = er.message; }
+    return setTimeout(loadObs, 900);
+  }
+  if (t.closest("[data-obssave]")) {
+    const body = { host: $("#obsHost").value.trim(), port: parseInt($("#obsPort").value, 10) || 4455 }, pw = $("#obsPw").value;
+    if (pw) body.password = pw;
+    try { await api("/api/obs/config", body); $("#obsNote").textContent = ""; $("#obsPw").value = ""; $("#obsHost")._dirty = $("#obsPort")._dirty = false; flash(); }
+    catch (er) { $("#obsNote").textContent = er.message; }
+    return setTimeout(loadObs, 1500);
+  }
+  // Strecken
+  const td = t.closest("[data-tdel]");
+  if (td && !td.disabled) {
+    if (!arm("tdel:" + td.dataset.tdel, td)) return;
+    try { TRK = (await api("/api/tracks", { id: +td.dataset.tdel, delete: true })).tracks || []; flash(); } catch (er) { $("#trackErr").textContent = er.message; }
+    return refresh();
+  }
+  // System
+  const ra = t.closest("[data-resetall]");
+  if (ra) {
+    if (!arm("resetall", ra, "Wirklich alles zurücksetzen?")) return;
+    try { S = await api("/api/settings/reset", {}); flash("Alles auf Standard"); } catch (er) { flash(er.message, true); }
+    return refresh();
+  }
+  // Layout
+  const ec = t.closest("[data-ecke]");
+  if (ec) return laySetze(ec.closest("details").dataset.part, "ecke", ec.dataset.ecke);
+  const lr = t.closest("[data-lreset]");
+  if (lr) return layZurueck(lr.closest("details").dataset.part);
+  const em = t.closest("[data-ebmv]");
+  if (em) { const [k, r] = em.dataset.ebmv.split(":"); return ebSchiebe(k, +r); }
+  if (t.closest("[data-ebreset]")) return ebZurueck();
+  const ld = t.closest("[data-ldel]");
+  if (ld) {
+    const n = ld.dataset.ldel;
+    if (!arm("ldel:" + n, ld)) return;
+    try { UL = (await api("/api/layouts", { name: n, delete: true })).layouts || {}; flash(); } catch (er) { flash(er.message, true); }
+    return refresh();
+  }
+  const la = t.closest("[data-lapply]");
+  if (la) { const L = UL[la.dataset.lapply]; if (L) save({ layout: L }); return; }
+  if (t.closest("[data-lsave]")) {
+    const inp = $("#layoutName"), name = inp.value.trim(), err = $("#layoutErr");
+    err.textContent = "";
+    if (!name) { err.textContent = "Erst einen Namen eintragen."; return; }
+    try { UL = (await api("/api/layouts", { name })).layouts || {}; inp.value = ""; flash(); } catch (er) { err.textContent = er.message; }
+    return refresh();
+  }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeSheet();
+  if (e.key === "Enter") {
+    if (e.target.id === "presetName") { e.preventDefault(); $("[data-psave]").click(); }
+    if (e.target.id === "layoutName") { e.preventDefault(); $("[data-lsave]").click(); }
+    const card = e.target.closest && e.target.closest(".card[role=button]");
+    if (card && e.target === card) card.click();
+  }
+});
+document.addEventListener("input", e => {
+  const el = e.target;
+  if (el.id === "q") { filter(); return scrollTo(0, 0); }
+  if (el.id === "obsHost" || el.id === "obsPort") { el._dirty = true; return; }
+  const lay = el.dataset && el.dataset.lay;
+  if (lay) {   // groesse ist ein Kommawert, parseInt machte daraus Stufen
+    const key = el.closest("details").dataset.part, v = lay === "groesse" ? parseFloat(el.value) : parseInt(el.value, 10);
+    if (!Number.isNaN(v)) laySetze(key, lay, v);
+    return;
+  }
+  const k = el.dataset && el.dataset.k;
+  if (!k || el.tagName === "SELECT") return;
+  if (el.type === "range" || el.type === "number") { const v = parseFloat(el.value); if (!Number.isNaN(v)) save({ [k]: v }, el.type === "range" ? 60 : 400); return; }
+  save({ [k]: el.value }, el.type === "color" ? 120 : 500);
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.id === "designSel") return save({ design: el.value });
+  if (el.id === "champSel") { save({ champ_file: el.value }); return loadPoints(); }
+  if (el.tagName === "SELECT" && el.dataset.k) save({ [el.dataset.k]: el.hasAttribute("data-num") ? Number(el.value) : el.value });
+});
+
+/* ═══ Laden ═══════════════════════════════════════════════════════════════ */
+const get = (url, fallback) => api(url).catch(() => fallback);
+async function loadPoints() { PTS = await get("/api/championship", null); refresh(); }
+async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = await get("/api/obs", null); renderCustom(); }
+const setTop = () => document.documentElement.style.setProperty("--top", $("#top").offsetHeight + "px");
+(async () => {
+  setTop(); addEventListener("resize", setTop);
+  build();
+  const [s, def, p, l, lay, trk, ch, pts, des, logos, ver] = await Promise.all([
+    get("/api/settings", {}), get("/api/settings/defaults", null), get("/api/presets", {}), get("/api/layouts", {}), get("/api/layout", null),
+    get("/api/tracks", {}), get("/api/champfiles", { files: [] }), get("/api/championship", null), get("/api/designs", { designs: [] }), get("/api/logos", {}), get("/api/version", null)]);
+  S = s; DEF = def; UP = p.presets || {}; UL = l.layouts || {}; LAY = lay; TRK = trk.tracks || []; CHAMPS = ch; PTS = pts; DESIGNS = des; LOGO_INFO = logos; VER = ver;
+  refresh();
+  loadObs();
+  // Erst springen, wenn die Abschnitte gefuellt sind - sonst verschiebt sich das Ziel danach
+  const sec = location.hash && document.getElementById(location.hash.slice(1));
+  if (sec) requestAnimationFrame(() => sec.scrollIntoView());
+})();
+// Andere Geraete aendern mit: alle 3 s abgleichen - nicht waehrend eigener Aenderungen.
+setInterval(async () => {
+  if (saveTimer || Date.now() - lastEdit < 2000 || document.hidden) return;
+  const s = await get("/api/settings", null);
+  if (s && !saveTimer && !same(s, S)) { S = s; refresh(); }
+}, 3000);
+setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Strecken, Logos, WM-Dateien
+  if (document.hidden) return;
+  const [p, l, trk, logos, ch] = await Promise.all([get("/api/presets", null), get("/api/layouts", null), get("/api/tracks", null), get("/api/logos", null), get("/api/champfiles", null)]);
+  if (p) UP = p.presets || {}; if (l) UL = l.layouts || {}; if (trk) TRK = trk.tracks || []; if (logos) LOGO_INFO = logos; if (ch) CHAMPS = ch;
+  renderCustom();
+}, 15000);
+setInterval(() => { if (!document.hidden) loadObs(); }, 5000);
+</script>
+</body>
+</html>

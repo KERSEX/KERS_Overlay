@@ -46,7 +46,8 @@ target_include_directories(tst_updater PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 # tst_server braucht ein paar echte Seiten und Dateien aus der EXE
 qt_add_resources(tst_server "testassets" PREFIX "/" BASE ${CMAKE_SOURCE_DIR}
     FILES ${CMAKE_SOURCE_DIR}/static/css/core.css ${CMAKE_SOURCE_DIR}/templates/parts_index.html
-          ${CMAKE_SOURCE_DIR}/templates/regie2.html ${CMAKE_SOURCE_DIR}/templates/settings2.html)
+          ${CMAKE_SOURCE_DIR}/templates/regie2.html ${CMAKE_SOURCE_DIR}/templates/settings2.html
+          ${CMAKE_SOURCE_DIR}/designs/f1tv/fonts/TitilliumWeb-Bold.ttf)
 
 # Golden-Vergleich mit main.py: kers_replay (C++) + golden\golden_dump.py (Python)
 # + golden\vergleich.py. Kein CTest - braucht eine .f1rec und Flask.

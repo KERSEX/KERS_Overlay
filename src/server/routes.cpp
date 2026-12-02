@@ -103,6 +103,9 @@ HttpResponse KersServer::staticFile(const HttpRequest& req, const QString& rel) 
     // Eigene Logos aus data\logos vor den mitgelieferten - dieselbe URL fuer beide.
     if (clean.startsWith(QLatin1String("logos/")) && QFileInfo(QDir(m_dataDir).filePath(clean)).isFile())
         pfad = QDir(m_dataDir).filePath(clean);
+    // Regie und Einstellungen (ab 0.3.4) sprechen die Schrift des F1-TV-Designs - dieselben Dateien, nicht kopiert.
+    if (clean.startsWith(QLatin1String("f1tv-fonts/")))
+        pfad = QStringLiteral(":/designs/f1tv/fonts/") + clean.mid(11);
     QFileInfo info(pfad);
     if (!info.exists() || info.isDir())
         return HttpResponse::error(404);

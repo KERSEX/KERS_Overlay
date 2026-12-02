@@ -296,8 +296,14 @@ private slots:
         for (const char* pfad : {"/regie2", "/settings2"}) {
             const Antwort a = einmal("GET", pfad);
             QCOMPARE(a.status, 200);
-            QVERIFY(a.body.contains("KERS-VERSION: 1."));
+            QVERIFY(a.body.contains("KERS-VERSION: 2."));
         }
+        // Die Schrift des F1-TV-Designs unter /static - und nichts ausserhalb dieses Ordners
+        const Antwort ttf = einmal("GET", "/static/f1tv-fonts/TitilliumWeb-Bold.ttf");
+        QCOMPARE(ttf.status, 200);
+        QCOMPARE(ttf.kopf.value("content-type"), QByteArray("font/ttf"));
+        QCOMPARE(einmal("GET", "/static/f1tv-fonts/../../f1tv-fonts/OFL.txt").status, 404);
+        QCOMPARE(einmal("GET", "/static/f1tv-fonts/gibtsnicht.ttf").status, 404);
     }
 
     void udpUndSse()

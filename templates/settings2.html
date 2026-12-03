@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.0.0 — Einstellungen (Neubau): das Sendebild zum Anklicken und Ziehen, Suche, geaenderte Werte markiert
+<!-- KERS-VERSION: 2.1.0 — Einstellungen (Neubau): Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen (/settings) bleiben unveraendert daneben. -->
 <html lang="de">
 <head>
@@ -10,125 +10,138 @@
 <link rel="icon" href="/static/brand/Icon.ico" type="image/x-icon">
 <link rel="apple-touch-icon" href="/static/brand/Icon.png">
 <style>
-/* Gleiche Formensprache wie die Regie: Schrift und Farben aus dem eigenen F1-TV-Design. */
+/* Dieselbe Formensprache wie /regie2: Kopf mit weisser Platte, schraege Reiter, Kacheln mit Kopfleiste. */
 @font-face { font-family: TW; src: url(/static/f1tv-fonts/TitilliumWeb-Regular.ttf); font-weight: 400; font-display: swap; }
 @font-face { font-family: TW; src: url(/static/f1tv-fonts/TitilliumWeb-SemiBold.ttf); font-weight: 600; font-display: swap; }
 @font-face { font-family: TW; src: url(/static/f1tv-fonts/TitilliumWeb-Bold.ttf); font-weight: 700; font-display: swap; }
 @font-face { font-family: TW; src: url(/static/f1tv-fonts/TitilliumWeb-Black.ttf); font-weight: 900; font-display: swap; }
 :root { color-scheme: dark; --void: #0b0c10; --panel: #1d1e25; --alt: #191a20; --pos: #14151a; --strip: #2a2b33; --key: #34353f; --line: #2e2f38;
-        --ink: #fff; --dim: #a6a8b3; --faint: #74767f; --green: #2ad04b; --red: #e10600; --yellow: #ffd200; --blue: #3aa0ff; }
+        --ink: #fff; --dim: #a6a8b3; --faint: #74767f; --green: #2ad04b; --red: #e10600; --yellow: #ffd200; --skew: 12px; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--void); color: var(--ink); font: 400 16px/1.4 TW, system-ui, sans-serif; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+body { background: var(--void); color: var(--ink); font: 400 16px/1.35 TW, system-ui, sans-serif; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 a { color: inherit; }
 
-/* ── Kopf ── */
-#top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; background: var(--void); border-bottom: 3px solid #fff; padding: 0 12px 0 0; padding-top: env(safe-area-inset-top); }
-.plate { background: #fff; color: #0b0c10; font-weight: 900; font-size: 22px; line-height: 52px; text-transform: uppercase; padding: 0 34px 0 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
-.search { flex: 1 1 220px; max-width: 460px; min-height: 38px; padding: 6px 12px; background: var(--panel); border: 1px solid #454652; }
-.key { display: inline-flex; align-items: center; min-height: 38px; padding: 0 18px; background: var(--key); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; text-decoration: none; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
-.key:hover { background: #454652; } .key.on { background: #fff; color: #0b0c10; } .key:disabled { opacity: .4; cursor: default; }
-.key.arm, .mini.arm { background: var(--yellow) !important; color: #0b0c10 !important; }
-.key.gefahr { background: #55201e; }
-.mini { min-height: 28px; padding: 0 10px; background: var(--key); color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
-.mini.on { background: #fff; color: #0b0c10; } .mini:disabled { opacity: .35; cursor: default; }
+/* ── Kopf und Reiter wie in der Regie ── */
+#bar { position: sticky; top: 0; z-index: 30; background: var(--void); border-bottom: 3px solid #3a3b45; padding-top: env(safe-area-inset-top); container-type: inline-size; }
+.r1 { display: flex; align-items: center; height: 52px; gap: 10px; }
+.plate { align-self: stretch; display: flex; align-items: center; background: #fff; color: #0b0c10; font-weight: 900; font-size: 22px; text-transform: uppercase; padding: 0 calc(var(--skew) + 16px) 0 16px; clip-path: polygon(0 0, 100% 0, calc(100% - var(--skew)) 100%, 0 100%); white-space: nowrap; }
+.suche { flex: 1 1 200px; max-width: 440px; }
+.suche input { width: 100%; min-height: 36px; padding: 5px 12px; background: var(--panel); border: 1px solid #454652; }
 #saved { font-weight: 700; color: var(--green); opacity: 0; transition: opacity .2s; white-space: nowrap; } #saved.show { opacity: 1; } #saved.bad { color: #ff7a72; }
 .grow { flex: 1; }
+.r1 > .key:last-child { margin-right: 10px; }
+#tabs { display: flex; align-items: stretch; height: 38px; padding-left: 6px; overflow-x: auto; scrollbar-width: none; }
+#tabs a { display: flex; align-items: center; gap: 8px; margin-left: -6px; padding: 0 26px; background: var(--panel); color: var(--dim); font-weight: 700; font-size: 16px; text-transform: uppercase; white-space: nowrap; text-decoration: none; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
+#tabs a:hover { color: #fff; } #tabs a.on { background: #fff; color: #0b0c10; }
+#tabs .n { color: var(--yellow); font-weight: 900; } #tabs a.on .n { color: #b27a00; } #tabs .n:empty { display: none; }
+@container (max-width: 760px) { #saved { display: none; } .plate { font-size: 18px; } }
 
-/* ── Aufbau ── */
-.wrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); align-items: start; max-width: 1800px; margin: 0 auto; }
-#side { position: sticky; top: 56px; display: flex; flex-direction: column; padding: 14px 0 30px 12px; gap: 2px; }
-#side a { display: flex; align-items: center; min-height: 42px; padding: 0 16px 0 14px; background: var(--panel); color: var(--dim); font-weight: 700; font-size: 17px; text-decoration: none; clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%); }
-#side a:hover { color: #fff; } #side a.on { background: #fff; color: #0b0c10; }
-#side a .n { margin-left: auto; color: var(--yellow); font-weight: 900; font-size: 15px; padding-right: 6px; } #side a.on .n { color: #b27a00; }
-main { padding: 16px 20px 80px 16px; min-width: 0; }
-section.sec { display: none; max-width: 1500px; } section.sec.akt { display: block; }
-.sec > h2 { font-weight: 900; font-size: 30px; text-transform: uppercase; line-height: 1.1; }
-.lead { color: var(--dim); max-width: 70ch; margin: 4px 0 12px; }
-h3 { font-weight: 700; font-size: 18px; margin: 22px 0 6px; }
+/* ── Kacheln ── */
+#stage { padding: 6px 6px 80px; }
+.page { display: none; } .page.akt { display: block; }
+.raster { columns: 3 430px; column-gap: 6px; }
+.raster > .tile { break-inside: avoid; margin-bottom: 6px; }
+.bildraster { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); gap: 6px; align-items: start; }
+.bildraster > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.page.such .bildraster { display: block; columns: 3 430px; column-gap: 6px; } .page.such .bildraster > div { display: contents; } .page.such .tile { break-inside: avoid; margin-bottom: 6px; }
+.tile { background: var(--panel); min-width: 0; }
+.th { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 8px 0 12px; background: var(--strip); }
+.th::before { content: ""; flex: none; width: 5px; height: 15px; background: #fff; transform: skewX(-12deg); }
+.th h2 { font-weight: 700; font-size: 15px; letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th .tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+.tb { container-type: inline-size; }
+.lead { color: var(--dim); font-size: 15px; padding: 10px 14px 4px; max-width: 72ch; }
 
 /* ── Zeilen ── */
-.set { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; align-items: center; gap: 4px 14px; padding: 10px 14px; background: var(--panel); border-bottom: 2px solid var(--void); }
+.set { display: grid; grid-template-columns: minmax(0, 1fr) auto 32px; align-items: center; gap: 4px 12px; padding: 9px 4px 9px 14px; border-top: 1px solid var(--void); }
 .set.z { background: var(--alt); }
-.lab label, .lab .l { font-weight: 700; display: block; font-size: 17px; } .lab p { color: var(--dim); font-size: 15px; line-height: 1.3; max-width: 62ch; }
-.set.changed .lab label::before, .set.changed .lab .l::before { content: ""; display: inline-block; width: 8px; height: 14px; background: var(--yellow); transform: skewX(-12deg); margin-right: 9px; vertical-align: -1px; }
-.ctl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .ctl.wide { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; padding-top: 4px; }
-.rst { grid-column: 3; grid-row: 1; width: 34px; height: 34px; display: grid; place-items: center; color: var(--faint); visibility: hidden; } .set.changed .rst { visibility: visible; } .rst:hover { color: #fff; background: var(--key); }
-.sw { position: relative; width: 58px; height: 30px; background: var(--key); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); flex: none; transition: background-color .12s; }
-.sw i { position: absolute; top: 4px; left: 12px; width: 15px; height: 22px; background: var(--faint); transform: skewX(-12deg); transition: left .14s; }
-.sw[aria-checked="true"] { background: var(--green); } .sw[aria-checked="true"] i { left: 31px; background: #fff; }
-.seg { display: inline-flex; gap: 3px; flex-wrap: wrap; } .seg button { min-height: 36px; min-width: 44px; padding: 0 14px; background: var(--key); color: var(--dim); font-weight: 700; white-space: nowrap; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .seg button:hover { color: #fff; } .seg button.on { background: #fff; color: #0b0c10; }
-.rng { display: flex; align-items: center; gap: 12px; } .rng input { width: 220px; accent-color: #fff; } .rng output { min-width: 70px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
-.inp { min-height: 38px; padding: 6px 10px; background: var(--void); border: 1px solid #454652; } .inp.n { width: 100px; text-align: right; font-variant-numeric: tabular-nums; } .inp.t { width: 240px; }
-select.inp { max-width: 320px; } select.inp option { background: var(--panel); color: #fff; }
-input[type="color"] { width: 54px; height: 36px; padding: 2px; background: var(--void); border: 1px solid #454652; }
-.note { color: var(--dim); font-size: 15px; margin-top: 8px; } .note.bad { color: #ff7a72; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-#noRes { color: var(--dim); padding: 50px 0; text-align: center; font-size: 18px; }
+.lab label, .lab .l { font-weight: 700; display: block; } .lab p { color: var(--dim); font-size: 14px; line-height: 1.3; }
+.set.changed .lab label::before, .set.changed .lab .l::before { content: ""; display: inline-block; width: 7px; height: 13px; background: var(--yellow); transform: skewX(-12deg); margin-right: 8px; vertical-align: -1px; }
+.ctl { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ctl.wide { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; padding: 4px 10px 2px 0; }
+.rst { grid-column: 3; grid-row: 1; width: 30px; height: 30px; display: grid; place-items: center; color: var(--faint); visibility: hidden; } .set.changed .rst { visibility: visible; } .rst:hover { color: #fff; background: var(--key); }
+@container (max-width: 520px) { .set .ctl:not(.inline) { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; } .rng input { width: min(200px, 48cqw) !important; } }
+
+/* ── Bedienelemente (wie Regie) ── */
+.key { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; background: var(--key); color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; text-decoration: none; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.key:hover { background: #454652; } .key.on { background: #fff; color: #0b0c10; } .key:disabled { opacity: .4; cursor: default; }
+.key.arm, .mini.arm { background: var(--yellow) !important; color: #0b0c10 !important; } .key.gefahr { background: #55201e; }
+.mini { min-height: 26px; padding: 0 10px; background: var(--key); color: #fff; font-weight: 600; font-size: 14px; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
+.mini.on { background: #fff; color: #0b0c10; } .mini:disabled { opacity: .35; cursor: default; }
+.sw { position: relative; width: 56px; height: 28px; background: var(--key); clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); flex: none; transition: background-color .12s; }
+.sw i { position: absolute; top: 4px; left: 12px; width: 14px; height: 20px; background: var(--faint); transform: skewX(-12deg); transition: left .14s; }
+.sw[aria-checked="true"] { background: var(--green); } .sw[aria-checked="true"] i { left: 30px; background: #fff; }
+.seg { display: inline-flex; gap: 3px; flex-wrap: wrap; } .seg button { min-height: 32px; min-width: 40px; padding: 0 12px; background: var(--key); color: var(--dim); font-weight: 700; white-space: nowrap; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); } .seg button:hover { color: #fff; } .seg button.on { background: #fff; color: #0b0c10; }
+.seg.small button { min-height: 24px; font-size: 13px; padding: 0 10px; }
+.rng { display: flex; align-items: center; gap: 10px; } .rng input { width: 180px; accent-color: #fff; } .rng output { min-width: 62px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.inp { min-height: 34px; padding: 4px 10px; background: var(--void); border: 1px solid #454652; } .inp.n { width: 92px; text-align: right; font-variant-numeric: tabular-nums; } .inp.t { width: 220px; max-width: 100%; }
+select.inp { max-width: 100%; } select.inp option { background: var(--panel); color: #fff; }
+input[type="color"] { width: 50px; height: 32px; padding: 2px; background: var(--void); border: 1px solid #454652; }
+.note { color: var(--dim); font-size: 14px; } .note.bad { color: #ff7a72; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 14px; }
+#noRes { color: var(--dim); padding: 60px 0; text-align: center; font-size: 18px; }
+@media (pointer: coarse) { .seg button, .key { min-height: 44px; } .mini { min-height: 34px; } }
 
 /* ── Sendebild ── */
-.bild { display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-areas: "ph ph" "st ch" "ps ch"; grid-template-rows: auto auto 1fr; gap: 6px 10px; }
-.bild.such { display: block; } .phase { grid-area: ph; display: flex; align-items: center; gap: 12px; color: var(--dim); } .partset { grid-area: ps; min-width: 0; }
-.stage { grid-area: st; position: relative; width: min(100%, calc(58vh * 16 / 9)); aspect-ratio: 16 / 9; background: linear-gradient(170deg, #2d3140 0%, #1a1d26 55%, #30343f 56%, #23262f 100%); overflow: hidden; touch-action: none; border: 2px solid #454652; container-type: inline-size; isolation: isolate; }
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: linear-gradient(170deg, #2d3140 0%, #1a1d26 55%, #30343f 56%, #23262f 100%); overflow: hidden; touch-action: none; container-type: inline-size; isolation: isolate; }
 .stage::after { content: ""; position: absolute; left: 0; right: 0; bottom: 22%; height: 34%; background: linear-gradient(90deg, transparent 12%, #3a3d49 12% 88%, transparent 88%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); opacity: .5; pointer-events: none; }
-.box { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: rgba(13, 14, 19, .78); border: 2px solid #8f919c; color: #fff; font-weight: 700; font-size: max(11px, 1.25cqw); line-height: 1.1; padding: 2px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
-.box.aus { background: rgba(13, 14, 19, .3); border: 2px dashed #5c5e69; color: var(--faint); }
-.box.sel { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); z-index: 60 !important; }
-.box small { font-weight: 400; color: var(--dim); font-size: max(10px, 1cqw); }
-.box.fremd { display: none; }
-.chips { grid-area: ch; display: flex; flex-direction: column; gap: 2px; align-self: start; position: sticky; top: 64px; }
-.chip { display: flex; align-items: stretch; min-height: 38px; background: var(--panel); } .chip .lampe { width: 34px; display: grid; place-items: center; } .chip .lampe i { width: 11px; height: 20px; background: #454652; transform: skewX(-12deg); } .chip.an .lampe i { background: var(--green); } .chip .lampe.fest { cursor: default; }
-.chip .tx { flex: 1; text-align: left; font-weight: 600; padding: 0 8px; } .chip.an .tx { color: #fff; } .chip .tx { color: var(--dim); } .chip.sel { box-shadow: inset 4px 0 0 #fff; } .chip.sel .tx { color: #fff; }
-.partgrp { margin-top: 10px; } .partgrp > h3 { font-size: 24px; font-weight: 900; text-transform: uppercase; margin: 8px 0 6px; } .partgrp[hidden] { display: none; }
-.pos { display: flex; flex-wrap: wrap; gap: 10px 30px; padding: 14px; background: var(--pos); align-items: center; border-bottom: 2px solid var(--void); }
-.anchor { display: grid; grid-template-columns: repeat(3, 38px); gap: 4px; } .anchor button { height: 26px; background: var(--key); } .anchor button:hover { background: #55586a; } .anchor button.on { background: #fff; }
-.pos .f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pos .l { color: var(--dim); font-size: 15px; }
-.ebenen > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 6px 12px; background: var(--panel); border-bottom: 2px solid var(--void); } .ebenen .nr { color: var(--faint); text-align: right; } .ebenen .z { color: var(--faint); } .ebenen .z.own { color: var(--yellow); }
-details.mehr { margin-top: 14px; } details.mehr summary { cursor: pointer; font-weight: 700; font-size: 18px; padding: 8px 0; }
+.box { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: rgba(13, 14, 19, .8); border: 2px solid #8f919c; color: #fff; font-weight: 700; font-size: max(11px, 1.2cqw); line-height: 1.1; padding: 2px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.box.aus { background: rgba(13, 14, 19, .3); border: 2px dashed #5c5e69; color: var(--faint); } .box.fremd { display: none; }
+.box.sel { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); z-index: 60 !important; } .box small { font-weight: 400; color: var(--dim); font-size: max(10px, 1cqw); }
+.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px; padding: 6px; background: var(--pos); }
+.chip { display: flex; align-items: stretch; min-height: 34px; background: var(--panel); } .chip .lampe { width: 32px; display: grid; place-items: center; } .chip .lampe i { width: 10px; height: 18px; background: #454652; transform: skewX(-12deg); } .chip.an .lampe i { background: var(--green); } .chip .lampe:disabled { cursor: default; }
+.chip .tx { flex: 1; text-align: left; font-weight: 600; padding: 0 8px; color: var(--dim); } .chip.an .tx, .chip.sel .tx { color: #fff; } .chip.sel { box-shadow: inset 4px 0 0 #fff; background: #2b2c36; }
+.pos { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; padding: 12px 14px; }
+.anchor { display: grid; grid-template-columns: repeat(3, 36px); gap: 4px; } .anchor button { height: 24px; background: var(--key); } .anchor button:hover { background: #55586a; } .anchor button.on { background: #fff; }
+.pos .f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pos .l { color: var(--dim); font-size: 14px; }
+.ebenen > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 5px 10px 5px 12px; border-top: 1px solid var(--void); } .ebenen > div:nth-child(even) { background: var(--alt); } .ebenen .nr { color: var(--faint); text-align: right; } .ebenen .z { color: var(--faint); } .ebenen .z.own { color: var(--yellow); }
 
 /* ── Presets, Listen, Vorschau ── */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; } .card { position: relative; text-align: left; padding: 14px 16px; background: var(--panel); border-left: 6px solid #454652; }
-.card:hover { background: #272833; border-left-color: #fff; } .card b { display: block; font-size: 20px; font-weight: 900; text-transform: uppercase; } .card span { color: var(--dim); } .card.on { background: #fff; color: #0b0c10; border-left-color: var(--yellow); } .card.on span { color: #4a4b58; } .card .del { position: absolute; top: 8px; right: 8px; }
-.lst > div { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: var(--panel); border-bottom: 2px solid var(--void); } .lst .nm { flex: 1; min-width: 0; font-weight: 700; } .lst small { display: block; color: var(--dim); font-weight: 400; }
-.band { flex: none; width: 42px; height: 26px; background: var(--key); } .tag { font-weight: 700; font-size: 14px; color: var(--dim); background: var(--key); padding: 1px 10px; white-space: nowrap; } .tag.own { color: #0b0c10; background: #fff; } .tag.run { color: #0b0c10; background: var(--green); }
-.pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; width: 100%; } .pts label { display: flex; align-items: center; gap: 7px; color: var(--dim); } .pts input { width: 100%; min-height: 36px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; }
-.logobtn { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 4px 14px 4px 8px; background: var(--void); border: 1px solid #454652; max-width: 340px; } .logobtn img { height: 30px; max-width: 90px; object-fit: contain; }
-.mock { background: linear-gradient(170deg, #566080, #2c3040 60%, #3d4150); padding: 18px; margin: 6px 0 14px; } .mock .t { width: 380px; max-width: 100%; text-transform: uppercase; }
-.mh { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; background: rgba(29, 30, 37, var(--op)); font-weight: 900; font-size: 20px; border-bottom: 3px solid var(--kopflinie); } .mh img { max-height: 50px; object-fit: contain; } .mh.right { flex-direction: row-reverse; }
-.mr { display: grid; grid-template-columns: 34px 6px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; height: 34px; background: rgba(29, 30, 37, var(--op)); border-bottom: 1px solid rgba(0,0,0,.4); padding-right: 10px; font-weight: 700; -webkit-text-stroke: calc(var(--kontur) * .6px) #000; paint-order: stroke fill; } .mr b { display: grid; place-items: center; height: 100%; background: rgba(20, 21, 26, var(--op)); } .mr i { height: 100%; background: var(--streifen); } .mr em { font-style: normal; } .mr:nth-child(2) b { background: var(--akzent); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; padding: 6px; } .card { position: relative; text-align: left; padding: 12px 14px; background: var(--pos); border-left: 5px solid #454652; }
+.card:hover { background: #272833; border-left-color: #fff; } .card b { display: block; font-size: 19px; font-weight: 900; text-transform: uppercase; } .card span { color: var(--dim); font-size: 14px; } .card.on { background: #fff; color: #0b0c10; border-left-color: var(--yellow); } .card.on span { color: #4a4b58; } .card .del { position: absolute; top: 8px; right: 8px; }
+.lst > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--void); } .lst > div:nth-child(even) { background: var(--alt); } .lst .nm { flex: 1; min-width: 0; font-weight: 700; } .lst small { display: block; color: var(--dim); font-weight: 400; }
+.band { flex: none; width: 40px; height: 24px; background: var(--key); } .tag { font-weight: 700; font-size: 13px; color: var(--dim); background: var(--key); padding: 1px 9px; white-space: nowrap; } .tag.own { color: #0b0c10; background: #fff; } .tag.run { color: #0b0c10; background: var(--green); }
+.pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; padding: 10px 14px 0; } .pts label { display: flex; align-items: center; gap: 6px; color: var(--dim); } .pts input { width: 100%; min-height: 34px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; }
+.logobtn { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 14px 4px 8px; background: var(--void); border: 1px solid #454652; max-width: 300px; } .logobtn img { height: 28px; max-width: 90px; object-fit: contain; }
+.mock { background: linear-gradient(170deg, #566080, #2c3040 60%, #3d4150); padding: 16px; } .mock .t { width: 360px; max-width: 100%; text-transform: uppercase; }
+.mh { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; background: rgba(29, 30, 37, var(--op)); font-weight: 900; font-size: 19px; border-bottom: 3px solid var(--kopflinie); } .mh img { max-height: 50px; object-fit: contain; } .mh.right { flex-direction: row-reverse; justify-content: flex-end; }
+.mr { display: grid; grid-template-columns: 34px 6px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; height: 33px; background: rgba(29, 30, 37, var(--op)); border-bottom: 1px solid rgba(0,0,0,.4); padding-right: 10px; font-weight: 700; -webkit-text-stroke: calc(var(--kontur) * .6px) #000; paint-order: stroke fill; } .mr b { display: grid; place-items: center; height: 100%; background: rgba(20, 21, 26, var(--op)); } .mr i { height: 100%; background: var(--streifen); } .mr em { font-style: normal; } .mr:nth-child(2) b { background: var(--akzent); }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; } .lgrid button { background: var(--pos); overflow: hidden; text-align: center; padding-bottom: 8px; } .lgrid button.on { outline: 3px solid #fff; outline-offset: -3px; } .lgrid .tw { height: 72px; display: grid; place-items: center; background: linear-gradient(90deg, #16161e, #2a2a34); margin-bottom: 6px; } .lgrid .tw img { max-height: 52px; max-width: 90%; } .lgrid small { color: var(--dim); display: block; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 8, .66); display: flex; justify-content: center; align-items: center; } .sheet-box { width: min(820px, 96vw); max-height: 88vh; overflow-y: auto; background: var(--panel); border-top: 4px solid #fff; padding: 0 18px 20px; } .sheet-h { position: sticky; top: 0; display: flex; align-items: center; background: var(--panel); padding: 12px 0; } .sheet-h h2 { flex: 1; font-weight: 900; font-size: 24px; text-transform: uppercase; }
 
 /* ── Schmal ── */
-@media (max-width: 859px) {
-  .plate { font-size: 18px; line-height: 46px; } #top { gap: 8px; padding-right: 8px; } .search { margin-left: 8px; } #top .plate { flex-basis: auto; } .plate { margin-right: auto; } #top .key.reg { display: none; }
-  .wrap { grid-template-columns: minmax(0, 1fr); }
-  #side { top: var(--top, 100px); z-index: 10; flex-direction: row; overflow-x: auto; padding: 6px 8px; background: var(--void); scrollbar-width: none; } #side a .n { margin-left: 8px; } #side a { flex: none; white-space: nowrap; min-height: 38px; padding: 0 20px 0 16px; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
-  main { padding: 10px 8px 70px; } .sec > h2 { font-size: 25px; }
-  .bild { grid-template-columns: minmax(0, 1fr); grid-template-areas: "ph" "st" "ch" "ps"; grid-template-rows: auto; } .chips { display: grid; grid-template-columns: 1fr 1fr; position: static; } .box { font-size: max(8px, 2cqw); }
-  .set .ctl:not(.inline) { grid-column: 1 / 3; grid-row: 2; justify-content: flex-start; } .rng input { width: min(230px, 54vw); } .pos { grid-template-columns: 1fr; }
+@media (max-width: 899px) {
+  .bildraster { grid-template-columns: minmax(0, 1fr); }
+  .raster, .page.such .bildraster { columns: 1; }
+  .box { font-size: max(8px, 2cqw); }
 }
-@media (pointer: coarse) { .seg button, .key { min-height: 46px; } .mini { min-height: 36px; } }
+@media (max-width: 699px) {
+  .r1 { flex-wrap: wrap; height: auto; padding-bottom: 6px; gap: 6px 8px; } .plate { min-height: 46px; } .r1 > .key.reg { display: none; }
+  .suche { order: 9; flex-basis: calc(100% - 140px); margin-left: 8px; }
+  #stage { padding: 4px 4px 70px; }
+  #tabs a { padding: 0 18px; font-size: 14px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<header id="top">
-  <div class="plate">Einstellungen</div>
-  <input class="search" id="q" type="search" placeholder="Suchen, z. B. Deckkraft" aria-label="Einstellungen durchsuchen" autocomplete="off">
-  <button class="key" id="onlyChanged" type="button" aria-pressed="false">Nur geänderte</button>
-  <span id="saved" role="status" aria-live="polite">Gespeichert</span>
-  <span class="grow"></span>
-  <a class="key reg" href="/regie2">Zur Regie</a>
+<header id="bar">
+  <div class="r1">
+    <div class="plate">Einstellungen</div>
+    <div class="suche"><input id="q" type="search" placeholder="Suchen, z. B. Deckkraft" aria-label="Einstellungen durchsuchen" autocomplete="off"></div>
+    <button class="key" id="onlyChanged" type="button" aria-pressed="false">Nur geänderte</button>
+    <span id="saved" role="status" aria-live="polite">Gespeichert</span>
+    <span class="grow"></span>
+    <a class="key reg" href="/regie2">Zur Regie</a>
+  </div>
+  <nav id="tabs" aria-label="Abschnitte"></nav>
 </header>
-<div class="wrap">
-  <nav id="side" aria-label="Abschnitte"></nav>
-  <main id="main"></main>
-</div>
+<main id="stage"></main>
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="sheet-h"><h2 id="sheetTitle"></h2><button class="key" type="button" data-close>Schließen</button></div>
@@ -140,8 +153,6 @@ details.mehr { margin-top: 14px; } details.mehr summary { cursor: pointer; font-
 "use strict";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const lsGet = (k, def) => { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch (e) { return def; } };
-const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 async function api(url, body) {
   const r = await fetch(url, body === undefined ? undefined : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
@@ -167,23 +178,23 @@ function arm(k, btn, label) {
 }
 
 /* ═══ Was es gibt ═════════════════════════════════════════════════════════
-   Teile des Sendebilds mit ihren Einstellungen (Abschnitt "Sendebild") und die uebrigen Abschnitte.
-   Daraus entstehen Zeilen, Suche und die Markierung "geaendert". Typen: bool, seg, range, num, sel, text, color, colorx. */
+   Teile des Sendebilds mit ihren Einstellungen und die Kacheln der uebrigen Reiter. Daraus
+   entstehen Zeilen, Suche und die Markierung "geaendert". Typen: bool, seg, range, num, sel, text, color, colorx. */
 const N04 = [[0, "aus"], [1, "1"], [2, "2"], [3, "3"], [4, "4"]];
 const TEILE = [
-  ["tower", "Zeitenliste", [
-    { k: "tower", t: "bool", l: "Zeitenliste zeigen" },
+  ["tower", "Leaderboard", [
+    { k: "tower", t: "bool", l: "Leaderboard zeigen" },
     { k: "scale", t: "range", min: .5, max: 2, step: .02, l: "Größe", h: "1,00 ist an die Bildhöhe eingepasst. Auto stellt genau das ein.", auto: true },
     { k: "rows", t: "num", min: 0, max: 24, step: 1, l: "Zeilen", h: "0 zeigt alle Fahrer." },
     { k: "trackname", t: "bool", l: "Streckenname im Kopf", h: "Mit den Landesfarben als Band." },
     { k: "ticker", t: "bool", l: "Wetter-Ticker im Kopf" },
-    { k: "damage", t: "bool", l: "Frontflügel-Schaden", h: "Symbol in der Zeile." },
+    { k: "damage", t: "bool", l: "Flügelschaden", h: "Symbol in der Zeile." },
     { k: "dmgcrit", t: "range", min: 30, max: 90, step: 5, u: " %", l: "Schaden blinkt ab" },
     { k: "comeback", t: "bool", l: "Plätze seit dem Start", h: "Im Rennen gewonnene oder verlorene Plätze." },
     { k: "pbflash", t: "bool", l: "Bestrunde aufblitzen", h: "Grün bei persönlicher, lila bei schnellster Runde." },
     { k: "penside", t: "seg", o: [["left", "links"], ["right", "rechts"]], l: "Strafen stehen", h: "Rechts: auf der Seite der Zielflagge." },
     { k: "penhidefinish", t: "bool", l: "Strafen bei Zielflagge ausblenden", h: "Wirkt nur, wenn die Strafen rechts stehen." },
-    { k: "podiumstil", t: "seg", o: [["flat", "schlicht"], ["metal", "Metall"]], l: "Ziffern auf dem Podium", h: "Gold, Silber, Bronze als Farbe oder mit Metallverlauf." },
+    { k: "podiumstil", t: "seg", o: [["flat", "schlicht"], ["metal", "Metall"]], l: "Ziffern auf dem Podium" },
     { k: "holds", t: "num", min: 0, max: 3600, step: 30, u: "s", l: "Ergebnis stehen lassen", h: "Sekunden nach dem Ende der Session." },
   ]],
   ["trackmap", "Trackmap", [
@@ -191,7 +202,7 @@ const TEILE = [
     { k: "mapsize", t: "range", min: 200, max: 640, step: 10, u: " px", l: "Größe" },
     { k: "maprot", t: "range", min: 0, max: 359, step: 1, u: "°", l: "Drehung", h: "Wird für die laufende Strecke gemerkt.", hid: "rotHint" },
     { k: "mapflip", t: "bool", l: "Spiegeln", h: "Wird ebenfalls je Strecke gemerkt." },
-    { k: "mapcorner", t: "sel", o: [["tc", "oben Mitte"], ["tr", "oben rechts"], ["rc", "rechts Mitte"], ["bl", "unten links"], ["bc", "unten Mitte"], ["br", "unten rechts"]], l: "Ecke, solange nichts verschoben wurde", h: "Oben links fehlt, dort steht die Zeitenliste." },
+    { k: "mapcorner", t: "sel", o: [["tc", "oben Mitte"], ["tr", "oben rechts"], ["rc", "rechts Mitte"], ["bl", "unten links"], ["bc", "unten Mitte"], ["br", "unten rechts"]], l: "Ecke, solange nichts verschoben wurde" },
     { k: "dotsize", t: "range", min: .5, max: 2.5, step: .1, l: "Punktgröße" },
     { k: "mapnumbers", t: "bool", l: "Positionsnummern in den Punkten" },
     { k: "mapflags", t: "bool", l: "Flaggen und Sektorfarben" },
@@ -201,7 +212,7 @@ const TEILE = [
     { k: "battledir", t: "seg", o: [["row", "nebeneinander"], ["column", "übereinander"]], l: "Anordnung" },
     { k: "battlethresh", t: "range", min: .5, max: 3, step: .1, u: " s", l: "Kampf ab", h: "Abstand, ab dem zwei Autos als Kampf gelten." },
     { k: "pred", t: "bool", l: "Kampf-Countdown", h: "„Kampf in X Runden“ über der Box." },
-    { k: "fresh", t: "bool", l: "Frischere Reifen", h: "„−N Rnd“ am Jäger, wenn seine Reifen deutlich frischer sind." },
+    { k: "fresh", t: "bool", l: "Frischere Reifen", h: "„−N Rnd“ am Jäger mit deutlich frischeren Reifen." },
     { k: "undercut", t: "bool", l: "Undercut-Meldung" },
   ]],
   ["hotlaps", "Hotlap-Boxen", [{ k: "hotlapboxes", t: "seg", o: N04, l: "Wie viele gleichzeitig", h: "Nur in der Quali." }]],
@@ -228,49 +239,54 @@ const TEILE = [
       h: "Das Spiel meldet seine Kamera nicht. Hier sagst du, welche meistens läuft, damit das Bild-im-Bild nicht dasselbe Auto zeigt." },
   ]],
 ];
-/** Welche Teile stehen nur im Rennen (r) oder nur in der Quali (q)? Alles andere immer. */
-const PHASE = { battles: "r", pitproj: "r", pitcards: "r", hotlaps: "q", danger: "q" };
-const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht unter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie." };
+const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht im Reiter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie." };
 /** Welche Einstellung schaltet das Teil? Ohne Eintrag laesst es sich hier nicht schalten. */
 const AN = { tower: "tower", trackmap: "map", racemsg: "msgs", flbanner: "flbanner", lights: "lights", battles: "battleboxes", hotlaps: "hotlapboxes", lowerthird: "lowerthird", danger: "danger", onboard: "onboard", pitproj: "pitproj" };
 /** Ungefaehre Groesse der Teile bei 1920x1080 - dieselben Zahlen wie teilGroessen in hud/qml/Overlay.qml. */
 const GROESSE = { tower: [700, 620], trackmap: [400, 400], racemsg: [380, 50], flbanner: [520, 90], lights: [420, 90], battles: [640, 220], hotlaps: [630, 210], lowerthird: [560, 120], danger: [460, 90], onboard: [230, 300], pitproj: [230, 120], pitcards: [300, 200], champ: [420, 300], virtualcam: [480, 300] };
+/** Welche Teile stehen nur im Rennen (r) oder nur in der Quali (q)? Alles andere immer. */
+const PHASE = { battles: "r", pitproj: "r", pitcards: "r", hotlaps: "q", danger: "q" };
 const SECTIONS = [
-  { id: "bild", name: "Sendebild", custom: "bild", lead: "Klick ein Teil an und stell es darunter ein. Ziehen verschiebt es. Das Bild ist eine Skizze mit ungefähren Größen; im HUD selbst geht es im Schaltbrett unter „Layout bearbeiten“.", s: "layout position anker ebene teile overlay verschieben größe" },
-  { id: "presets", name: "Presets", custom: "presets", lead: "Ein Klick stellt viele Schalter auf einmal. Eigene Presets sichern alle Einstellungen und liegen auf dem Server, also auch am Handy.", s: "voll kompakt minimal preset" },
-  { id: "aussehen", name: "Aussehen", custom: "aussehen", items: [
-    { t: "custom", c: "design", k: "design", l: "Design", s: "design hud obs kopieren ordner" },
-    { k: "opacity", t: "range", min: .4, max: 1.25, step: .05, l: "Deckkraft", h: "Kleiner: mehr Spiel scheint durch. Ab 1,25 ganz deckend." },
-    { k: "text_outline", t: "range", min: 0, max: 1, step: .05, l: "Schrift-Kontur", h: "Dunkler Rand um die Schrift, hilft bei wenig Deckkraft." },
-    { k: "brand_title", t: "text", max: 40, ph: "KERS F1 OVERLAY", l: "Titel im Tower-Kopf", h: "Leer lässt ihn weg." },
-    { t: "custom", c: "logo", k: "tower_logo", l: "Logo im Tower-Kopf", s: "logo bild branding" },
-    { k: "tower_logo_pos", t: "seg", o: [["left", "links"], ["right", "rechts"]], l: "Logo steht" },
-    { k: "tower_logo_h", t: "range", min: 16, max: 90, step: 2, u: " px", l: "Logo-Höhe" },
-    { k: "brand_accent", t: "color", l: "Akzentfarbe", h: "Färbt die roten Akzente im ganzen Overlay." },
-    { k: "header_color", t: "colorx", l: "Linie unter dem Tower-Kopf", h: "Standard ist die Akzentfarbe." },
-    { k: "row_color", t: "colorx", l: "Streifen links an den Zeilen", h: "Standard ist die Teamfarbe." },
-  ] },
-  { id: "wm", name: "WM-Stand", items: [
-    { t: "custom", c: "champfile", k: "champ_file", l: "Datei", s: "wm datei json championship" },
-    { k: "champ_view", t: "seg", o: [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "im Wechsel"]], l: "Anzeige", h: "Im Wechsel: alle acht Sekunden." },
-    { t: "custom", c: "points", l: "Punkte pro Platz", s: "punkte points system" },
-  ] },
-  { id: "kamera", name: "Kamera-Tasten", lead: "Ein Tipp in der Regie drückt im Spiel die Taste für diesen Fahrer: 1 bis 0 für P1 bis P10, Shift dazu für P11 bis P20. Gedrückt wird am PC mit KERS, im Fenster, das vorne ist.", items: [
-    { k: "camkeys", t: "bool", l: "Kamera per Tipp erlauben", h: "Aus: niemand kann über die Regie die Kamera wechseln." },
-    { k: "camnextkey", t: "text", max: 24, ph: "f8", l: "Taste „nächster Fahrer“", h: "Für P21 und P22. Leer schaltet beide ab. Erlaubt: Buchstaben, Ziffern, F1–F12, right, tab, pagedown, mit shift+, ctrl+ oder alt+." },
-    { k: "camholdms", t: "range", min: 10, max: 200, step: 10, u: " ms", l: "Taste halten", h: "Das Spiel liest die Tastatur einmal je Bild. Höher stellen, wenn Tipps verpuffen." },
-    { t: "custom", c: "admin", l: "Kommt nichts an?", s: "administrator admin rechte" },
-  ] },
-  { id: "obs", name: "OBS", custom: "obs", s: "obs websocket adresse port passwort verbinden", lead: "Die Regie kann OBS steuern. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." },
-  { id: "strecken", name: "Strecken", custom: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke. Fährt es in die Box, beginnt es mit einem anderen Auto neu." },
-  { id: "system", name: "System", custom: "system", s: "version zurücksetzen standard reset alt" },
+  { id: "bild", name: "Sendebild" },
+  { id: "presets", name: "Presets", kacheln: [
+    { t: "Fertige Presets", c: "presetFix", s: "voll kompakt minimal preset", lead: "Ein Klick stellt viele Schalter auf einmal." },
+    { t: "Eigene Presets", c: "presetEigen", s: "preset sichern eigene", lead: "Sichern alle Einstellungen und liegen auf dem Server, also auch am Handy." } ] },
+  { id: "aussehen", name: "Aussehen", kacheln: [
+    { t: "Vorschau", c: "vorschau", s: "vorschau" },
+    { t: "Design", items: [{ t: "custom", c: "design", k: "design", l: "Design des HUD", s: "design hud obs kopieren ordner" }] },
+    { t: "Deckkraft und Schrift", items: [
+      { k: "opacity", t: "range", min: .4, max: 1.25, step: .05, l: "Deckkraft", h: "Kleiner: mehr Spiel scheint durch. Ab 1,25 ganz deckend." },
+      { k: "text_outline", t: "range", min: 0, max: 1, step: .05, l: "Schrift-Kontur", h: "Dunkler Rand um die Schrift, hilft bei wenig Deckkraft." } ] },
+    { t: "Titel und Logo", items: [
+      { k: "brand_title", t: "text", max: 40, ph: "KERS F1 OVERLAY", l: "Titel im Tower-Kopf", h: "Leer lässt ihn weg." },
+      { t: "custom", c: "logo", k: "tower_logo", l: "Logo im Tower-Kopf", s: "logo bild branding" },
+      { k: "tower_logo_pos", t: "seg", o: [["left", "links"], ["right", "rechts"]], l: "Logo steht" },
+      { k: "tower_logo_h", t: "range", min: 16, max: 90, step: 2, u: " px", l: "Logo-Höhe" } ] },
+    { t: "Farben", items: [
+      { k: "brand_accent", t: "color", l: "Akzentfarbe", h: "Färbt die roten Akzente im ganzen Overlay." },
+      { k: "header_color", t: "colorx", l: "Linie unter dem Tower-Kopf", h: "Standard ist die Akzentfarbe." },
+      { k: "row_color", t: "colorx", l: "Streifen links an den Zeilen", h: "Standard ist die Teamfarbe." } ] } ] },
+  { id: "wm", name: "WM-Stand", kacheln: [
+    { t: "Datei und Anzeige", items: [
+      { t: "custom", c: "champfile", k: "champ_file", l: "Datei", s: "wm datei json championship" },
+      { k: "champ_view", t: "seg", o: [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "im Wechsel"]], l: "Anzeige", h: "Im Wechsel: alle acht Sekunden." } ] },
+    { t: "Punkte pro Platz", c: "points", s: "punkte points system", lead: "Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1." } ] },
+  { id: "kamera", name: "Kamera-Tasten", kacheln: [
+    { t: "Kamera per Tipp", lead: "Ein Tipp in der Regie drückt im Spiel die Taste für diesen Fahrer: 1 bis 0 für P1 bis P10, Shift dazu für P11 bis P20. Gedrückt wird am PC mit KERS, im Fenster, das vorne ist.", items: [
+      { k: "camkeys", t: "bool", l: "Kamera per Tipp erlauben", h: "Aus: niemand kann über die Regie die Kamera wechseln." },
+      { k: "camnextkey", t: "text", max: 24, ph: "f8", l: "Taste „nächster Fahrer“", h: "Für P21 und P22. Leer schaltet beide ab. Erlaubt: Buchstaben, Ziffern, F1–F12, right, tab, pagedown, mit shift+, ctrl+ oder alt+." },
+      { k: "camholdms", t: "range", min: 10, max: 200, step: 10, u: " ms", l: "Taste halten", h: "Das Spiel liest die Tastatur einmal je Bild. Höher stellen, wenn Tipps verpuffen." } ] },
+    { t: "Kommt nichts an?", c: "admin", s: "administrator admin rechte" } ] },
+  { id: "obs", name: "OBS", kacheln: [{ t: "Verbindung zu OBS", c: "obs", s: "obs websocket adresse port passwort verbinden", lead: "Die Regie kann OBS steuern. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." }] },
+  { id: "strecken", name: "Strecken", kacheln: [{ t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
+  { id: "system", name: "System", kacheln: [{ t: "Version", c: "version", s: "version" }, { t: "Alte Seiten", c: "alt", s: "alt alte regie einstellungen" }, { t: "Zurücksetzen", c: "reset", s: "zurücksetzen standard reset" }] },
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
 let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null;
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
-  kompakt: { label: "Kompakt", desc: "Zeitenliste, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
+  kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   minimal: { label: "Minimal", desc: "Nur die Top 10", set: { tower: true, battles: false, map: false, onboard: false, lights: true, damage: false, msgs: false, flbanner: false, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: false, danger: false, comeback: false, pbflash: false, fresh: false, strat: false, pitproj: false, rows: 10, battleboxes: 0, hotlapboxes: 0 } },
 };
 /** Eigene Presets zuerst: sie speichern ALLE Werte und treffen damit genauer. */
@@ -326,7 +342,7 @@ function save(patch, delay, keepPreset) {
 }
 
 /* ═══ Bauen ═══════════════════════════════════════════════════════════════ */
-const RESET_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter"/></svg>`;
+const RESET_ICON = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3M3.5 2.5v2.6h2.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 function control(it) {
   const k = it.k, id = "f-" + k;
   switch (it.t) {
@@ -341,35 +357,40 @@ function control(it) {
   }
   return "";
 }
-function row(it, secName) {
-  const s = [it.l, it.h, secName, it.k, it.s].filter(Boolean).join(" ").toLowerCase();
-  if (it.t === "custom") return `<div class="set" data-row="${it.k || it.c}" data-s="${esc(s)}"${it.k ? ` data-ck="${it.k}"` : ""}><div class="lab"><span class="l" id="l-${it.k || it.c}">${esc(it.l)}</span></div><div class="ctl wide" data-custom="${it.c}"></div>${it.k ? `<button type="button" class="rst" data-reset="${it.k}" aria-label="${esc(it.l)} auf Standard" title="Auf Standard">${RESET_ICON}</button>` : "<span></span>"}</div>`;
+function row(it, ort) {
+  const s = [it.l, it.h, ort, it.k, it.s].filter(Boolean).join(" ").toLowerCase();
+  if (it.t === "custom") return `<div class="set" data-s="${esc(s)}"${it.k ? ` data-ck="${it.k}"` : ""}><div class="lab"><span class="l" id="l-${it.k || it.c}">${esc(it.l)}</span></div><div class="ctl wide" data-custom="${it.c}"></div>${it.k ? `<button type="button" class="rst" data-reset="${it.k}" aria-label="${esc(it.l)} auf Standard" title="Auf Standard">${RESET_ICON}</button>` : "<span></span>"}</div>`;
   const lab = it.t === "seg" ? `<span class="l" id="l-${it.k}">${esc(it.l)}</span>` : `<label for="f-${it.k}" id="l-${it.k}">${esc(it.l)}</label>`;
-  return `<div class="set" data-row="${it.k}" data-ck="${it.k}" data-s="${esc(s)}"><div class="lab">${lab}${it.h ? `<p${it.hid ? ` id="${it.hid}"` : ""}>${esc(it.h)}</p>` : ""}</div>`
+  return `<div class="set" data-ck="${it.k}" data-s="${esc(s)}"><div class="lab">${lab}${it.h ? `<p${it.hid ? ` id="${it.hid}"` : ""}>${esc(it.h)}</p>` : ""}</div>`
     + control(it) + `<button type="button" class="rst" data-reset="${it.k}" aria-label="${esc(it.l)} auf Standard" title="Auf Standard">${RESET_ICON}</button></div>`;
 }
+/** Eine Kachel: Kopfleiste wie in der Regie, darunter Text, Zeilen oder ein eigener Bereich. */
+const kachel = (k, ort, extra) => `<div class="tile" data-tile${extra || ""} data-s="${esc([k.t, ort, k.s].filter(Boolean).join(" ").toLowerCase())}">`
+  + `<header class="th"><h2>${esc(k.t)}</h2><span class="tools">${k.tools || ""}</span></header><div class="tb">${k.lead ? `<p class="lead">${esc(k.lead)}</p>` : ""}`
+  + (k.items ? k.items.map(it => row(it, ort + " " + k.t)).join("") : "") + (k.c ? `<div data-custom="${k.c}" class="customsec"></div>` : "") + `</div></div>`;
 let aktSec = "bild";
 function build() {
-  $("#side").innerHTML = SECTIONS.map(s => `<a href="#${s.id}" data-nav="${s.id}">${esc(s.name)}<span class="n"></span></a>`).join("");
-  $("#main").innerHTML = SECTIONS.map(s => {
-    let h = `<section class="sec" id="${s.id}" data-s="${esc((s.name + " " + (s.s || "")).toLowerCase())}"><h2>${esc(s.name)}</h2>${s.lead ? `<p class="lead">${esc(s.lead)}</p>` : ""}`;
-    if (s.custom) h += `<div data-custom="${s.custom}" class="customsec"></div>`;
-    if (s.items) h += s.items.map(it => row(it, s.name)).join("");
-    return h + `</section>`;
-  }).join("") + `<p id="noRes" hidden></p>`;
+  $("#tabs").innerHTML = SECTIONS.map(s => `<a href="#${s.id}" data-nav="${s.id}">${esc(s.name)}<span class="n"></span></a>`).join("");
+  const bild = `<section class="page" id="p-bild" data-sec="bild"><div class="bildraster"><div>`
+    + kachel({ t: "Sendebild", c: "skizze", s: "layout position anker teile overlay verschieben", tools: `<div class="seg small" data-phase><button type="button" data-p="r" class="on">Rennen</button><button type="button" data-p="q">Quali</button></div>` }, "Sendebild", " data-fest")
+    + kachel({ t: "Ebenen", c: "ebenen", s: "ebene vorn hinten reihenfolge", lead: "Wer oben steht, liegt im Bild vorn. Ändert nur die Ebene, nicht die Position." }, "Sendebild", ' data-fest data-art="ebenen"')
+    + kachel({ t: "Eigene Layouts", c: "layouts", s: "layout sichern eigene", lead: "Sichern nur die Anordnung. Farben und Schalter bleiben, dafür sind die Presets da." }, "Sendebild", ' data-fest data-art="layouts"')
+    + `</div><div>`
+    + TEILE.map(([key, name, items]) => kachel({ t: name, items, lead: TEILHINWEIS[key] }, "Sendebild", ` data-part="${key}"`)).join("")
+    + kachel({ t: "Position", c: "position", s: "position anker abstand größe verschieben" }, "Sendebild", ' data-fest data-art="position"')
+    + `</div></div></section>`;
+  $("#stage").innerHTML = bild + SECTIONS.filter(s => s.kacheln).map(s => `<section class="page" id="p-${s.id}" data-sec="${s.id}"><div class="raster">`
+    + s.kacheln.map(k => kachel(k, s.name)).join("") + `</div></section>`).join("") + `<p id="noRes" hidden></p>`;
 }
 function zeigeSec(id, rollen) {
   aktSec = SECTIONS.some(s => s.id === id) ? id : "bild";
-  document.querySelectorAll("#side a").forEach(a => a.classList.toggle("on", a.dataset.nav === aktSec));
-  const side = $("#side"), a = side.querySelector("a.on");
-  if (a && side.scrollWidth > side.clientWidth) side.scrollLeft = a.offsetLeft - 16;
   filter();
   if (rollen) scrollTo(0, 0);
 }
 
 /* ═══ Werte in die Felder (ohne Neubau, sonst verlieren Regler beim Ziehen den Fokus) ═ */
 const ITEMS = {};
-SECTIONS.forEach(s => (s.items || []).forEach(it => { if (it.k) ITEMS[it.k] = it; }));
+SECTIONS.forEach(s => (s.kacheln || []).forEach(k => (k.items || []).forEach(it => { if (it.k) ITEMS[it.k] = it; })));
 TEILE.forEach(([, , items]) => items.forEach(it => { ITEMS[it.k] = it; }));
 function fmtVal(k, v) {
   if (k === "scale") return v > 0 ? Number(v).toFixed(2) : "auto";
@@ -398,12 +419,12 @@ function refresh() {
   zaehlen();
   filter();
 }
-/** Wie viele Werte je Abschnitt vom Standard abweichen. */
+/** Wie viele Werte je Reiter vom Standard abweichen. */
 function zaehlen() {
   const z = {};
-  document.querySelectorAll(".set[data-ck].changed").forEach(r => { const sec = r.closest("section").id; z[sec] = (z[sec] || 0) + 1; });
+  document.querySelectorAll(".set[data-ck].changed").forEach(r => { const sec = r.closest(".page").dataset.sec; z[sec] = (z[sec] || 0) + 1; });
   if (changed("layout")) z.bild = (z.bild || 0) + Object.keys(S.layout || {}).length;
-  document.querySelectorAll("#side a").forEach(a => { a.querySelector(".n").textContent = z[a.dataset.nav] || ""; });
+  document.querySelectorAll("#tabs a").forEach(a => { a.querySelector(".n").textContent = z[a.dataset.nav] || ""; });
 }
 
 /* ═══ Suche und "nur geaenderte" ═══════════════════════════════════════════ */
@@ -411,32 +432,36 @@ let onlyChanged = false;
 function filter() {
   const q = $("#q").value.trim().toLowerCase(), alle = !!q || onlyChanged;
   let treffer = 0;
-  document.querySelectorAll("section.sec").forEach(sec => {
-    const secHit = q && sec.dataset.s.includes(q), akt = sec.id === aktSec;
+  document.querySelectorAll(".page").forEach(pg => {
     let any = false;
-    sec.querySelectorAll(".set[data-s]").forEach(r => {
-      const ok = !alle || ((!q || secHit || r.dataset.s.includes(q)) && (!onlyChanged || r.classList.contains("changed")));
-      r.hidden = !ok; if (ok) any = true;
+    pg.classList.toggle("such", alle);
+    pg.querySelectorAll(".tile").forEach(t => {
+      const kHit = q && t.dataset.s.includes(q);
+      let rows = 0;
+      t.querySelectorAll(".set[data-s]").forEach(r => {
+        const ok = !alle || ((!q || kHit || r.dataset.s.includes(q)) && (!onlyChanged || r.classList.contains("changed")));
+        r.hidden = !ok; if (ok) rows++;
+      });
+      let z = 0;
+      t.querySelectorAll(".set[data-s]").forEach(r => { if (!r.hidden) { r.classList.toggle("z", z % 2 === 1); z++; } });
+      const lead = t.querySelector(".lead"); if (lead) lead.hidden = alle && !kHit;
+      const cs = t.querySelector(".customsec"), part = t.dataset.part, art = t.dataset.art;
+      let zeigen;
+      if (!alle) zeigen = pg.dataset.sec === aktSec && (!part || part === aktTeil);
+      else if (onlyChanged) zeigen = rows > 0 || (art === "position" && layEigen(aktTeil)) || (art === "ebenen" && !!LAY && LAY.teile.some(x => ebEigen(x.key)));
+      else zeigen = rows > 0 || (!!cs && kHit && !part);
+      if (cs) cs.hidden = alle && !(kHit && !onlyChanged) && !(onlyChanged && zeigen && (art === "position" || art === "ebenen"));
+      t.hidden = !zeigen;
+      if (zeigen) any = true;
     });
-    sec.querySelectorAll(".partgrp").forEach(g => {          // bei Suche/Nur geaenderte alle Teile, die Treffer haben, sonst nur das gewaehlte
-      const eigen = onlyChanged && (layEigen(g.dataset.part) || ebEigen(g.dataset.part));
-      const teil = alle ? [...g.querySelectorAll(".set[data-s]")].some(r => !r.hidden) || (eigen && !q) : g.dataset.part === aktTeil;
-      g.hidden = !teil;
-      const pos = g.querySelector(".pos"); if (pos) pos.hidden = alle && !(eigen && !q);
-    });
-    sec.querySelectorAll(".nurnormal").forEach(x => { x.hidden = alle; });
-    const bd = sec.querySelector(".bild"); if (bd) bd.classList.toggle("such", alle);
-    const cs = sec.querySelector(".customsec"), mitInhalt = sec.id === "bild" ? any || (onlyChanged && changed("layout")) : cs && !sec.querySelector(".set[data-s]") && secHit && !onlyChanged;
-    if (cs && sec.id !== "bild") cs.hidden = alle && !(secHit && !onlyChanged);   // Vorschau und Listen nur, wenn der Abschnitt selbst gemeint ist
-    const zeigen = alle ? (any || mitInhalt) : akt;
-    sec.classList.toggle("akt", zeigen);
-    if (zeigen) treffer++;
-    const lead = sec.querySelector(".lead"); if (lead) lead.hidden = alle;
+    pg.classList.toggle("akt", any);
+    if (any) treffer++;
   });
+  document.querySelectorAll("#tabs a").forEach(a => a.classList.toggle("on", !alle && a.dataset.nav === aktSec));
+  const tabs = $("#tabs"), on = tabs.querySelector("a.on");
+  if (on && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = on.offsetLeft - 16;
   $("#noRes").hidden = treffer > 0;
   $("#noRes").textContent = onlyChanged && !q ? "Alles steht auf Standard." : "Nichts gefunden.";
-  let z = 0;
-  document.querySelectorAll(".set[data-s]").forEach(r => { if (!r.hidden) { r.classList.toggle("z", z % 2 === 1); z++; } });
 }
 
 /* ═══ Eigene Bereiche ═════════════════════════════════════════════════════ */
@@ -488,24 +513,15 @@ function ebZurueck() { const neu = {}; for (const x in S.layout || {}) { const e
 const layNorm = L => JSON.stringify(Object.keys(L || {}).sort().map(k => [k, Object.keys(L[k] || {}).sort().map(f => [f, L[k][f]])]));
 const matchedLayout = () => { const j = layNorm(S.layout); return Object.keys(UL).find(n => layNorm(UL[n]) === j) || ""; };
 
-/* ── Sendebild: Skizze, Chips, Einstellungen des gewaehlten Teils ── */
+/* ── Sendebild: Skizze mit Lampen, Position des gewaehlten Teils, Ebenen, eigene Layouts ── */
 let aktTeil = "tower", teilZug = null, phase = "r";
 const teilName = key => (TEILE.find(t => t[0] === key) || [, key])[1];
-C.bild = el => {
-  if (!LAY) return setHtml(el, `<p class="note">Lade …</p>`);
-  if (once(el, `<div class="bild"><div class="phase nurnormal"><span>Sendebild im</span><div class="seg" data-phase><button type="button" data-p="r" class="on">Rennen</button><button type="button" data-p="q">Quali</button></div></div><div class="stage nurnormal" id="stage"></div><div class="chips nurnormal" id="chips"></div><div class="partset">`
-    + TEILE.map(([key, name, items]) => `<div class="partgrp" data-part="${key}"><h3>${esc(name)}</h3>`
-        + `<div class="pos"><div class="anchor" role="group" aria-label="Ankerpunkt ${esc(name)}">${["tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"].map(e => `<button type="button" data-ecke="${e}" aria-label="${ECKEN[e]}" title="${ECKEN[e]}"></button>`).join("")}</div>`
-        + `<div class="f"><label class="l" for="dx-${key}">waagerecht</label><input class="inp n" type="number" id="dx-${key}" data-lay="dx"><label class="l" for="dy-${key}">senkrecht</label><input class="inp n" type="number" id="dy-${key}" data-lay="dy"></div>`
-        + `<div class="f"><label class="l" for="g-${key}">Größe</label><span class="rng"><input type="range" id="g-${key}" min="0.5" max="2" step="0.02" data-lay="groesse"><output></output></span><button type="button" class="mini" data-lreset>Position auf Standard</button></div></div>`
-        + items.map(it => row(it, name)).join("") + (TEILHINWEIS[key] ? `<p class="note" style="padding:8px 14px;margin:0;background:var(--panel)">${esc(TEILHINWEIS[key])}</p>` : "") + `</div>`).join("")
-    + `</div></div><details class="mehr nurnormal"><summary>Ebenen: was liegt vor wem</summary><p class="note" style="margin:0 0 6px">Wer oben steht, liegt im Bild vorn. Ändert nur die Ebene, nicht die Position.</p><div class="ebenen" data-eb></div><div class="row"><button type="button" class="mini" data-ebreset>Ebenen auf Standard</button></div></details>`
-    + `<div class="nurnormal"><h3>Eigene Layouts</h3><p class="note" style="margin:0 0 8px">Sichern nur die Anordnung. Farben und Schalter bleiben, dafür sind die Presets da.</p><div class="cards" data-ul></div>`
-    + `<div class="row"><input class="inp t" id="layoutName" maxlength="30" placeholder="Name, z. B. Rennen 16:9" autocomplete="off" aria-label="Name für das Layout"><button type="button" class="key" data-lsave>Aktuelles Layout sichern</button></div><p class="note" id="layoutErr"></p></div>`)) {
-    el.querySelector("#stage").innerHTML = LAY.teile.map(t => `<div class="box" role="button" tabindex="0" data-part="${t.key}"></div>`).join("");
-    el.querySelector("#chips").innerHTML = LAY.teile.map(t => `<div class="chip" data-part="${t.key}"><button type="button" class="lampe" aria-label="${esc(teilName(t.key))} an oder aus"><i></i></button><button type="button" class="tx">${esc(teilName(t.key))}</button></div>`).join("");
+C.skizze = el => {
+  if (!LAY) return setHtml(el, `<p class="lead">Lade …</p>`);
+  if (once(el, `<div class="stage" id="stg"></div><div class="chips"></div>`)) {
+    el.querySelector(".stage").innerHTML = LAY.teile.map(t => `<div class="box" role="button" tabindex="0" data-part="${t.key}" aria-label="${esc(teilName(t.key))} auswählen, Pfeiltasten verschieben"></div>`).join("");
+    el.querySelector(".chips").innerHTML = LAY.teile.map(t => `<div class="chip" data-part="${t.key}"><button type="button" class="lampe" aria-label="${esc(teilName(t.key))} an oder aus"><i></i></button><button type="button" class="tx">${esc(teilName(t.key))}</button></div>`).join("");
   }
-  // Skizze: Lage und Zustand der Teile
   for (const t of LAY.teile) {
     const box = el.querySelector(`.box[data-part="${t.key}"]`), l = teilLage(t.key), an = teilAn(t.key);
     box.style.cssText = `left:${l.x / 19.2}%;top:${l.y / 10.8}%;width:${l.b / 19.2}%;height:${l.h / 10.8}%;z-index:${ebZ(t.key)}`;
@@ -515,50 +531,64 @@ C.bild = el => {
     if (box._h !== label) { box._h = label; box.innerHTML = label; }
     const c = el.querySelector(`.chip[data-part="${t.key}"]`);
     c.className = "chip" + (an ? " an" : "") + (t.key === aktTeil ? " sel" : "");
-    const lampe = c.querySelector(".lampe"); lampe.classList.toggle("fest", an === null); lampe.disabled = an === null;
+    c.querySelector(".lampe").disabled = an === null;
   }
-  // Positionsfelder der Teile
-  el.querySelectorAll(".partgrp").forEach(g => {
-    const key = g.dataset.part, w = layWert(key);
-    g.querySelectorAll("[data-ecke]").forEach(b => b.classList.toggle("on", b.dataset.ecke === w.ecke));
-    g.querySelectorAll("[data-lay]").forEach(inp => { if (inp !== document.activeElement) inp.value = inp.dataset.lay === "groesse" ? (w.groesse ?? 1) : w[inp.dataset.lay]; });
-    g.querySelector(".pos output").textContent = Math.round((w.groesse ?? 1) * 100) + " %";
-  });
+};
+C.position = el => {
+  if (!LAY) return;
+  once(el, `<div class="pos"><div class="anchor" role="group" aria-label="Ankerpunkt">${["tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"].map(e => `<button type="button" data-ecke="${e}" aria-label="${ECKEN[e]}" title="${ECKEN[e]}"></button>`).join("")}</div>`
+    + `<div class="f"><label class="l" for="pdx">waagerecht</label><input class="inp n" type="number" id="pdx" data-lay="dx"><label class="l" for="pdy">senkrecht</label><input class="inp n" type="number" id="pdy" data-lay="dy"></div>`
+    + `<div class="f"><label class="l" for="pg">Größe</label><span class="rng"><input type="range" id="pg" min="0.5" max="2" step="0.02" data-lay="groesse"><output></output></span><button type="button" class="mini" data-lreset>Position auf Standard</button></div></div>`);
+  const w = layWert(aktTeil), h2 = el.closest(".tile").querySelector("h2"), titel = "Position: " + teilName(aktTeil);
+  if (h2.textContent !== titel) h2.textContent = titel;
+  el.querySelectorAll("[data-ecke]").forEach(b => b.classList.toggle("on", b.dataset.ecke === w.ecke));
+  el.querySelectorAll("[data-lay]").forEach(inp => { if (inp !== document.activeElement) inp.value = inp.dataset.lay === "groesse" ? (w.groesse ?? 1) : w[inp.dataset.lay]; });
+  el.querySelector("output").textContent = Math.round((w.groesse ?? 1) * 100) + " %";
+};
+C.ebenen = el => {
+  if (!LAY) return;
+  once(el, `<div class="ebenen" data-eb></div><div class="row"><button type="button" class="mini" data-ebreset>Ebenen auf Standard</button></div>`);
   const reihe = ebReihe();
-  setHtml(el.querySelector("[data-eb]"), reihe.map((t, n) => `<div><span class="nr">${n + 1}</span><span>${esc(t.label)}</span><span class="z${ebEigen(t.key) ? " own" : ""}" title="Ebene">${t.z}</span>`
-    + `<button type="button" class="mini" data-ebmv="${t.key}:-1"${n === 0 ? " disabled" : ""} aria-label="${esc(t.label)} weiter nach vorn">↑</button>`
-    + `<button type="button" class="mini" data-ebmv="${t.key}:1"${n === reihe.length - 1 ? " disabled" : ""} aria-label="${esc(t.label)} weiter nach hinten">↓</button></div>`).join(""));
+  setHtml(el.querySelector("[data-eb]"), reihe.map((t, n) => `<div><span class="nr">${n + 1}</span><span>${esc(teilName(t.key))}</span><span class="z${ebEigen(t.key) ? " own" : ""}" title="Ebene">${t.z}</span>`
+    + `<button type="button" class="mini" data-ebmv="${t.key}:-1"${n === 0 ? " disabled" : ""} aria-label="${esc(teilName(t.key))} weiter nach vorn">↑</button>`
+    + `<button type="button" class="mini" data-ebmv="${t.key}:1"${n === reihe.length - 1 ? " disabled" : ""} aria-label="${esc(teilName(t.key))} weiter nach hinten">↓</button></div>`).join(""));
+};
+C.layouts = el => {
+  if (!LAY) return;
+  once(el, `<div class="cards" data-ul></div><div class="row"><input class="inp t" id="layoutName" maxlength="30" placeholder="Name, z. B. Rennen 16:9" autocomplete="off" aria-label="Name für das Layout"><button type="button" class="key on" data-lsave>Aktuelles Layout sichern</button></div><p class="note" id="layoutErr" style="padding:0 14px 10px"></p>`);
   const cur = matchedLayout(), names = Object.keys(UL);
   setHtml(el.querySelector("[data-ul]"), names.length ? names.map(n => {
     const eigen = Object.values(UL[n] || {}).filter(e => e && (e.dx !== undefined || e.dy !== undefined)).length;
     return `<div class="card${cur === n ? " on" : ""}" role="button" tabindex="0" data-lapply="${esc(n)}"><b>${esc(n)}</b><span>${eigen} von ${LAY.teile.length} eigen platziert</span>`
       + `<button type="button" class="mini del${isArmed("ldel:" + n) ? " arm" : ""}" data-ldel="${esc(n)}" aria-label="Layout ${esc(n)} löschen">${isArmed("ldel:" + n) ? "Wirklich?" : "Löschen"}</button></div>`;
-  }).join("") : `<p class="note" style="grid-column:1/-1;margin:0">Noch keine eigenen Layouts.</p>`);
+  }).join("") : `<p class="note" style="grid-column:1/-1;padding:4px 8px">Noch keine eigenen Layouts.</p>`);
 };
 function waehleTeil(key, scrollen) {
   aktTeil = key;
   if (PHASE[key] && PHASE[key] !== phase) { phase = PHASE[key]; document.querySelectorAll("[data-phase] button").forEach(b => b.classList.toggle("on", b.dataset.p === phase)); }
-  C.bild($(`[data-custom="bild"]`));
+  renderCustom();
   filter();
-  if (scrollen) { const g = $(`.partgrp[data-part="${key}"]`); g && g.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  if (scrollen) { const t = $(`.tile[data-part="${key}"]`); t && t.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
 }
 
 /* ── Presets ── */
-C.presets = el => {
-  once(el, `<div class="cards" data-p-builtin></div><h3>Eigene Presets</h3><div class="cards" data-p-user></div>`
-    + `<div class="row"><input class="inp t" id="presetName" maxlength="30" placeholder="Name, z. B. Rennen kompakt" autocomplete="off" aria-label="Name für das Preset"><button type="button" class="key on" data-psave>Aktuellen Stand sichern</button></div><p class="note" id="presetErr"></p>`);
+C.presetFix = el => {
   const cur = matchedPreset();
-  setHtml(el.querySelector("[data-p-builtin]"), Object.entries(PRESETS).map(([id, p]) => `<button type="button" class="card${cur === id ? " on" : ""}" data-preset="${id}"><b>${p.label}</b><span>${p.desc}</span></button>`).join(""));
-  const names = Object.keys(UP);
+  setHtml(el, `<div class="cards">` + Object.entries(PRESETS).map(([id, p]) => `<button type="button" class="card${cur === id ? " on" : ""}" data-preset="${id}"><b>${p.label}</b><span>${p.desc}</span></button>`).join("") + `</div>`);
+};
+C.presetEigen = el => {
+  once(el, `<div class="cards" data-p-user></div><div class="row"><input class="inp t" id="presetName" maxlength="30" placeholder="Name, z. B. Rennen kompakt" autocomplete="off" aria-label="Name für das Preset"><button type="button" class="key on" data-psave>Aktuellen Stand sichern</button></div><p class="note" id="presetErr" style="padding:0 14px 10px"></p>`);
+  const cur = matchedPreset(), names = Object.keys(UP);
   setHtml(el.querySelector("[data-p-user]"), names.length ? names.map(n => {
     const on = Object.values(UP[n] || {}).filter(v => v === true).length;
     return `<div class="card${cur === "u:" + n ? " on" : ""}" role="button" tabindex="0" data-up="${esc(n)}"><b>${esc(n)}</b><span>${on} Teile an</span>`
       + `<button type="button" class="mini del${isArmed("pdel:" + n) ? " arm" : ""}" data-pdel="${esc(n)}" aria-label="Preset ${esc(n)} löschen">${isArmed("pdel:" + n) ? "Wirklich?" : "Löschen"}</button></div>`;
-  }).join("") : `<p class="note" style="grid-column:1/-1;margin:0">Noch keine eigenen Presets.</p>`);
+  }).join("") : `<p class="note" style="grid-column:1/-1;padding:4px 8px">Noch keine eigenen Presets.</p>`);
 };
 
 /* ── Aussehen ── */
-C.aussehen = el => {
+const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
+C.vorschau = el => {
   once(el, `<div class="mock" aria-hidden="true"><div class="t"><div class="mh"><img alt="" hidden><span></span></div>`
     + [["1", "Verstappen", "Leader", "#3671C6"], ["2", "Norris", "+0.7", "#FF8000"], ["3", "Leclerc", "+2.9", "#E80020"], ["4", "Russell", "+4.1", "#27F4D2"]].map(([p, n, g, c]) => `<div class="mr" data-c="${c}"><b>${p}</b><i></i><span>${n}</span><em>${g}</em></div>`).join("") + `</div></div>`);
   const t = el.querySelector(".t"), kopf = el.querySelector(".mh"), img = kopf.querySelector("img"), cur = S.tower_logo || "";
@@ -572,10 +602,9 @@ C.aussehen = el => {
   img.hidden = !cur;
   if (cur) { if (img.getAttribute("src") !== logoUrl(cur)) img.src = logoUrl(cur); img.style.height = Math.min(S.tower_logo_h || 34, 50) + "px"; }
 };
-const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
 C.design = el => {
   once(el, `<select class="inp" id="designSel" aria-labelledby="l-design"></select><p class="note" id="designDesc" style="width:100%"></p>`
-    + `<div class="row" style="margin-top:4px"><input class="inp t" id="designName" maxlength="40" placeholder="Name für die Kopie" aria-label="Name für die Design-Kopie"><button type="button" class="mini" data-dcopy>Als eigenes Design kopieren</button><button type="button" class="mini" data-dopen>Ordner öffnen</button></div><p class="note" id="designNote"></p>`);
+    + `<div class="row" style="padding:4px 0 0"><input class="inp t" id="designName" maxlength="40" placeholder="Name für die Kopie" aria-label="Name für die Design-Kopie"><button type="button" class="mini" data-dcopy>Als eigenes Design kopieren</button><button type="button" class="mini" data-dopen>Ordner öffnen</button></div><p class="note" id="designNote"></p>`);
   const sel = el.querySelector("#designSel");
   setHtml(sel, (DESIGNS.designs || []).map(d => `<option value="${esc(d.id)}">${esc(d.name)}${d.builtin ? "" : " (eigenes)"}</option>`).join(""));
   if (document.activeElement !== sel) sel.value = S.design || DESIGNS.current || "kers";
@@ -613,16 +642,15 @@ C.champfile = el => {
     : `${cur || "championship.json"} liegt nicht in ${CHAMPS.dir || "dem Datenordner"}, der WM-Stand bleibt leer.`;
 };
 C.points = el => {
-  once(el, `<p class="note" style="margin-top:0;width:100%">Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1.</p>`
-    + `<div class="pts">` + Array.from({ length: 20 }, (_, k) => `<label>P${k + 1}<input type="number" min="0" max="100" step="1" inputmode="numeric" data-pts="${k + 1}"></label>`).join("") + `</div>`
-    + `<div class="row"><button type="button" class="key" data-ptsave>Punkte speichern</button><button type="button" class="key" data-ptstd>Standard</button></div><p class="note" id="ptsNote"></p>`);
+  once(el, `<div class="pts">` + Array.from({ length: 20 }, (_, k) => `<label>P${k + 1}<input type="number" min="0" max="100" step="1" inputmode="numeric" data-pts="${k + 1}"></label>`).join("") + `</div>`
+    + `<div class="row"><button type="button" class="key on" data-ptsave>Punkte speichern</button><button type="button" class="key" data-ptstd>Standard</button><span class="note" id="ptsNote"></span></div>`);
   if (el.contains(document.activeElement)) return;
   const eigen = !!(PTS && PTS.custom_points), sys = (PTS && PTS.points_system) || {};
   el.querySelectorAll("[data-pts]").forEach(inp => { const v = sys[inp.dataset.pts]; inp.value = eigen && v !== undefined ? v : ""; inp.placeholder = !eigen && v !== undefined ? v : ""; });
   const n = el.querySelector("#ptsNote");
   if (!n._fix) n.textContent = eigen ? "Eigene Punkte aktiv." : "Es gelten die Standard-Punkte.";
 };
-C.admin = el => once(el, `<p class="note" style="margin:0">Läuft das Spiel als Administrator, KERS aber nicht, blockt Windows die Tasten ohne Meldung. Dann beide gleich starten.</p>`);
+C.admin = el => once(el, `<p class="lead" style="padding-bottom:12px">Läuft das Spiel als Administrator, KERS aber nicht, blockt Windows die Tasten ohne Meldung. Dann beide gleich starten.</p>`);
 
 /* ── OBS ── */
 C.obs = el => {
@@ -630,7 +658,7 @@ C.obs = el => {
     + `<div class="set z"><div class="lab"><label for="obsHost">Adresse</label><p>127.0.0.1, wenn OBS auf diesem PC läuft.</p></div><div class="ctl"><input class="inp t" id="obsHost" maxlength="253" autocomplete="off"></div><span></span></div>`
     + `<div class="set"><div class="lab"><label for="obsPort">Port</label><p>Vorgabe in OBS: 4455.</p></div><div class="ctl inline"><input class="inp n" id="obsPort" type="number" min="1" max="65535"></div><span></span></div>`
     + `<div class="set z"><div class="lab"><label for="obsPw">Passwort</label><p id="obsPwHint">Leer lassen, wenn OBS keins verlangt.</p></div><div class="ctl"><input class="inp t" id="obsPw" type="password" autocomplete="new-password"></div><span></span></div>`
-    + `<div class="row"><button type="button" class="key on" data-obssave>Adresse und Passwort speichern</button></div><p class="note" id="obsNote"></p>`);
+    + `<div class="row"><button type="button" class="key on" data-obssave>Adresse und Passwort speichern</button><span class="note" id="obsNote"></span></div>`);
   if (!OBSC) return;
   const host = el.querySelector("#obsHost"), port = el.querySelector("#obsPort"), pw = el.querySelector("#obsPw");
   if (document.activeElement !== host && !host._dirty) host.value = OBSC.host || "127.0.0.1";
@@ -643,7 +671,7 @@ C.obs = el => {
 
 /* ── Strecken, System ── */
 C.tracks = el => {
-  once(el, `<div class="lst" data-tl></div><p class="note" id="trackErr"></p>`);
+  once(el, `<div class="lst" data-tl></div><p class="note" id="trackErr" style="padding:0 14px"></p>`);
   const aktiv = TRK.find(t => t.aktiv), hint = $("#rotHint");
   if (hint) hint.textContent = aktiv ? `Gilt für ${aktiv.name}. Andere Strecken behalten ihre eigene Drehung.` : "Wird für die laufende Strecke gemerkt, sobald eine erkannt ist.";
   setHtml(el.querySelector("[data-tl]"), TRK.length ? TRK.map(t => {
@@ -653,14 +681,11 @@ C.tracks = el => {
     return `<div><span class="band" style="${bg ? "background:" + bg : ""}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
       + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${own ? "selbst gelernt" : "mitgeliefert"}</span>`
       + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
-  }).join("") : `<p class="note">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
+  }).join("") : `<p class="lead">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
 };
-C.system = el => {
-  once(el, `<div class="set"><div class="lab"><span class="l">Version</span></div><div class="ctl inline"><b id="ver" style="font-weight:900;font-size:24px">–</b></div><span></span></div>`
-    + `<div class="set z"><div class="lab"><span class="l">Alte Seiten</span><p>Bleiben, bis die neuen alles können, was du brauchst.</p></div><div class="ctl"><a class="key" href="/settings">Alte Einstellungen</a><a class="key" href="/regie">Alte Regie</a></div><span></span></div>`
-    + `<div class="set"><div class="lab"><span class="l">Alles auf Standard</span><p>Setzt alle Einstellungen zurück. Eigene Presets, Layouts und Strecken bleiben.</p></div><div class="ctl"><button type="button" class="key gefahr" data-resetall>Zurücksetzen</button></div><span></span></div>`);
-  el.querySelector("#ver").textContent = VER ? "v" + VER.app : "–";
-};
+C.version = el => setHtml(el, `<div class="row"><b style="font-weight:900;font-size:30px">${VER ? "v" + esc(VER.app) : "–"}</b><span class="note">KERS Subsystems</span></div>`);
+C.alt = el => once(el, `<p class="lead">Bleiben, bis die neuen Seiten alles können, was du brauchst.</p><div class="row"><a class="key" href="/settings">Alte Einstellungen</a><a class="key" href="/regie">Alte Regie</a></div>`);
+C.reset = el => once(el, `<p class="lead">Setzt alle Einstellungen zurück. Eigene Presets, Layouts und Strecken bleiben.</p><div class="row"><button type="button" class="key gefahr" data-resetall>Alles auf Standard</button></div>`);
 
 /* ═══ Blatt ═══ */
 function openSheet(title, html) { $("#sheetTitle").textContent = title; $("#sheetBody").innerHTML = html; $("#sheet").hidden = false; $("#sheet [data-close]").focus(); }
@@ -670,9 +695,9 @@ const closeSheet = () => { $("#sheet").hidden = true; };
 document.addEventListener("pointerdown", e => {
   const box = e.target.closest && e.target.closest(".box");
   if (!box || e.button > 0) return;
-  const key = box.dataset.part, st = $("#stage").getBoundingClientRect(), l = teilLage(key), massstab = 1920 / st.width;
+  const key = box.dataset.part, st = $("#stg").getBoundingClientRect(), l = teilLage(key);
   waehleTeil(key);
-  teilZug = { key, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: l.x, y: l.y, b: l.b, h: l.h, massstab, gezogen: false, eigen: layEigen(key) };
+  teilZug = { key, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: l.x, y: l.y, b: l.b, h: l.h, massstab: 1920 / st.width, gezogen: false, eigen: layEigen(key) };
   try { box.setPointerCapture(e.pointerId); } catch (err) {}
 });
 document.addEventListener("pointermove", e => {
@@ -696,11 +721,11 @@ document.addEventListener("click", async e => {
   if (nav) { e.preventDefault(); $("#q").value = ""; onlyChanged = false; $("#onlyChanged").classList.remove("on"); $("#onlyChanged").setAttribute("aria-pressed", "false"); history.replaceState(null, "", "#" + nav.dataset.nav); return zeigeSec(nav.dataset.nav, true); }
   if (t.closest("#onlyChanged")) { onlyChanged = !onlyChanged; t.closest("#onlyChanged").classList.toggle("on", onlyChanged); t.closest("#onlyChanged").setAttribute("aria-pressed", String(onlyChanged)); filter(); return scrollTo(0, 0); }
   const ph = t.closest("[data-phase] button");
-  if (ph) { phase = ph.dataset.p; ph.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === ph)); return C.bild($(`[data-custom="bild"]`)); }
+  if (ph) { phase = ph.dataset.p; ph.parentElement.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === ph)); return renderCustom(); }
   const lampe = t.closest(".lampe");
   if (lampe) { const key = lampe.closest(".chip").dataset.part; waehleTeil(key); return teilSchalten(key); }
   const ct = t.closest(".chip .tx");
-  if (ct) return waehleTeil(ct.closest(".chip").dataset.part);
+  if (ct) return waehleTeil(ct.closest(".chip").dataset.part, innerWidth < 900);
   const sw = t.closest(".sw[data-k]");
   if (sw) return save({ [sw.dataset.k]: !S[sw.dataset.k] });
   const sb = t.closest(".seg[data-k] button");
@@ -787,9 +812,8 @@ document.addEventListener("click", async e => {
     return refresh();
   }
   const ec = t.closest("[data-ecke]");
-  if (ec) return laySetze(ec.closest(".partgrp").dataset.part, { ecke: ec.dataset.ecke });
-  const lr = t.closest("[data-lreset]");
-  if (lr) return layZurueck(lr.closest(".partgrp").dataset.part);
+  if (ec) return laySetze(aktTeil, { ecke: ec.dataset.ecke });
+  if (t.closest("[data-lreset]")) return layZurueck(aktTeil);
   const em = t.closest("[data-ebmv]");
   if (em) { const [k, r] = em.dataset.ebmv.split(":"); return ebSchiebe(k, +r); }
   if (t.closest("[data-ebreset]")) return ebZurueck();
@@ -819,7 +843,7 @@ document.addEventListener("keydown", e => {
     if (card && e.target === card) card.click();
   }
   const box = e.target.closest && e.target.closest(".box"), pf = { ArrowUp: [0, -10], ArrowDown: [0, 10], ArrowLeft: [-10, 0], ArrowRight: [10, 0] }[e.key];
-  if (box && pf) { e.preventDefault(); const l = teilLage(box.dataset.part); laySetze(box.dataset.part, layAus(box.dataset.part, Math.max(0, Math.min(1920 - l.b, l.x + pf[0])), Math.max(0, Math.min(1080 - l.h, l.y + pf[1])), layEigen(box.dataset.part)), 250); }
+  if (box && pf) { e.preventDefault(); const k = box.dataset.part, l = teilLage(k); waehleTeil(k); laySetze(k, layAus(k, Math.max(0, Math.min(1920 - l.b, l.x + pf[0])), Math.max(0, Math.min(1080 - l.h, l.y + pf[1])), layEigen(k)), 250); }
   else if (box && e.key === "Enter") waehleTeil(box.dataset.part, true);
 });
 document.addEventListener("input", e => {
@@ -828,8 +852,8 @@ document.addEventListener("input", e => {
   if (el.id === "obsHost" || el.id === "obsPort") { el._dirty = true; return; }
   const lay = el.dataset && el.dataset.lay;
   if (lay) {   // groesse ist ein Kommawert, parseInt machte daraus Stufen
-    const key = el.closest(".partgrp").dataset.part, v = lay === "groesse" ? parseFloat(el.value) : parseInt(el.value, 10);
-    if (!Number.isNaN(v)) laySetze(key, { [lay]: v }, 120);
+    const v = lay === "groesse" ? parseFloat(el.value) : parseInt(el.value, 10);
+    if (!Number.isNaN(v)) laySetze(aktTeil, { [lay]: v }, 120);
     return;
   }
   const k = el.dataset && el.dataset.k;
@@ -849,16 +873,14 @@ addEventListener("hashchange", () => zeigeSec(location.hash.slice(1), true));
 const get = (url, fallback) => api(url).catch(() => fallback);
 async function loadPoints() { PTS = await get("/api/championship", null); refresh(); }
 async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = await get("/api/obs", null); renderCustom(); }
-const setTop = () => document.documentElement.style.setProperty("--top", $("#top").offsetHeight + "px");
 (async () => {
-  setTop(); addEventListener("resize", setTop);
   build();
+  zeigeSec(location.hash.slice(1) || "bild");
   const [s, def, p, l, lay, trk, ch, pts, des, logos, ver] = await Promise.all([
     get("/api/settings", {}), get("/api/settings/defaults", null), get("/api/presets", {}), get("/api/layouts", {}), get("/api/layout", null),
     get("/api/tracks", {}), get("/api/champfiles", { files: [] }), get("/api/championship", null), get("/api/designs", { designs: [] }), get("/api/logos", {}), get("/api/version", null)]);
   S = s; DEF = def; UP = p.presets || {}; UL = l.layouts || {}; LAY = lay; TRK = trk.tracks || []; CHAMPS = ch; PTS = pts; DESIGNS = des; LOGO_INFO = logos; VER = ver;
   refresh();
-  zeigeSec(location.hash.slice(1) || "bild");
   loadObs();
 })();
 // Andere Geraete aendern mit: alle 3 s abgleichen - nicht waehrend eigener Aenderungen.

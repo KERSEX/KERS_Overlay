@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.0.0 — Regie (Neubau): frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.0 — Regie (Neubau): frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie (/regie) bleibt unveraendert daneben. -->
 <html lang="de">
 <head>
@@ -97,9 +97,9 @@ body.edit .page { background-image: radial-gradient(#2f303a 1px, transparent 1px
 .page.lg .tile, .page.md .tile { position: absolute; top: 0; left: 0; }
 body.edit .page.lg .tile, body.edit .page.md .tile { transition: transform .16s ease-out, width .16s, height .16s; }
 .page.sm { display: flex; flex-direction: column; gap: 6px; }
-.th { flex: none; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 6px 0 10px; background: var(--strip); }
-.th::before { content: ""; flex: none; width: 5px; height: 14px; background: #fff; transform: skewX(-12deg); }
-.th h2 { font-weight: 700; font-size: 14px; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 6px 0 10px; background: var(--strip); border-bottom: 1px solid #34353f; }
+.th::before { content: ""; flex: none; width: 5px; height: 16px; background: #fff; transform: skewX(-12deg); }
+.th h2 { font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .th .tools { margin-left: auto; display: flex; gap: 4px; align-items: center; }
 .th .tools + .x { margin-left: 4px; }
 .th .meta { color: var(--dim); font-size: 13px; padding-right: 4px; }
@@ -148,30 +148,31 @@ body.edit .th .tools { display: none; }
 select.inp option { background: var(--panel); color: #fff; }
 .row2 { display: flex; gap: 6px; align-items: center; }
 .row2 .inp { flex: 1; min-width: 0; }
-.leer { color: var(--faint); padding: 2px 0; }
+.leer { color: var(--dim); padding: 2px 0; }
 .hint { color: var(--dim); font-size: 14px; margin-top: 8px; }
 @media (pointer: coarse) { .key, .seg button { min-height: 46px; } .mini { min-height: 32px; } }
 
-/* ── Zeitenliste ─────────────────────────────────────────────────────────── */
+/* ── Leaderboard ────────────────────────────────────────────────────────── */
 .tw { display: flex; flex-direction: column; min-height: 100%; }
 .tw-rows { display: flex; flex-direction: column; flex: 1; }
 .tw-h, .tw-r { display: grid; align-items: center; column-gap: 7px; }
-.tw-h { height: 24px; color: var(--faint); font-size: 12px; font-weight: 600; text-transform: uppercase; background: var(--pos); flex: none; }
+.tw-h { height: 26px; color: var(--dim); font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; background: var(--pos); flex: none; }
 .tw-r { overflow: hidden; flex: 1 1 32px; min-height: 31px; max-height: 58px; cursor: pointer; background: var(--panel); border-bottom: 1px solid var(--void); }
 .tw-r.z { background: var(--alt); }
 .tw-r:hover { background: #2b2c36; }
 .tw-r.fok { background: #3a3c49; box-shadow: inset 3px 0 0 #fff; }
 .tw-r.out { opacity: .42; }
 .tw-r.nocam { cursor: default; }
-.tw.r .tw-h, .tw.r .tw-r { grid-template-columns: 36px 4px 30px minmax(96px, 1fr) auto auto 60px 34px 46px 76px 70px; padding-right: 10px; }
-.tw.r.mid .tw-h, .tw.r.mid .tw-r { grid-template-columns: 36px 4px 30px minmax(96px, 1fr) auto 58px 32px 76px 66px; }
-.tw.mid .c-stint, .tw.mid .c-ers { display: none; }
+.tw.r .tw-h, .tw.r .tw-r { grid-template-columns: 36px 4px 30px minmax(64px, 1fr) auto 52px 66px 58px 30px 32px 72px 62px 68px; padding-right: 10px; }
+.tw.r.mid .tw-h, .tw.r.mid .tw-r { grid-template-columns: 36px 4px 30px minmax(64px, 1fr) auto 52px 56px 28px 30px 68px 58px 62px; column-gap: 6px; }
+.tw.mid .c-stint, .tw.mid .pill.proj { display: none; }
 .tw.compact .c-pen i + i, .tw.compact .pill.proj { display: none; }
-.tw.r.compact .tw-h, .tw.r.compact .tw-r { grid-template-columns: 32px 4px minmax(70px, 1fr) auto 52px 60px 56px; column-gap: 5px; padding-right: 8px; }
+.tw.r.compact .tw-h, .tw.r.compact .tw-r { grid-template-columns: 32px 4px minmax(56px, 1fr) auto auto 52px 58px 58px; column-gap: 5px; padding-right: 8px; }
+.tw.compact .tw-h .c-dmg { font-size: 0; }   /* schmal: Schaden nur, wo es welchen gibt */
 .tw.q .tw-h, .tw.q .tw-r { grid-template-columns: 36px 4px 30px minmax(88px, 1.5fr) 80px 66px 66px 66px 56px 78px 70px; padding-right: 10px; }
 .tw.q.compact .tw-h, .tw.q.compact .tw-r { grid-template-columns: 32px 4px minmax(70px, 1fr) 70px 74px 62px; column-gap: 5px; padding-right: 8px; }
 .tw.compact .nm b { font-size: 15px; }
-.tw.compact .c-logo, .tw.compact .c-stint, .tw.compact .c-stops, .tw.compact .c-ers, .tw.compact .sek, .tw.compact.q .c-tyre { display: none; }
+.tw.compact .c-logo, .tw.compact .c-stint, .tw.compact .c-stops, .tw.compact .c-ers, .tw.compact .c-fl, .tw.compact .sek, .tw.compact.q .c-tyre { display: none; }
 .pos { align-self: stretch; display: grid; place-items: center; background: var(--pos); font-weight: 700; font-size: 17px; }
 .tw-r.p1 .pos { background: var(--red); }
 .bar { align-self: stretch; background: var(--t); }
@@ -183,15 +184,21 @@ select.inp option { background: var(--panel); color: #fff; }
 .c-stint { display: flex; gap: 3px; justify-content: flex-end; }
 .c-tyre { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-weight: 600; }
 .c-tyre em { font-style: normal; min-width: 18px; text-align: right; }
-.tyre { width: 20px; height: 20px; }
+.tyre { width: 22px; height: 22px; }
 .c-stops, .c-int, .c-gap, .c-best, .c-delta { text-align: right; font-variant-numeric: tabular-nums; }
 .c-stops.offen { color: var(--yellow); } .c-stops.best { color: var(--green); font-weight: 700; }
 .c-gap, .c-best { font-weight: 700; }
 .c-int { color: var(--dim); } .c-int .pill { line-height: 20px; }
 .c-delta { color: var(--dim); } .c-delta.pole { color: var(--purple); font-weight: 700; }
-.c-ers { align-self: center; justify-self: end; width: 42px; height: 6px; background: #0b0c10; }
-.tw-h .c-ers { width: auto; height: auto; background: none; }
-.c-ers i { display: block; height: 100%; background: linear-gradient(90deg, #2ad04b, #9bee5a); }
+.c-ers, .c-fl { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+.c-ers.mom { color: var(--cyan); font-weight: 700; } .c-ers.knapp { color: var(--faint); }
+.c-fl.fl { color: var(--purple); font-weight: 700; }
+/* Schaden: Auto von oben - Frontfluegel links/rechts, Heckfluegel - in der Schadensfarbe, dazu der schwerste Teil in Prozent */
+.c-dmg { display: flex; justify-content: flex-end; }
+.dmg { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dmg svg { flex: none; width: 18px; height: 16px; }
+.dmg.crit { animation: dmgblink 1.15s ease-in-out infinite; }
+@keyframes dmgblink { 50% { opacity: .4; } }
 .dot { display: inline-grid; place-items: center; min-width: 19px; height: 19px; padding: 0 3px; border-radius: 10px; font-size: 12px; font-weight: 700; }
 .pill { font-style: normal; font-weight: 700; font-size: 13px; line-height: 17px; padding: 0 6px; white-space: nowrap; }
 .pill.pen { background: var(--red); } .pill.dt, .pill.tl2 { background: var(--orange); color: #0b0c10; }
@@ -207,7 +214,7 @@ select.inp option { background: var(--panel); color: #fff; }
 .sek.sp { background: #7a2fc0; color: #fff; } .sek.sg { background: #178a37; color: #fff; } .sek.sy { background: #b29200; color: #fff; }
 
 /* ── Kamera-Tipp, Hochrechnung, Battles, Listen ──────────────────────────── */
-.tip { border-left: 6px solid var(--t); padding-left: 12px; }
+.tip { border-left: 6px solid var(--t); padding: 10px 12px 12px; background: linear-gradient(90deg, color-mix(in srgb, var(--t) 24%, transparent), transparent 75%); }
 .tip-k { color: var(--dim); font-size: 14px; font-weight: 600; }
 .tip-h { font-weight: 900; font-size: 22px; line-height: 1.15; margin: 1px 0 8px; overflow-wrap: anywhere; }
 .tip-h em { font-style: normal; font-weight: 400; color: var(--dim); font-size: 18px; }
@@ -225,7 +232,9 @@ button.li:hover { background: #2b2c36; }
 .li .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .li .n em { font-style: normal; color: var(--faint); font-weight: 400; }
 .li .v { color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.li .v b { color: #fff; } .li .v .up { color: var(--green); }
+.li .v b { color: #fff; } .li .v .up, .li .v.pb { color: var(--green); } .li .v.fl { color: var(--purple); font-weight: 700; }
+.tile[data-type="battles"] .li .v b { display: inline-block; min-width: 42px; text-align: center; background: var(--key); padding: 1px 8px; }
+.pj[data-cam-i] { cursor: pointer; }
 .pj { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 18px; border-left: 6px solid var(--t); padding-left: 12px; }
 .pj-pos { grid-row: span 3; font-weight: 900; font-size: 64px; line-height: 1; }
 .pj-pos.pole { color: var(--purple); } .pj-pos.up { color: var(--green); }
@@ -512,11 +521,11 @@ function derive() {
   // finished einzelner Fahrer kommt schon beim Ueberfahren der Linie.
   const chq = (d.final_classification || []).length ? "final" : drivers.some(x => x.finished) ? "flag" : "";
   V = { s, q, drivers, chq, focus: d.focus_index ?? -1, connected: !!d.connected, hasData: !!D.d,
-        camOff: D.settings.camkeys === false, camNext: !!String(D.settings.camnextkey || "").trim(), tips: null };
+        camOff: D.settings.camkeys === false, camNext: !!String(D.settings.camnextkey || "").trim(), tips: null, rennen: s.type >= 15 && s.type <= 17 };
   const now = Date.now();
   if (V.connected) trackScene(drivers, now);
-  if (q) trackQuali(drivers, s);
-  else { if (V.connected) trackPace(drivers, s); trackStints(drivers, s); }
+  trackQuali(drivers, s);                                 // auch im Rennen: Grundlage fuer "Laeuft gerade auf"
+  if (!q) { if (V.connected) trackPace(drivers, s); trackStints(drivers, s); }
   trackDnfGhosts(drivers);
   // Ohne Spiel-Signal sind die Daten eingefroren - keine Tipps aus Standbildern.
   V.tips = !V.connected ? null : chq ? "chq" : buildTips(drivers, s, now, q);
@@ -538,6 +547,7 @@ function trackQuali(drivers, s) {
     if (bs) for (let k = 0; k < 3; k++) if (bs[k] > 0) { pb[k] = Math.min(pb[k], bs[k]); QS_SB[k] = Math.min(QS_SB[k], bs[k]); }
     if (d.sector1 > 0) { pb[0] = Math.min(pb[0], d.sector1); QS_SB[0] = Math.min(QS_SB[0], d.sector1); }
     if (d.sector2 > 0) { pb[1] = Math.min(pb[1], d.sector2); QS_SB[1] = Math.min(QS_SB[1], d.sector2); }
+    if (!(i in QS_PREV)) QS_PREV[i] = d.sector1 > 0 ? d.last_lap : 0;   // beim Oeffnen gehoeren S1/S2 schon zur neuen Runde
     if (d.last_lap > 0 && QS_PREV[i] !== d.last_lap) {   // Runde gerade beendet
       QS_PREV[i] = d.last_lap;
       const ls = QS_LAST[i];
@@ -800,13 +810,23 @@ const tyreImg = c => c && "SMHIW".includes(c) ? `<img class="tyre" src="/static/
 function stintDots(d) {
   const seen = STINTS[d.index] || [], bs = d.stints || [];
   const missing = Math.max(0, Math.max(0, bs.length - 1) - seen.length);   // vor dem Oeffnen gefahren: ohne Rundenzahl
-  return bs.slice(0, missing).map(c => ({ c, laps: 0 })).concat(seen).slice(-4).map(s => {
+  return bs.slice(0, missing).map(c => ({ c, laps: 0 })).concat(seen).slice(-3).map(s => {
     const col = TYRE[s.c] || "#888";
     return `<i class="dot" style="background:${col};color:${inkOn(col)}" title="${s.c}${s.laps > 0 ? ", " + s.laps + " Runden" : ""}">${s.laps > 0 ? s.laps : s.c}</i>`;
   }).join("");
 }
-const HEAD_R = `<span>P</span><span></span><span class="c-logo"></span><span>Fahrer</span><span></span><span class="c-stint">Stints</span><span style="text-align:right">Reifen</span>`
-  + `<span class="c-stops">Box</span><span class="c-ers">ERS</span><span class="c-int" title="Abstand nach vorn">Int.</span><span class="c-gap">Gap</span>`;
+const HEAD_R = `<span>P</span><span></span><span class="c-logo"></span><span>Fahrer</span><span></span><span class="c-dmg" title="Flügelschaden ab 15 %: oben Frontflügel links und rechts, unten Heckflügel, Zahl = schwerster Teil">Schaden</span><span class="c-stint">Stints</span><span style="text-align:right">Reifen</span>`
+  + `<span class="c-stops">Box</span><span class="c-ers" title="Batterie in Prozent, blau = MOM aktiv">ERS</span><span class="c-fl" title="Schnellste Runde des Fahrers, lila = schnellste der Session">Bestzeit</span><span class="c-int" title="Abstand nach vorn">Int.</span><span class="c-gap">Gap</span>`;
+/** Fluegelschaden wie im HUD: ab 15 % sichtbar, Farbe gelb bis rot, blinkt ueber der Schwelle aus den Einstellungen. */
+const dmgFarbe = p => { const f = Math.max(0, Math.min(1, (p - 25) / 60)); return `rgb(255,${Math.round(208 - 170 * f)},${Math.round(24 * (1 - f))})`; };
+function dmgIcons(d) {
+  const fl = d.dmg_fl || 0, fr = d.dmg_fr || 0, rw = d.dmg_rw || 0, max = Math.max(fl, fr, rw);
+  if (max < 15) return "";
+  const crit = D.settings.dmgcrit > 0 ? D.settings.dmgcrit : 60, f = p => p >= 15 ? dmgFarbe(p) : "#4a4b56";
+  return `<span class="dmg${max > crit ? " crit" : ""}" title="Frontflügel links ${fl} %, rechts ${fr} %, Heckflügel ${rw} %">`
+    + `<svg viewBox="0 0 18 16" aria-hidden="true"><rect width="8" height="4" fill="${f(fl)}"/><rect x="10" width="8" height="4" fill="${f(fr)}"/>`
+    + `<rect x="8" y="4" width="2" height="8" fill="#4a4b56"/><rect x="3" y="12" width="12" height="4" fill="${f(rw)}"/></svg><b style="color:${dmgFarbe(max)}">${max}</b></span>`;
+}
 const HEAD_Q = `<span>P</span><span></span><span class="c-logo"></span><span>Fahrer</span><span>Status</span><span class="sek" style="background:none">S1</span><span class="sek" style="background:none">S2</span><span class="sek" style="background:none">S3</span>`
   + `<span class="c-tyre" style="justify-content:flex-end">Reifen</span><span class="c-best">Bestzeit</span><span class="c-delta">Abstand</span>`;
 function rowR(d, ds, fastPit) {
@@ -816,10 +836,11 @@ function rowR(d, ds, fastPit) {
   const tip = stops ? `${stops} Stopp(s)${d.pit_time > 0 ? ", letzter " + d.pit_time.toFixed(1) + " s" : ""}${best ? ", schnellster der Session" : ""}` : "noch nicht gestoppt";
   return `<i class="pos num">${d.position}</i><i class="bar"></i><span class="c-logo">${logoImg(d.team)}</span>`
     + `<span class="nm"><b>${esc(d.name)}</b>${d.finished ? `<i class="fin" title="Im Ziel"></i>` : ""}${d.index === V.focus ? CAM_ICON : ""}</span>`
-    + `<span class="c-pen">${penCells(d)}${penProjection(d, ds)}</span><span class="c-stint">${out ? "" : stintDots(d)}</span>`
+    + `<span class="c-pen">${penCells(d)}${penProjection(d, ds)}</span><span class="c-dmg">${out ? "" : dmgIcons(d)}</span><span class="c-stint">${out ? "" : stintDots(d)}</span>`
     + `<span class="c-tyre">${out ? "" : `<em style="color:${wearColor(d.tyre_wear || 0)}" title="Reifenalter, Farbe nach Abnutzung (${d.tyre_wear || 0} %)">${d.tyre_age || 0}</em>${tyreImg(d.compound)}`}</span>`
     + `<span class="c-stops${stops === 0 && !out ? " offen" : ""}${best ? " best" : ""}" title="${tip}">${stops ? stops + "×" : "–"}</span>`
-    + `<span class="c-ers" title="ERS ${Math.round(d.ers_pct || 0)} %">${out ? "" : `<i style="width:${Math.round(d.ers_pct || 0)}%"></i>`}</span>`
+    + `<span class="c-ers${d.overtake_active ? " mom" : (d.ers_pct || 0) < 10 ? " knapp" : ""}" title="ERS ${Math.round(d.ers_pct || 0)} %${d.overtake_active ? ", MOM aktiv" : ""}">${out ? "" : Math.round(d.ers_pct || 0)}</span>`
+    + `<span class="c-fl${d.best_lap > 0 && Math.abs(d.best_lap - (V.s.fastest_lap_time || 0)) < 0.0005 ? " fl" : ""}">${d.best_lap > 0 ? fmtLap(d.best_lap) : "–"}</span>`
     + `<span class="c-int">${!out && d.in_pit ? boxPill(d) : !out && d.gap_to_ahead > 0 ? "+" + d.gap_to_ahead.toFixed(1) : ""}</span><span class="c-gap">${gap}</span>`;
 }
 function rowQ(d, pole) {
@@ -835,14 +856,14 @@ function rowQ(d, pole) {
     + `<span class="c-best num">${best ? fmtLap(d.best_lap) : "–"}</span><span class="c-delta${delta === "Pole" ? " pole" : ""}">${delta}</span>`;
 }
 mod("tower", {
-  name: "Zeitenliste", group: "Live", s: [5, 20], m: [3, 20], min: [3, 8], voll: true,
-  desc: "Alle Fahrer mit Abständen, Reifen, Stopps und Strafen. Zeile antippen setzt die Kamera.",
-  tools: i => `<button type="button" class="mini${i.o.kompakt ? " on" : ""}" data-act="kompakt" title="Logo, Stints und ERS ausblenden. Unter 520 px Breite immer an.">Kompakt</button>`,
+  name: "Leaderboard", group: "Live", s: [5, 20], m: [3, 20], min: [3, 8], voll: true,
+  desc: "Alle Fahrer mit Abständen, Reifen, Schaden, ERS, Bestzeit, Stopps und Strafen. Zeile antippen setzt die Kamera.",
+  tools: i => `<button type="button" class="mini${i.o.kompakt ? " on" : ""}" data-act="kompakt" title="Nur Position, Name, Schaden, Reifen und Abstände. Unter 610 px Breite immer an.">Kompakt</button>`,
   act(i, a) { if (a === "kompakt") { i.o.kompakt = !i.o.kompakt; saveLayout(); schedule(); } },
   mount(i) { i.body.innerHTML = `<div class="tw"><div class="tw-h"></div><div class="tw-rows"></div></div>`; i.rows = new Map(); i.mode = ""; },
   render(i) {
     const q = V.q, ds = V.drivers, tw = i.body.firstElementChild, host = tw.lastElementChild;
-    const w = i.body.clientWidth, schmal = w > 0 && w < 520 ? " compact" : w > 0 && w < 700 && !q ? " mid" : "";      // schmale Kachel: nicht alle Spalten passen
+    const w = i.body.clientWidth, schmal = w > 0 && w < (q ? 720 : 610) ? " compact" : w > 0 && w < 740 && !q ? " mid" : "";      // schmale Kachel: nicht alle Spalten passen
     const cls = "tw " + (q ? "q" : "r") + (i.o.kompakt ? " compact" : schmal);
     if (tw.className !== cls) tw.className = cls;
     if (i.mode !== (q ? "q" : "r")) {
@@ -897,11 +918,40 @@ mod("kamera", {
   },
 });
 
+/** Rennen: laufende Runde = beste hier gesehene Runde + Abstand in den fertigen Sektoren. */
+function projectRace(d) {
+  const done = Math.min(d.sector || 0, 2), ref = QS_BL[d.index], act = [d.sector1 || 0, d.sector2 || 0];
+  if (done < 1 || !ref) return null;
+  let delta = 0;
+  for (let k = 0; k < done; k++) { if (!(act[k] > 0)) return null; delta += act[k] - ref[k]; }
+  return { t: QS_BLT[d.index] + delta, done };
+}
+function rennLauf(i) {
+  const ds = V.drivers, s = V.s, fl = s.fastest_lap_time > 0 ? s.fastest_lap_time : Infinity;
+  const items = ds.filter(d => !d.in_pit && !d.dnf && !d.dsq && !d.finished && !d.lap_invalid)
+    .map(d => ({ d, p: projectRace(d) })).filter(x => x.p).sort((a, b) => a.p.t - b.p.t);
+  if (!items.length) return setHtml(i.body, empty("Noch keine Hochrechnung. Jeder Fahrer braucht dafür eine volle Runde, während die Regie offen ist."));
+  const zuFl = t => fl < Infinity ? (t < fl ? "−" : "+") + Math.abs(t - fl).toFixed(3) : fmtLap(t);
+  const marke = it => it.p.t < fl ? "fl" : it.d.best_lap > 0 && it.p.t < it.d.best_lap ? "pb" : "";
+  const top = items[0], td = top.d, m = marke(top), pb = QS_PB[td.index] || [Infinity, Infinity, Infinity], parts = [];
+  if (fl < Infinity) parts.push(`<b>${zuFl(top.p.t)}</b> zur schnellsten Runde${s.fastest_lap_driver ? ` von ${esc(s.fastest_lap_driver)}` : ""}`);
+  if (td.best_lap > 0) parts.push(`<b>${top.p.t < td.best_lap ? "−" : "+"}${Math.abs(top.p.t - td.best_lap).toFixed(3)}</b> zur eigenen Bestzeit`);
+  const act = [td.sector1 || 0, td.sector2 || 0];
+  const bars = [0, 1, 2].map(k => k < top.p.done && act[k] > 0 ? `<i class="${secCls(act[k], k, pb)}"></i>` : `<i${k === top.p.done ? ' class="run"' : ""}></i>`).join("");
+  setHtml(i.body, `<div class="pj" data-cam-i="${td.index}" style="--t:${teamColor(td.team)}"><div class="pj-pos ${m === "fl" ? "pole" : m === "pb" ? "up" : ""}" title="${m === "fl" ? "auf Kurs für die schnellste Runde" : m === "pb" ? "auf Kurs für die eigene Bestzeit" : "Position im Rennen"}">${m ? m.toUpperCase() : "P" + td.position}</div>`
+    + `<div class="pj-name">${esc(td.name)}</div><div class="pj-time">${fmtLap(top.p.t)}</div><div class="pj-sub">${parts.join("<br>") || "nach Sektor " + top.p.done}</div><div class="pj-secs">${bars}</div></div>`
+    + items.slice(1, 6).map(it => {
+        const mk = marke(it);
+        return `<button type="button" class="li" data-cam-i="${it.d.index}" style="--t:${teamColor(it.d.team)}"><span class="p">${it.d.position}</span>`
+          + `<span class="n">${esc(it.d.name)}</span><span class="v${mk ? " " + mk : ""}">${zuFl(it.p.t)}</span></button>`;
+      }).join(""));
+}
 mod("quali_live", {
-  name: "Läuft gerade auf …", group: "Live", s: [5, 9], m: [3, 9], min: [3, 5], only: "quali",
-  desc: "Quali: Wo die laufende Runde landen würde, hochgerechnet aus den fertigen Sektoren.",
+  name: "Läuft gerade auf …", group: "Live", s: [5, 9], m: [3, 9], min: [3, 5],
+  desc: "Quali: wo die laufende Runde landen würde. Rennen: wer gerade auf die schnellste Runde zufährt.",
   render(i) {
-    if (!V.connected || V.chq) return setHtml(i.body, empty(V.chq ? "Quali beendet, das Ergebnis steht." : "Kein Spiel-Signal."));
+    if (!V.connected || V.chq) return setHtml(i.body, empty(V.chq ? (V.rennen ? "Rennen beendet." : "Session beendet, das Ergebnis steht.") : "Kein Spiel-Signal."));
+    if (V.rennen) return rennLauf(i);
     const ds = V.drivers, hot = ds.filter(d => !d.in_pit && !d.dnf && !d.dsq && d.driver_status === 1);
     if (!hot.length) return setHtml(i.body, empty("Niemand auf einer fliegenden Runde."));
     const items = hot.map(d => ({ d, p: d.lap_invalid ? null : projectLap(d) }))
@@ -1083,7 +1133,7 @@ mod("battles", {
 
 mod("kamerawahl", {
   name: "Kamerawahl", group: "Live", s: [4, 8], m: [3, 8], min: [2, 4],
-  desc: "Alle Fahrer als Tasten nach Position. Praktisch am Handy, wo die Zeitenliste lang ist.",
+  desc: "Alle Fahrer als Tasten nach Position. Praktisch am Handy, wo das Leaderboard lang ist.",
   render(i) {
     const ds = V.drivers;
     if (!ds.length) return setHtml(i.body, empty("Warte auf Daten vom Spiel."));

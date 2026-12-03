@@ -344,21 +344,30 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   du Module an ihrer Kopfleiste, die Ecke ändert die Größe, *Modul hinzufügen* öffnet den
   Katalog; Reiter lassen sich umbenennen, umstellen und anlegen. Die Seite füllt das Fenster
   und merkt sich auf jedem Gerät ihre Anordnung (breit, mittel, Handy getrennt); über
-  *Teilen* lässt sie sich per Code übertragen. 23 Module: Zeitenliste, Kamera-Tipp,
-  Quali-Hochrechnung, Strecke, Battles, Kamerawahl, Einblendungen, VirtualCam, Mitschnitt,
+  *Teilen* lässt sie sich per Code übertragen. 23 Module: Leaderboard, Kamera-Tipp,
+  „Läuft gerade auf …“, Strecke, Battles, Kamerawahl, Einblendungen, VirtualCam, Mitschnitt,
   Session, Pace, Rennleitung, WM-Stand, Wetter, Datenlage, je eins für OBS-Szenen,
   -Quellen, -Audio, -Übergänge, Stream & Aufnahme, -Statistik und eigene OBS-Docks, Notizen.
+  * **Leaderboard:** je Fahrer Abstände, Reifen mit Alter, Stopps, Strafen, ERS in Prozent
+    (blau = MOM aktiv), die eigene Bestzeit (lila = schnellste der Session) und Flügelschaden ab
+    15 % als kleines Auto (Frontflügel links/rechts, Heckflügel) mit der Prozentzahl des
+    schwersten Teils; blinkt ab der Schwelle aus den Einstellungen.
+  * **„Läuft gerade auf …“:** In der Quali, wo die laufende Runde landen würde. Im Rennen, wer
+    gerade auf die schnellste Runde (FL) oder die eigene Bestzeit (PB) zufährt, mit Abstand zur
+    schnellsten Runde; braucht je Fahrer eine volle Runde, während die Regie offen ist.
   * **Chat-Leiste:** Twitch-Chat (lesen oder mitschreiben) und auf Wunsch der Stream als
     Leiste rechts, am Handy als Blatt unten. Sie klappt überall ein und aus, der Zustand gilt für
     alle Reiter und merkt sich Breite und Kanal; eingeklappt zählt sie ungelesene Nachrichten.
   * Neu gegenüber `/regie`: Kamera per Tipp auch auf Kamera-Tipps, Battles, Autos auf der Karte
     und im Raster *Kamerawahl*; Spieldaten mitschneiden; Streifen unter dem Kopf in der Farbe der
-    Flagge (grün, gelb, kariert); am Handy wird die Zeitenliste von selbst kompakt.
+    Flagge (grün, gelb, kariert); am Handy wird das Leaderboard von selbst kompakt.
 
   `/regie` bleibt unverändert daneben.
-* **Neue Einstellungen `/settings2`:** Das Sendebild ist eine Skizze: ein Teil anklicken,
-  einstellen, schalten oder verschieben (Anker, Abstand, Größe); Rennen und Quali umschaltbar.
-  Daneben Presets, Aussehen mit Vorschau, WM-Stand, Kamera-Tasten, OBS, Strecken und System.
+* **Neue Einstellungen `/settings2`** in derselben Formensprache wie `/regie2` (Reiter oben,
+  Kacheln mit Kopfleiste). Das Sendebild ist eine Skizze: ein Teil anklicken, einstellen,
+  schalten oder verschieben (Anker, Abstand, Größe); Rennen und Quali umschaltbar.
+  Weitere Reiter: Presets, Aussehen mit Vorschau, WM-Stand, Kamera-Tasten, OBS, Strecken und
+  System; jeder Reiter zeigt, wie viele Werte vom Standard abweichen.
   Durchsuchbar; was vom Standard abweicht, ist markiert und einzeln zurücksetzbar, *Nur
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im
   HUD selbst (*Layout bearbeiten*). `/settings` bleibt unverändert daneben.

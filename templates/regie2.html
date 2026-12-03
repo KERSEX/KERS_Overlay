@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.0 — Regie (Neubau): frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.1 — Regie (Neubau): frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie (/regie) bleibt unveraendert daneben. -->
 <html lang="de">
 <head>
@@ -163,16 +163,16 @@ select.inp option { background: var(--panel); color: #fff; }
 .tw-r.fok { background: #3a3c49; box-shadow: inset 3px 0 0 #fff; }
 .tw-r.out { opacity: .42; }
 .tw-r.nocam { cursor: default; }
-.tw.r .tw-h, .tw.r .tw-r { grid-template-columns: 36px 4px 30px minmax(64px, 1fr) auto 52px 66px 58px 30px 32px 72px 62px 68px; padding-right: 10px; }
-.tw.r.mid .tw-h, .tw.r.mid .tw-r { grid-template-columns: 36px 4px 30px minmax(64px, 1fr) auto 52px 56px 28px 30px 68px 58px 62px; column-gap: 6px; }
-.tw.mid .c-stint, .tw.mid .pill.proj { display: none; }
+.tw.r .tw-h, .tw.r .tw-r { grid-template-columns: 36px 4px 30px minmax(64px, 1fr) auto 52px 66px 58px 30px 32px 66px 66px 62px 68px; padding-right: 10px; }
+.tw.r.mid .tw-h, .tw.r.mid .tw-r { grid-template-columns: 36px 4px minmax(64px, 1fr) auto 52px 56px 28px 30px 64px 64px 52px 58px; column-gap: 6px; }
+.tw.mid .c-stint, .tw.mid .c-logo, .tw.mid .pill.proj { display: none; }
 .tw.compact .c-pen i + i, .tw.compact .pill.proj { display: none; }
 .tw.r.compact .tw-h, .tw.r.compact .tw-r { grid-template-columns: 32px 4px minmax(56px, 1fr) auto auto 52px 58px 58px; column-gap: 5px; padding-right: 8px; }
 .tw.compact .tw-h .c-dmg { font-size: 0; }   /* schmal: Schaden nur, wo es welchen gibt */
-.tw.q .tw-h, .tw.q .tw-r { grid-template-columns: 36px 4px 30px minmax(88px, 1.5fr) 80px 66px 66px 66px 56px 78px 70px; padding-right: 10px; }
+.tw.q .tw-h, .tw.q .tw-r { grid-template-columns: 36px 4px 30px minmax(88px, 1.5fr) 80px 66px 66px 66px 56px 70px 78px 70px; padding-right: 10px; }
 .tw.q.compact .tw-h, .tw.q.compact .tw-r { grid-template-columns: 32px 4px minmax(70px, 1fr) 70px 74px 62px; column-gap: 5px; padding-right: 8px; }
 .tw.compact .nm b { font-size: 15px; }
-.tw.compact .c-logo, .tw.compact .c-stint, .tw.compact .c-stops, .tw.compact .c-ers, .tw.compact .c-fl, .tw.compact .sek, .tw.compact.q .c-tyre { display: none; }
+.tw.compact .c-logo, .tw.compact .c-stint, .tw.compact .c-stops, .tw.compact .c-ers, .tw.compact .c-fl, .tw.compact .c-last, .tw.compact .sek, .tw.compact.q .c-tyre { display: none; }
 .pos { align-self: stretch; display: grid; place-items: center; background: var(--pos); font-weight: 700; font-size: 17px; }
 .tw-r.p1 .pos { background: var(--red); }
 .bar { align-self: stretch; background: var(--t); }
@@ -190,9 +190,9 @@ select.inp option { background: var(--panel); color: #fff; }
 .c-gap, .c-best { font-weight: 700; }
 .c-int { color: var(--dim); } .c-int .pill { line-height: 20px; }
 .c-delta { color: var(--dim); } .c-delta.pole { color: var(--purple); font-weight: 700; }
-.c-ers, .c-fl { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
+.c-ers, .c-fl, .c-last { text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); }
 .c-ers.mom { color: var(--cyan); font-weight: 700; } .c-ers.knapp { color: var(--faint); }
-.c-fl.fl { color: var(--purple); font-weight: 700; }
+.c-fl.fl, .c-last.fl { color: var(--purple); font-weight: 700; } .c-last.pb { color: var(--green); }
 /* Schaden: Auto von oben - Frontfluegel links/rechts, Heckfluegel - in der Schadensfarbe, dazu der schwerste Teil in Prozent */
 .c-dmg { display: flex; justify-content: flex-end; }
 .dmg { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -816,7 +816,7 @@ function stintDots(d) {
   }).join("");
 }
 const HEAD_R = `<span>P</span><span></span><span class="c-logo"></span><span>Fahrer</span><span></span><span class="c-dmg" title="Flügelschaden ab 15 %: oben Frontflügel links und rechts, unten Heckflügel, Zahl = schwerster Teil">Schaden</span><span class="c-stint">Stints</span><span style="text-align:right">Reifen</span>`
-  + `<span class="c-stops">Box</span><span class="c-ers" title="Batterie in Prozent, blau = MOM aktiv">ERS</span><span class="c-fl" title="Schnellste Runde des Fahrers, lila = schnellste der Session">Bestzeit</span><span class="c-int" title="Abstand nach vorn">Int.</span><span class="c-gap">Gap</span>`;
+  + `<span class="c-stops">Box</span><span class="c-ers" title="Batterie in Prozent, blau = MOM aktiv">ERS</span><span class="c-last" title="Letzte Runde, grün = eigene Bestzeit, lila = schnellste der Session">Letzte</span><span class="c-fl" title="Schnellste Runde des Fahrers, lila = schnellste der Session">Bestzeit</span><span class="c-int" title="Abstand nach vorn">Int.</span><span class="c-gap">Gap</span>`;
 /** Fluegelschaden wie im HUD: ab 15 % sichtbar, Farbe gelb bis rot, blinkt ueber der Schwelle aus den Einstellungen. */
 const dmgFarbe = p => { const f = Math.max(0, Math.min(1, (p - 25) / 60)); return `rgb(255,${Math.round(208 - 170 * f)},${Math.round(24 * (1 - f))})`; };
 function dmgIcons(d) {
@@ -827,8 +827,10 @@ function dmgIcons(d) {
     + `<svg viewBox="0 0 18 16" aria-hidden="true"><rect width="8" height="4" fill="${f(fl)}"/><rect x="10" width="8" height="4" fill="${f(fr)}"/>`
     + `<rect x="8" y="4" width="2" height="8" fill="#4a4b56"/><rect x="3" y="12" width="12" height="4" fill="${f(rw)}"/></svg><b style="color:${dmgFarbe(max)}">${max}</b></span>`;
 }
+/** Letzte Runde: gruen = eigene Bestzeit, lila = schnellste Runde (Rennen) bzw. Pole (Quali). */
+const lastCell = (d, fl) => `<span class="c-last${d.last_lap > 0 && Math.abs(d.last_lap - d.best_lap) < 0.0005 ? (Math.abs(d.last_lap - fl) < 0.0005 ? " fl" : " pb") : ""}">${d.last_lap > 0 ? fmtLap(d.last_lap) : "–"}</span>`;
 const HEAD_Q = `<span>P</span><span></span><span class="c-logo"></span><span>Fahrer</span><span>Status</span><span class="sek" style="background:none">S1</span><span class="sek" style="background:none">S2</span><span class="sek" style="background:none">S3</span>`
-  + `<span class="c-tyre" style="justify-content:flex-end">Reifen</span><span class="c-best">Bestzeit</span><span class="c-delta">Abstand</span>`;
+  + `<span class="c-tyre" style="justify-content:flex-end">Reifen</span><span class="c-last">Letzte</span><span class="c-best">Bestzeit</span><span class="c-delta">Abstand</span>`;
 function rowR(d, ds, fastPit) {
   const out = d.dnf || d.dsq, stops = d.pit_stops || 0, best = fastPit && fastPit.index === d.index;
   const gap = d.dnf ? "DNF" : d.dsq ? "DSQ" : d.position === 1 ? "Leader"
@@ -840,6 +842,7 @@ function rowR(d, ds, fastPit) {
     + `<span class="c-tyre">${out ? "" : `<em style="color:${wearColor(d.tyre_wear || 0)}" title="Reifenalter, Farbe nach Abnutzung (${d.tyre_wear || 0} %)">${d.tyre_age || 0}</em>${tyreImg(d.compound)}`}</span>`
     + `<span class="c-stops${stops === 0 && !out ? " offen" : ""}${best ? " best" : ""}" title="${tip}">${stops ? stops + "×" : "–"}</span>`
     + `<span class="c-ers${d.overtake_active ? " mom" : (d.ers_pct || 0) < 10 ? " knapp" : ""}" title="ERS ${Math.round(d.ers_pct || 0)} %${d.overtake_active ? ", MOM aktiv" : ""}">${out ? "" : Math.round(d.ers_pct || 0)}</span>`
+    + lastCell(d, V.s.fastest_lap_time || 0)
     + `<span class="c-fl${d.best_lap > 0 && Math.abs(d.best_lap - (V.s.fastest_lap_time || 0)) < 0.0005 ? " fl" : ""}">${d.best_lap > 0 ? fmtLap(d.best_lap) : "–"}</span>`
     + `<span class="c-int">${!out && d.in_pit ? boxPill(d) : !out && d.gap_to_ahead > 0 ? "+" + d.gap_to_ahead.toFixed(1) : ""}</span><span class="c-gap">${gap}</span>`;
 }
@@ -853,7 +856,7 @@ function rowQ(d, pole) {
   return `<i class="pos num">${d.position}</i><i class="bar"></i><span class="c-logo">${logoImg(d.team)}</span>`
     + `<span class="nm"><b>${esc(d.name)}</b>${d.index === V.focus ? CAM_ICON : ""}</span><span><i class="qp ${pc}">${pt}</i></span>${sek}`
     + `<span class="c-tyre">${d.compound ? `<em>${d.tyre_age >= 0 ? d.tyre_age : ""}</em>${tyreImg(d.compound)}` : ""}</span>`
-    + `<span class="c-best num">${best ? fmtLap(d.best_lap) : "–"}</span><span class="c-delta${delta === "Pole" ? " pole" : ""}">${delta}</span>`;
+    + lastCell(d, pole) + `<span class="c-best num">${best ? fmtLap(d.best_lap) : "–"}</span><span class="c-delta${delta === "Pole" ? " pole" : ""}">${delta}</span>`;
 }
 mod("tower", {
   name: "Leaderboard", group: "Live", s: [5, 20], m: [3, 20], min: [3, 8], voll: true,
@@ -863,7 +866,7 @@ mod("tower", {
   mount(i) { i.body.innerHTML = `<div class="tw"><div class="tw-h"></div><div class="tw-rows"></div></div>`; i.rows = new Map(); i.mode = ""; },
   render(i) {
     const q = V.q, ds = V.drivers, tw = i.body.firstElementChild, host = tw.lastElementChild;
-    const w = i.body.clientWidth, schmal = w > 0 && w < (q ? 720 : 610) ? " compact" : w > 0 && w < 740 && !q ? " mid" : "";      // schmale Kachel: nicht alle Spalten passen
+    const w = i.body.clientWidth, schmal = w > 0 && w < (q ? 800 : 610) ? " compact" : w > 0 && w < 800 && !q ? " mid" : "";      // schmale Kachel: nicht alle Spalten passen
     const cls = "tw " + (q ? "q" : "r") + (i.o.kompakt ? " compact" : schmal);
     if (tw.className !== cls) tw.className = cls;
     if (i.mode !== (q ? "q" : "r")) {

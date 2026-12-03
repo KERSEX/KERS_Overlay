@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.0 — Einstellungen (Neubau): Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.1 — Einstellungen (Neubau): Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen (/settings) bleiben unveraendert daneben. -->
 <html lang="de">
 <head>
@@ -101,16 +101,13 @@ input[type="color"] { width: 50px; height: 32px; padding: 2px; background: var(-
 .pos .f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pos .l { color: var(--dim); font-size: 14px; }
 .ebenen > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 5px 10px 5px 12px; border-top: 1px solid var(--void); } .ebenen > div:nth-child(even) { background: var(--alt); } .ebenen .nr { color: var(--faint); text-align: right; } .ebenen .z { color: var(--faint); } .ebenen .z.own { color: var(--yellow); }
 
-/* ── Presets, Listen, Vorschau ── */
+/* ── Presets, Listen ── */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; padding: 6px; } .card { position: relative; text-align: left; padding: 12px 14px; background: var(--pos); border-left: 5px solid #454652; }
 .card:hover { background: #272833; border-left-color: #fff; } .card b { display: block; font-size: 19px; font-weight: 900; text-transform: uppercase; } .card span { color: var(--dim); font-size: 14px; } .card.on { background: #fff; color: #0b0c10; border-left-color: var(--yellow); } .card.on span { color: #4a4b58; } .card .del { position: absolute; top: 8px; right: 8px; }
 .lst > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--void); } .lst > div:nth-child(even) { background: var(--alt); } .lst .nm { flex: 1; min-width: 0; font-weight: 700; } .lst small { display: block; color: var(--dim); font-weight: 400; }
 .band { flex: none; width: 40px; height: 24px; background: var(--key); } .tag { font-weight: 700; font-size: 13px; color: var(--dim); background: var(--key); padding: 1px 9px; white-space: nowrap; } .tag.own { color: #0b0c10; background: #fff; } .tag.run { color: #0b0c10; background: var(--green); }
 .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; padding: 10px 14px 0; } .pts label { display: flex; align-items: center; gap: 6px; color: var(--dim); } .pts input { width: 100%; min-height: 34px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; }
 .logobtn { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 14px 4px 8px; background: var(--void); border: 1px solid #454652; max-width: 300px; } .logobtn img { height: 28px; max-width: 90px; object-fit: contain; }
-.mock { background: linear-gradient(170deg, #566080, #2c3040 60%, #3d4150); padding: 16px; } .mock .t { width: 360px; max-width: 100%; text-transform: uppercase; }
-.mh { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; background: rgba(29, 30, 37, var(--op)); font-weight: 900; font-size: 19px; border-bottom: 3px solid var(--kopflinie); } .mh img { max-height: 50px; object-fit: contain; } .mh.right { flex-direction: row-reverse; justify-content: flex-end; }
-.mr { display: grid; grid-template-columns: 34px 6px minmax(0, 1fr) auto; align-items: center; gap: 0 10px; height: 33px; background: rgba(29, 30, 37, var(--op)); border-bottom: 1px solid rgba(0,0,0,.4); padding-right: 10px; font-weight: 700; -webkit-text-stroke: calc(var(--kontur) * .6px) #000; paint-order: stroke fill; } .mr b { display: grid; place-items: center; height: 100%; background: rgba(20, 21, 26, var(--op)); } .mr i { height: 100%; background: var(--streifen); } .mr em { font-style: normal; } .mr:nth-child(2) b { background: var(--akzent); }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; } .lgrid button { background: var(--pos); overflow: hidden; text-align: center; padding-bottom: 8px; } .lgrid button.on { outline: 3px solid #fff; outline-offset: -3px; } .lgrid .tw { height: 72px; display: grid; place-items: center; background: linear-gradient(90deg, #16161e, #2a2a34); margin-bottom: 6px; } .lgrid .tw img { max-height: 52px; max-width: 90%; } .lgrid small { color: var(--dim); display: block; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sheet { position: fixed; inset: 0; z-index: 60; background: rgba(5, 5, 8, .66); display: flex; justify-content: center; align-items: center; } .sheet-box { width: min(820px, 96vw); max-height: 88vh; overflow-y: auto; background: var(--panel); border-top: 4px solid #fff; padding: 0 18px 20px; } .sheet-h { position: sticky; top: 0; display: flex; align-items: center; background: var(--panel); padding: 12px 0; } .sheet-h h2 { flex: 1; font-weight: 900; font-size: 24px; text-transform: uppercase; }
 
@@ -252,8 +249,7 @@ const SECTIONS = [
     { t: "Fertige Presets", c: "presetFix", s: "voll kompakt minimal preset", lead: "Ein Klick stellt viele Schalter auf einmal." },
     { t: "Eigene Presets", c: "presetEigen", s: "preset sichern eigene", lead: "Sichern alle Einstellungen und liegen auf dem Server, also auch am Handy." } ] },
   { id: "aussehen", name: "Aussehen", kacheln: [
-    { t: "Vorschau", c: "vorschau", s: "vorschau" },
-    { t: "Design", items: [{ t: "custom", c: "design", k: "design", l: "Design des HUD", s: "design hud obs kopieren ordner" }] },
+    { t: "Design", lead: "Alles auf dieser Seite wirkt sofort im HUD.", items: [{ t: "custom", c: "design", k: "design", l: "Design des HUD", s: "design hud obs kopieren ordner" }] },
     { t: "Deckkraft und Schrift", items: [
       { k: "opacity", t: "range", min: .4, max: 1.25, step: .05, l: "Deckkraft", h: "Kleiner: mehr Spiel scheint durch. Ab 1,25 ganz deckend." },
       { k: "text_outline", t: "range", min: 0, max: 1, step: .05, l: "Schrift-Kontur", h: "Dunkler Rand um die Schrift, hilft bei wenig Deckkraft." } ] },
@@ -588,20 +584,6 @@ C.presetEigen = el => {
 
 /* ── Aussehen ── */
 const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
-C.vorschau = el => {
-  once(el, `<div class="mock" aria-hidden="true"><div class="t"><div class="mh"><img alt="" hidden><span></span></div>`
-    + [["1", "Verstappen", "Leader", "#3671C6"], ["2", "Norris", "+0.7", "#FF8000"], ["3", "Leclerc", "+2.9", "#E80020"], ["4", "Russell", "+4.1", "#27F4D2"]].map(([p, n, g, c]) => `<div class="mr" data-c="${c}"><b>${p}</b><i></i><span>${n}</span><em>${g}</em></div>`).join("") + `</div></div>`);
-  const t = el.querySelector(".t"), kopf = el.querySelector(".mh"), img = kopf.querySelector("img"), cur = S.tower_logo || "";
-  t.style.setProperty("--op", Math.min(1, (S.opacity ?? 1) * .9));
-  t.style.setProperty("--kontur", S.text_outline ?? 0);
-  t.style.setProperty("--akzent", S.brand_accent || "#e10600");
-  t.style.setProperty("--kopflinie", S.header_color || S.brand_accent || "#e10600");
-  el.querySelectorAll(".mr").forEach(r => r.style.setProperty("--streifen", S.row_color || r.dataset.c));
-  kopf.querySelector("span").textContent = S.brand_title || "RUNDE 5 / 18";
-  kopf.classList.toggle("right", S.tower_logo_pos === "right");
-  img.hidden = !cur;
-  if (cur) { if (img.getAttribute("src") !== logoUrl(cur)) img.src = logoUrl(cur); img.style.height = Math.min(S.tower_logo_h || 34, 50) + "px"; }
-};
 C.design = el => {
   once(el, `<select class="inp" id="designSel" aria-labelledby="l-design"></select><p class="note" id="designDesc" style="width:100%"></p>`
     + `<div class="row" style="padding:4px 0 0"><input class="inp t" id="designName" maxlength="40" placeholder="Name für die Kopie" aria-label="Name für die Design-Kopie"><button type="button" class="mini" data-dcopy>Als eigenes Design kopieren</button><button type="button" class="mini" data-dopen>Ordner öffnen</button></div><p class="note" id="designNote"></p>`);

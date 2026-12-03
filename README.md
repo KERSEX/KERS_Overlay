@@ -349,9 +349,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Session, Pace, Rennleitung, WM-Stand, Wetter, Datenlage, je eins für OBS-Szenen,
   -Quellen, -Audio, -Übergänge, Stream & Aufnahme, -Statistik und eigene OBS-Docks, Notizen.
   * **Leaderboard:** je Fahrer Abstände, Reifen mit Alter, Stopps, Strafen, ERS in Prozent
-    (blau = MOM aktiv), die eigene Bestzeit (lila = schnellste der Session) und Flügelschaden ab
+    (blau = MOM aktiv), in Rennen und Quali die letzte Runde (grün = eigene Bestzeit, lila =
+    schnellste) und die eigene Bestzeit (lila = schnellste der Session) und Flügelschaden ab
     15 % als kleines Auto (Frontflügel links/rechts, Heckflügel) mit der Prozentzahl des
-    schwersten Teils; blinkt ab der Schwelle aus den Einstellungen.
+    schwersten Teils; blinkt ab der Schwelle aus den Einstellungen. Am Handy bleibt es kompakt
+    (ohne ERS und Rundenzeiten).
   * **„Läuft gerade auf …“:** In der Quali, wo die laufende Runde landen würde. Im Rennen, wer
     gerade auf die schnellste Runde (FL) oder die eigene Bestzeit (PB) zufährt, mit Abstand zur
     schnellsten Runde; braucht je Fahrer eine volle Runde, während die Regie offen ist.
@@ -366,7 +368,7 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 * **Neue Einstellungen `/settings2`** in derselben Formensprache wie `/regie2` (Reiter oben,
   Kacheln mit Kopfleiste). Das Sendebild ist eine Skizze: ein Teil anklicken, einstellen,
   schalten oder verschieben (Anker, Abstand, Größe); Rennen und Quali umschaltbar.
-  Weitere Reiter: Presets, Aussehen mit Vorschau, WM-Stand, Kamera-Tasten, OBS, Strecken und
+  Weitere Reiter: Presets, Aussehen (wirkt sofort im HUD), WM-Stand, Kamera-Tasten, OBS, Strecken und
   System; jeder Reiter zeigt, wie viele Werte vom Standard abweichen.
   Durchsuchbar; was vom Standard abweicht, ist markiert und einzeln zurücksetzbar, *Nur
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im

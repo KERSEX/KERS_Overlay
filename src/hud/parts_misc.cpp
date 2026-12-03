@@ -70,7 +70,7 @@ void FastestLap::update(const QJsonObject& session, bool connected, bool enabled
 void DangerZone::update(const QList<QJsonObject>& drivers, const QJsonObject& session, bool connected, bool enabled)
 {
     const int type = ji(session, "type");
-    const int cut = type == 5 ? 16 : (type == 6 ? 10 : 0);
+    const int cut = (type == 5 || type == 10) ? 16 : ((type == 6 || type == 11) ? 10 : 0);
     const double left = jd(session, "time_left");
     if (!enabled || !connected || !jb(session, "is_quali") || !cut || left <= 0 || left > 180) {
         set_isVisible(false);

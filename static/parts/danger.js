@@ -4,7 +4,7 @@
 const dzEl = document.getElementById("danger-zone");
 
 function updateDangerZone(drivers, session, connected) {
-  const cut = session.type === 5 ? 16 : session.type === 6 ? 10 : 0;   // Q1 -> P16, Q2 -> P10 = letzter sicherer Platz
+  const cut = [5, 10].includes(session.type) ? 16 : [6, 11].includes(session.type) ? 10 : 0;   // Q1/SQ1 -> P16, Q2/SQ2 -> P10 = letzter sicherer Platz
   const tl = session.time_left || 0;
   if (!KERS.on("danger") || !connected || !session.is_quali || !cut || tl <= 0 || tl > 180) {
     dzEl.classList.remove("show"); return;                             // nur in den letzten 3 Minuten

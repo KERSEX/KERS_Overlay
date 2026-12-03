@@ -425,7 +425,7 @@ void OverlayBridge::updateSession(const QJsonObject& session, const QJsonObject&
             }
         }
         const int type = ji(session, "type");
-        elimCut = type == 5 ? 16 : (type == 6 ? 10 : 0);
+        elimCut = (type == 5 || type == 10) ? 16 : ((type == 6 || type == 11) ? 10 : 0);
     }
 
     // "Warte auf Telemetrie" nur, wenn NOCH NIE Daten kamen oder das letzte

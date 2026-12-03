@@ -1969,8 +1969,8 @@ function render(data) {
   if (sessionData.is_quali) {
     const bls = drivers.map(d => d.best_lap || 0).filter(x => x > 0);
     poleTime = bls.length ? Math.min(...bls) : 0;
-    if (sessionData.type === 5) elimCut = 16;        // Q1 -> P17–P22 raus
-    else if (sessionData.type === 6) elimCut = 10;   // Q2 -> P11–P16 raus
+    if ([5, 10].includes(sessionData.type)) elimCut = 16;   // Q1/SQ1 -> P17–P22 raus
+    else if ([6, 11].includes(sessionData.type)) elimCut = 10;   // Q2/SQ2 -> P11–P16 raus
   }
 
   // Index -> Zeile EINMAL pro Frame mappen (statt O(n²) querySelectorAll je Fahrer)
@@ -2915,7 +2915,7 @@ function updateFLBanner(session, connected) {
 // ── Welle1 · Q3: Gefahrenzone-Countdown (Quali, Fahrer am Elimination-Strich) ──
 const dzEl = document.getElementById("danger-zone");
 function updateDangerZone(drivers, session, connected) {
-  const cut = session.type === 5 ? 16 : session.type === 6 ? 10 : 0;   // Q1 -> P16, Q2 -> P10 = letzter sicherer Platz
+  const cut = [5, 10].includes(session.type) ? 16 : [6, 11].includes(session.type) ? 10 : 0;   // Q1/SQ1 -> P16, Q2/SQ2 -> P10 = letzter sicherer Platz
   const tl = session.time_left || 0;
   if (!CFG.danger || !connected || !session.is_quali || !cut || tl <= 0 || tl > 180) {
     dzEl.classList.remove("show"); return;                             // nur in den letzten 3 Minuten

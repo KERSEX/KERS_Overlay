@@ -585,6 +585,21 @@ private slots:
         QCOMPARE(f.st->session().current_lap, runde);
     }
 
+    void sprintQuali()
+    {
+        // Sprint-Quali (10-14) ist Quali, kein Rennen; 15 ist das Rennen
+        for (int t = 10; t <= 14; ++t) {
+            Fixture f;
+            f.st->feed(session(t, 11, 13, 100 + t));
+            QVERIFY2(f.st->session().is_quali, qPrintable(QString::number(t)));
+        }
+        Fixture f;
+        f.st->feed(session(10));
+        QCOMPARE(f.st->session().type_name, QStringLiteral("SQ1"));
+        f.st->feed(session(15, 11, 13, 7));
+        QVERIFY(!f.st->session().is_quali);
+    }
+
     void sessionChange()
     {
         Fixture f;

@@ -2,8 +2,8 @@
 //
 //   ┌─────────────┬▌──────────────────────┐
 //   │ STREAMER    │▌ WHO_KERS             │   ein Block wie der Tower, Zeile an Zeile;
-//   │ KOMMENTATOR │▌ MAX MUSTERMANN       │   jede Zeile mit eigener Farbe (Streifen
-//   │ CO-KOMM.    │▌ FINN CHEST           │   und auslaufender Schleier) wie ein Team
+//   │ KOMMENTATOR │▌ MAX MUSTERMANN       │   jede Person in ihrem eigenen Farbton
+//   │ CO-KOMM.    │▌ FINN CHEST           │   (Rolle, Streifen und Name) wie ein Team
 //   └─────────────┴───────────────────────┘
 //
 // Die Rolle steht in der dunklen Spalte (wie die Positionen im Tower), dahinter der
@@ -73,7 +73,7 @@ Rectangle {
             width: plate.width
             height: plate.rowH
 
-            // Jede zweite Zeile etwas heller, darueber der Schleier in der Farbe der Zeile
+            // Jede zweite Zeile etwas heller, darueber der Farbton der Person
             Rectangle {
                 x: zeile.nameX
                 width: plate.nameW
@@ -84,11 +84,12 @@ Rectangle {
                 x: zeile.nameX
                 width: plate.nameW
                 height: parent.height
-                opacity: 0.22
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: zeile.farbe }
-                    GradientStop { position: 0.6; color: "transparent" }
+                    GradientStop { position: 0.0; color: Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.42) }
+                    GradientStop { position: 0.85; color: Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.14) }
+                    // am Rand aus, sonst stuende der Ton ueber den runden Ecken
+                    GradientStop { position: 1.0; color: plate.nameZuerst ? Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.12) : "transparent" }
                 }
             }
 
@@ -98,7 +99,8 @@ Rectangle {
                 width: plate.rolleW
                 height: parent.height
                 visible: plate.rolleW > 0
-                color: plate.ex.posBg || "#14151a"
+                // dunkle Spalte, aber im Ton der Person
+                color: Qt.tint(plate.ex.posBg || "#14151a", Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.22))
                 topLeftRadius: !plate.nameZuerst && zeile.oben ? plate.radius : 0
                 bottomLeftRadius: !plate.nameZuerst && zeile.unten ? plate.radius : 0
                 topRightRadius: plate.nameZuerst && zeile.oben ? plate.radius : 0

@@ -145,11 +145,11 @@ QString sessionTypeName(int t)
     case 7: return QStringLiteral("Q3");
     case 8: return QStringLiteral("Short Q");
     case 9: return QStringLiteral("OSQ");
-    case 10: return QStringLiteral("SSO1");
-    case 11: return QStringLiteral("SSO2");
-    case 12: return QStringLiteral("SSO3");
-    case 13: return QStringLiteral("Short SSO");
-    case 14: return QStringLiteral("OSSO");
+    case 10: return QStringLiteral("SQ1");
+    case 11: return QStringLiteral("SQ2");
+    case 12: return QStringLiteral("SQ3");
+    case 13: return QStringLiteral("Short SQ");
+    case 14: return QStringLiteral("OSSQ");
     case 15: return QStringLiteral("Rennen");
     case 16: return QStringLiteral("Rennen 2");
     case 17: return QStringLiteral("Rennen 3");
@@ -160,7 +160,7 @@ QString sessionTypeName(int t)
 
 bool isQualiType(int t)
 {
-    return t >= 5 && t <= 9;
+    return t >= 5 && t <= 14;   // Quali 5-9 und Sprint-Quali 10-14
 }
 
 QString formulaName(int f)

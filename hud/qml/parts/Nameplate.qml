@@ -1,9 +1,9 @@
 // Nameplate (ab 0.3.4): freie Zeilen "Rolle / Name" - Streamer, Kommentator, Gast ...
 //
 //   ┌────────────────────────────┐
-//   │▌ STREAMER                  │   Rolle klein, Name gross. Wie die Zeilen im
-//   │▌ WHO_KERS                  │   Leaderboard: Kante und Schleier in der Farbe
-//   ├────────────────────────────┤   der Zeile (vom Server, in /settings waehlbar),
+//   │▌ STREAMER                  │   Rolle klein, Name gross. Jede Person in ihrem
+//   │▌ WHO_KERS                  │   eigenen Farbton (Kante + Ton ueber die ganze
+//   ├────────────────────────────┤   Zeile; Farbe vom Server, in /settings waehlbar),
 //   │▌ KOMMENTATOR               │   jede zweite Zeile etwas heller
 //   │▌ Max Mustermann            │
 //   └────────────────────────────┘
@@ -61,13 +61,12 @@ Rectangle {
                     anchors.fill: parent
                     color: Qt.rgba(1, 1, 1, zeile.index % 2 ? 0.035 : 0)
                 }
-                Rectangle {                             // Schleier in der Farbe der Zeile
+                Rectangle {                             // die ganze Person in ihrem Farbton
                     anchors.fill: parent
-                    opacity: 0.16
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: zeile.farbe }
-                        GradientStop { position: 0.5; color: "transparent" }
+                        GradientStop { position: 0.0; color: Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.40) }
+                        GradientStop { position: 1.0; color: Qt.rgba(zeile.farbe.r, zeile.farbe.g, zeile.farbe.b, 0.12) }
                     }
                 }
                 Rectangle {                             // Kante wie die Teamfarbe im Tower

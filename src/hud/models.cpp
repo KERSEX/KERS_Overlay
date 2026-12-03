@@ -156,7 +156,7 @@ void DriverModel::update(const QList<QJsonObject>& drivers, SharedState& shared,
     int elimCut = 0;
     if (isQuali) {
         const int type = ji(session, "type");
-        elimCut = type == 5 ? 16 : (type == 6 ? 10 : 0);
+        elimCut = (type == 5 || type == 10) ? 16 : ((type == 6 || type == 11) ? 10 : 0);
     }
 
     QSet<int> seen;

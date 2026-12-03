@@ -207,6 +207,8 @@ class SettingsState : public QObject {
     // duerfen fehlen und fallen dann auf den eingebauten Wert zurueck
     // (Overlay.qml, Funktion `hat`).
     KERS_PROP(QVariantMap, layout, QVariantMap())
+    // Nameplate (ab 0.3.4): Zeilen {rolle, name}; ein- und ausgeblendet wird ueber die Regie
+    KERS_PROP(QVariantList, nameplate, QVariantList())
 public:
     explicit SettingsState(QObject* parent = nullptr) : QObject(parent) {}
     void apply(const Config& cfg);
@@ -222,6 +224,7 @@ class RegieState : public QObject {
     KERS_PROP(bool, vcam, false)
     KERS_PROP(QString, vcamKamera, QStringLiteral("auto"))   // auto|vogel|heli|verfolger|onboard|tv
     KERS_PROP(int, vcamZiel, -1)                              // Fahrer-Index, -1 = Auto-Regie
+    KERS_PROP(bool, nameplate, false)                         // Nameplate im Bild (ab 0.3.4)
 public:
     explicit RegieState(QObject* parent = nullptr) : QObject(parent) {}
     void apply(const QJsonObject& regie);

@@ -38,6 +38,7 @@ const QVariantMap& Config::defaults()
         {"vcam_fps", 0},
         {"vcam_spielkamera", QStringLiteral("tv")},
         {"design", QString()},
+        {"nameplate", QVariantList()},
         {"trackname", true},
         {"layout", QVariantMap()},
     };

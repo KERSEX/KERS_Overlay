@@ -72,6 +72,24 @@ private slots:
         QCOMPARE(nach({{"tower_logo_pos", "right"}}, "tower_logo_pos"), QJsonValue("right"));
     }
 
+    void nameplateNurText()
+    {
+        // Zeilen bleiben (auch leere, gerade angelegt), Texte gekuerzt, Fremdes wird zu ""
+        QJsonArray zeilen{QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}},
+                          QJsonObject{{"rolle", 5}, {"name", QString(60, QLatin1Char('x'))}, {"boese", "x"}},
+                          QJsonValue("quatsch")};
+        const QJsonArray a = nach({{"nameplate", zeilen}}, "nameplate").toArray();
+        QCOMPARE(a.size(), 3);
+        QCOMPARE(a.at(0).toObject(), (QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}}));
+        QCOMPARE(a.at(1).toObject(), (QJsonObject{{"rolle", ""}, {"name", QString(40, QLatin1Char('x'))}}));
+        QCOMPARE(a.at(2).toObject(), (QJsonObject{{"rolle", ""}, {"name", ""}}));
+        QJsonArray viele;
+        for (int i = 0; i < 20; ++i)
+            viele.append(QJsonObject{{"rolle", "R"}, {"name", QString::number(i)}});
+        QCOMPARE(nach({{"nameplate", viele}}, "nameplate").toArray().size(), 12);
+        QCOMPARE(nach({{"nameplate", "kein Array"}}, "nameplate"), QJsonValue(QJsonArray()));
+    }
+
     void pfadeKommenNichtDurch()
     {
         QCOMPARE(nach({{"tower_logo", "../../evil.png"}}, "tower_logo"), QJsonValue(""));
@@ -235,7 +253,7 @@ private slots:
     void layoutStandardHatAlleBausteine()
     {
         const QJsonObject st = SettingsStore::layoutStandard();
-        QCOMPARE(st.size(), 14);
+        QCOMPARE(st.size(), 15);
         for (const LayoutTeil& t : LAYOUT_TEILE)
             QVERIFY(st.contains(QLatin1String(t.key)));
     }

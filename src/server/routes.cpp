@@ -587,7 +587,7 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
             const QString chart = d.value("chart").toString();
             if (d.value("chart").isString() && QStringList{"none", "pos", "gap", "lap"}.contains(chart))
                 m_regie["chart"] = chart;
-            for (const char* k : {"strat", "champ", "battles", "hotlap", "vcam"})
+            for (const char* k : {"strat", "champ", "battles", "hotlap", "vcam", "nameplate"})
                 if (d.contains(QLatin1String(k)))
                     m_regie[QLatin1String(k)] = py::truthy(d.value(QLatin1String(k)));
             const QString kamera = d.value("vcam_kamera").toString();

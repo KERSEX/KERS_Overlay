@@ -255,6 +255,10 @@ private slots:
         QCOMPARE(a.json().value("vcam_ziel").toInt(), 5);
         a = einmal("POST", "/api/regie", R"({"vcam":false,"vcam_kamera":"auto","vcam_ziel":-1})");
         QCOMPARE(a.json().value("vcam_ziel").toInt(), -1);
+        // Nameplate (ab 0.3.4): aus, bis die Regie sie einschaltet
+        QCOMPARE(einmal("GET", "/api/regie").json().value("nameplate"), QJsonValue(false));
+        QCOMPARE(einmal("POST", "/api/regie", R"({"nameplate":true})").json().value("nameplate"), QJsonValue(true));
+        einmal("POST", "/api/regie", R"({"nameplate":false})");
         // Bildrate: nur die Stufen aus der Auswahl
         a = einmal("POST", "/api/settings", R"({"vcam_fps":"60"})");
         QCOMPARE(a.json().value("vcam_fps").toInt(), 60);
@@ -277,7 +281,7 @@ private slots:
         a = einmal("POST", "/api/layouts", R"({"name":"Leer"})");
         QVERIFY(a.json().value("layouts").toObject().contains("Leer"));
         a = einmal("GET", "/api/layout");
-        QCOMPARE(a.json().value("teile").toArray().size(), 14);
+        QCOMPARE(a.json().value("teile").toArray().size(), 15);
         QCOMPARE(a.json().value("ecken").toArray().size(), 9);
         a = einmal("POST", "/api/settings/reset");
         QCOMPARE(a.json().value("rows").toInt(), 0);

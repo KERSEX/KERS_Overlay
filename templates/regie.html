@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.3 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.4 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1151,12 +1151,12 @@ mod("kamerawahl", {
 /* ── Steuerung ── */
 mod("einblendungen", {
   name: "Einblendungen", group: "Steuerung", s: [3, 10], m: [3, 10], min: [2, 6],
-  desc: "Was im Sendebild steht: Verlaufs-Chart, Battles, Hotlap, WM-Stand.",
+  desc: "Was im Sendebild steht: Verlaufs-Chart, Battles, Hotlap, WM-Stand, Nameplate.",
   render(i) {
     const R = D.regie || {};
     setHtml(i.body, `<div class="lbl">Verlaufs-Chart</div>` + seg("chart", [["none", "Aus"], ["pos", "Positionen"], ["gap", "Gap"], ["lap", "Runden"]], R.chart || "none")
       + `<div class="lbl">Im Bild</div><div class="keys">`
-      + [["battles", "Battles"], ["hotlap", "Hotlap"], ["champ", "WM-Stand"]].map(([k, l]) => `<button type="button" class="key${R[k] ? " on" : ""}" data-regie="${k}" aria-pressed="${!!R[k]}">${l}</button>`).join("")
+      + [["battles", "Battles"], ["hotlap", "Hotlap"], ["champ", "WM-Stand"], ["nameplate", "Nameplate"]].map(([k, l]) => `<button type="button" class="key${R[k] ? " on" : ""}" data-regie="${k}" aria-pressed="${!!R[k]}">${l}</button>`).join("")
       + `</div><div class="lbl">WM-Stand zeigt</div>` + seg("champview", [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "Wechsel"]], D.settings.champ_view || "drivers")
       + `<button type="button" class="key breit" style="margin-top:12px" data-alloff>Alles ausblenden</button>`);
   },
@@ -1975,7 +1975,7 @@ document.addEventListener("click", async e => {
   }
   const rg = t.closest("[data-regie]");
   if (rg) return regie({ [rg.dataset.regie]: !D.regie[rg.dataset.regie] });
-  if (t.closest("[data-alloff]")) return regie({ chart: "none", champ: false, vcam: false });
+  if (t.closest("[data-alloff]")) return regie({ chart: "none", champ: false, vcam: false, nameplate: false });
   const vk = t.closest("[data-vkam]");
   if (vk) return regie({ vcam_kamera: vk.dataset.vkam });
   if (t.closest("[data-rec]") && def && def.act) return def.act(inst);

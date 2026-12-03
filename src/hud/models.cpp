@@ -393,6 +393,7 @@ void SettingsState::apply(const Config& cfg)
     set_podiumStil(cfg.s("podiumstil") == QLatin1String("metal") ? QStringLiteral("metal") : QStringLiteral("flat"));
     set_design(cfg.s("design"));
     set_layout(cfg.map("layout"));
+    set_nameplate(cfg.value(QStringLiteral("nameplate")).toList());
 }
 
 // ── RegieState ───────────────────────────────────────────────────────────────
@@ -410,6 +411,7 @@ void RegieState::apply(const QJsonObject& regie)
     const QString kamera = js(regie, "vcam_kamera");
     set_vcamKamera(kamera.isEmpty() ? QStringLiteral("auto") : kamera);
     set_vcamZiel(ji(regie, "vcam_ziel", -1));
+    set_nameplate(jb(regie, "nameplate"));
 }
 
 }  // namespace kers::hud

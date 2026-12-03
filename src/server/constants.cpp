@@ -205,7 +205,7 @@ QString penaltyLabel(int type)
 
 const QStringList LAYOUT_ECKEN = {"tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"};
 
-const LayoutTeil LAYOUT_TEILE[14] = {
+const LayoutTeil LAYOUT_TEILE[15] = {
     {"tower", "Timing Tower"},
     {"trackmap", "Trackmap"},
     {"racemsg", "Meldungs-Banner"},
@@ -220,6 +220,7 @@ const LayoutTeil LAYOUT_TEILE[14] = {
     {"pitcards", "Boxenstopp-Karten"},
     {"champ", "WM-Stand"},
     {"virtualcam", "VirtualCam"},
+    {"nameplate", "Nameplate"},
 };
 
 bool isLayoutTeil(const QString& key)

@@ -40,6 +40,7 @@ set(KERS_QML_FILES
     parts/ReplayWipe.qml
     parts/VirtualCam.qml
     parts/Zielflagge.qml
+    parts/Nameplate.qml
 )
 
 set(_kers_qml_abs)

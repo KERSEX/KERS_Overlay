@@ -374,6 +374,12 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Durchsuchbar; was vom Standard abweicht, ist markiert und einzeln zurücksetzbar, *Nur
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im
   HUD selbst (*Layout bearbeiten*). Die alten Einstellungen bleiben unter `/settings_old` erreichbar.
+  Zwischen alter und neuer Fassung wechselt ein kleiner Knopf oben auf jeder Seite.
+* **Nameplate:** eine Tafel mit beliebig vielen Zeilen *Rolle – Name*, etwa „Streamer WHO_KERS“
+  und „Kommentator …“. Eintragen in `/settings` unter *Sendebild* › *Nameplate* (*+ Zeile*),
+  ein- und ausblenden in der Regie unter *Einblendungen*. Im KERS-Design mit Akzent-Kante, im
+  F1-TV-Design mit dunklem Rollen-Band; verschieben und vergrößern wie jeden Baustein
+  (Standardplatz rechts unter der Trackmap). Nur im HUD, nicht in der Browserquelle.
 
 ---
 

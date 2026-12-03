@@ -429,6 +429,8 @@ void DemoFeed::emitPayload()
     regie["champ"] = m_vorschau ? true : (std::fmod(t, 140.0) >= 100 && std::fmod(t, 140.0) < 125);
     regie["battles"] = true;
     regie["hotlap"] = true;
+    // Nameplate: in der Layout-Vorschau immer (zum Platzieren), in der Demo die ersten 25 s je Umlauf
+    regie["nameplate"] = m_vorschau || std::fmod(t, 140.0) < 25;
     // VirtualCam: Demo + Layout-Vorschau zeigen das Bild-im-Bild. Fuer Screenshots je
     // Kamera KERS_DEMO_VCAM=vogel|heli|verfolger|onboard|heck|tv, "aus" fuer den Lastvergleich.
     const QString vcamDemo = qEnvironmentVariable("KERS_DEMO_VCAM", QStringLiteral("auto"));

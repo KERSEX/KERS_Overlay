@@ -147,6 +147,8 @@ const QJsonObject& SettingsStore::defaults()
         // VirtualCam (ab 0.3.3): Bilder je Sekunde fuer das Bild-im-Bild
         {"vcam_fps", 0},   // 0 = jedes Bild des Bildschirms
         {"vcam_spielkamera", "tv"},   // welche Kamera im Stream laeuft -> was die VirtualCam meidet
+        // Nameplate (ab 0.3.4): freie Zeilen {rolle, name}, z. B. Streamer / Kommentator
+        {"nameplate", QJsonArray()},
     };
     return d;
 }
@@ -165,6 +167,8 @@ QJsonObject SettingsStore::layoutStandard()
         // VirtualCam unten links (Fabian) - teilt sich die Ecke mit Onboard/Pit-Projektion
         // und damit auch neben Onboard/Pit-Projektion
         {"virtualcam", e("bl", 24, 28, 44)},
+        // Nameplate (ab 0.3.4) rechts unter der Trackmap - unten links stehen schon Onboard und VirtualCam
+        {"nameplate", e("tr", 12, 430, 46)},
     };
 }
 
@@ -332,6 +336,21 @@ bool SettingsStore::apply(const QJsonObject& patch)
             static const QList<long long> erlaubt = {0, 20, 25, 30, 40, 60, 120};
             if (n && erlaubt.contains(*n))
                 m_settings[k] = static_cast<int>(*n);
+            continue;
+        }
+        // Nameplate: nur Text, gekuerzt, hoechstens NAMEPLATE_MAX Zeilen. Leere Zeilen bleiben
+        // (gerade angelegt, noch nichts getippt) - das HUD laesst sie weg.
+        if (k == QLatin1String("nameplate")) {
+            constexpr int NAMEPLATE_MAX = 12;
+            QJsonArray sauber;
+            for (const QJsonValue& z : v.toArray()) {
+                if (sauber.size() >= NAMEPLATE_MAX)
+                    break;
+                const QJsonObject o = z.toObject();
+                sauber.append(QJsonObject{{"rolle", o.value("rolle").toString().left(30)},
+                                          {"name", o.value("name").toString().left(40)}});
+            }
+            m_settings[k] = sauber;
             continue;
         }
         if (k == QLatin1String("battleboxes") || k == QLatin1String("hotlapboxes")) {

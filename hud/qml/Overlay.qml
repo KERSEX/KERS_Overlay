@@ -113,7 +113,7 @@ Item {
         "flbanner":   [520, 90],  "lights":   [420, 90],  "battles":  [640, 220],
         "hotlaps":    [630, 210], "lowerthird": [560, 120], "danger": [460, 90],
         "onboard":    [230, 300], "pitproj":  [230, 120], "pitcards": [300, 200],
-        "champ":      [420, 300], "virtualcam": [480, 300]
+        "champ":      [420, 300], "virtualcam": [480, 300], "nameplate": [400, 130]
     })
 
     /** Das y, das die LAGE bestimmt - nicht das gerade sichtbare.
@@ -169,7 +169,7 @@ Item {
     readonly property var teilNamen: [
         "tower", "trackmap", "racemsg", "flbanner", "lights", "battles",
         "hotlaps", "lowerthird", "danger", "onboard", "pitproj",
-        "pitcards", "champ", "virtualcam"]
+        "pitcards", "champ", "virtualcam", "nameplate"]
 
     /** Der Platzhalter zu einem Schluessel. Gegenstueck zu echtes(). */
     function platzhalter(name) {
@@ -452,6 +452,19 @@ Item {
         y: root.ly("champ", root.fbH(champTeil),
                    root.height - root.fbH(champTeil) - 40)
         z: root.lz("champ", 45)
+    }
+
+    // ── Nameplate: Streamer, Kommentator ... - von Hand ueber die Regie ─────
+    Nameplate {
+        id: nameplateTeil
+        objectName: "nameplate"
+        transformOrigin: Item.TopLeft
+        scale: root.ls("nameplate")
+        // Rechts unter der Trackmap (Standard 400 px ab y 12)
+        x: root.lx("nameplate", root.fbW(nameplateTeil),
+                   root.width - root.fbW(nameplateTeil) - 12)
+        y: root.ly("nameplate", root.fbH(nameplateTeil), 430)
+        z: root.lz("nameplate", 46)
     }
 
     // ── Chart: legt sich mit abgedunkeltem Grund ueber alles ────────────────

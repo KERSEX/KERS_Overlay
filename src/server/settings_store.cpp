@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QRegularExpression>
 #include <QDebug>
 
 #include <algorithm>
@@ -347,13 +348,36 @@ bool SettingsStore::apply(const QJsonObject& patch)
         // (gerade angelegt, noch nichts getippt) - das HUD laesst sie weg.
         if (k == QLatin1String("nameplate")) {
             constexpr int NAMEPLATE_MAX = 12;
+            // Jede Zeile hat eine Farbe wie eine Teamfarbe im Leaderboard. Ohne eigene
+            // (neue Zeile, aeltere Datei) gibt es die erste noch freie aus der Palette - kein Rot.
+            static const QStringList PALETTE = {"#3671c6", "#ff8000", "#27f4d2", "#64c4ff",
+                                                "#229971", "#ff87bc", "#ffd200", "#b864ff"};
+            static const QRegularExpression hex(QStringLiteral("^#[0-9a-f]{6}$"));
+            const QJsonArray roh = v.toArray();
+            QStringList belegt;
+            for (const QJsonValue& z : roh) {
+                const QString f = z.toObject().value("farbe").toString().toLower();
+                if (hex.match(f).hasMatch())
+                    belegt << f;
+            }
             QJsonArray sauber;
-            for (const QJsonValue& z : v.toArray()) {
+            for (const QJsonValue& z : roh) {
                 if (sauber.size() >= NAMEPLATE_MAX)
                     break;
                 const QJsonObject o = z.toObject();
+                QString farbe = o.value("farbe").toString().toLower();
+                if (!hex.match(farbe).hasMatch()) {
+                    farbe = PALETTE.at(sauber.size() % PALETTE.size());
+                    for (const QString& p : PALETTE)
+                        if (!belegt.contains(p)) {
+                            farbe = p;
+                            break;
+                        }
+                    belegt << farbe;
+                }
                 sauber.append(QJsonObject{{"rolle", o.value("rolle").toString().left(30)},
-                                          {"name", o.value("name").toString().left(40)}});
+                                          {"name", o.value("name").toString().left(40)},
+                                          {"farbe", farbe}});
             }
             m_settings[k] = sauber;
             continue;

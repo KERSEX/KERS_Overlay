@@ -1,9 +1,10 @@
 // Nameplate (ab 0.3.4): freie Zeilen "Rolle / Name" - Streamer, Kommentator, Gast ...
 //
 //   ┌────────────────────────────┐
-//   │▌ STREAMER                  │   Rolle klein, Name gross,
-//   │▌ WHO_KERS                  │   je Zeile eine Akzent-Kante
-//   │▌ KOMMENTATOR               │
+//   │▌ STREAMER                  │   Rolle klein, Name gross. Wie die Zeilen im
+//   │▌ WHO_KERS                  │   Leaderboard: Kante und Schleier in der Farbe
+//   ├────────────────────────────┤   der Zeile (vom Server, in /settings waehlbar),
+//   │▌ KOMMENTATOR               │   jede zweite Zeile etwas heller
 //   │▌ Max Mustermann            │
 //   └────────────────────────────┘
 //
@@ -23,7 +24,7 @@ Rectangle {
     })
 
     width: 400
-    height: liste.height + Theme.accentWidth + 12
+    height: liste.height + Theme.accentWidth
     radius: Theme.panelRadius
     color: Theme.panelBg
     border.width: 1
@@ -42,7 +43,7 @@ Rectangle {
 
     Column {
         id: liste
-        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: Theme.accentWidth + 6 }
+        anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: Theme.accentWidth }
 
         Repeater {
             model: plate.zeilen
@@ -50,19 +51,33 @@ Rectangle {
             Item {
                 id: zeile
                 required property var modelData
+                required property int index
                 readonly property string rolle: String(modelData.rolle || "").trim()
+                readonly property color farbe: modelData.farbe || Theme.accent
                 width: liste.width
-                height: 54
+                height: 52
 
-                Rectangle {
-                    anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-                    width: Theme.accentWidth
-                    height: 34
-                    color: Theme.accent
+                Rectangle {                             // jede zweite Zeile etwas heller
+                    anchors.fill: parent
+                    color: Qt.rgba(1, 1, 1, zeile.index % 2 ? 0.035 : 0)
+                }
+                Rectangle {                             // Schleier in der Farbe der Zeile
+                    anchors.fill: parent
+                    opacity: 0.16
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: zeile.farbe }
+                        GradientStop { position: 0.5; color: "transparent" }
+                    }
+                }
+                Rectangle {                             // Kante wie die Teamfarbe im Tower
+                    anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                    width: Theme.accentWidth + 1
+                    color: zeile.farbe
                 }
                 // Rolle klein ueber dem Namen - oder darunter (Einstellung "Name zuerst")
                 Column {
-                    anchors { left: parent.left; leftMargin: 26; right: parent.right; rightMargin: 14
+                    anchors { left: parent.left; leftMargin: 18; right: parent.right; rightMargin: 14
                               verticalCenter: parent.verticalCenter }
                     Text {
                         width: parent.width

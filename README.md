@@ -378,9 +378,10 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 * **Nameplate:** eine Tafel mit beliebig vielen Zeilen *Rolle – Name*, etwa „Streamer WHO_KERS“
   und „Kommentator …“. Eintragen in `/settings` unter *Sendebild* › *Nameplate* (*+ Zeile*),
   ein- und ausblenden in der Regie unter *Einblendungen*. *Reihenfolge* stellt *Rolle zuerst* oder
-  *Name zuerst*. Im KERS-Design mit Akzent-Kante (Rolle klein über oder unter dem Namen), im
-  F1-TV-Design als Banner wie *Fastest Lap*: weißer Streifen, Rollen-Band, Namensfeld, bündig
-  untereinander, gleiten beim Einblenden herein. Verschieben und vergrößern wie jeden Baustein
+  *Name zuerst*. Jede Zeile hat wie ein Team im Leaderboard ihre eigene Farbe (Kante bzw.
+  Streifen und Schleier), von selbst verschieden und je Zeile wählbar. Im KERS-Design steht die
+  Rolle klein über oder unter dem Namen, im F1-TV-Design als Block wie der Tower: Rolle in der
+  dunklen Spalte, Streifen, Name. Verschieben und vergrößern wie jeden Baustein
   (Standardplatz rechts unter der Trackmap). Nur im HUD, nicht in der Browserquelle.
 
 ---

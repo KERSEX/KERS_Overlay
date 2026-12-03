@@ -80,9 +80,15 @@ private slots:
                           QJsonValue("quatsch")};
         const QJsonArray a = nach({{"nameplate", zeilen}}, "nameplate").toArray();
         QCOMPARE(a.size(), 3);
-        QCOMPARE(a.at(0).toObject(), (QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}}));
-        QCOMPARE(a.at(1).toObject(), (QJsonObject{{"rolle", ""}, {"name", QString(40, QLatin1Char('x'))}}));
-        QCOMPARE(a.at(2).toObject(), (QJsonObject{{"rolle", ""}, {"name", ""}}));
+        // Ohne eigene Farbe: die Palette der Reihe nach
+        QCOMPARE(a.at(0).toObject(), (QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}, {"farbe", "#3671c6"}}));
+        QCOMPARE(a.at(1).toObject(), (QJsonObject{{"rolle", ""}, {"name", QString(40, QLatin1Char('x'))}, {"farbe", "#ff8000"}}));
+        QCOMPARE(a.at(2).toObject(), (QJsonObject{{"rolle", ""}, {"name", ""}, {"farbe", "#27f4d2"}}));
+        // Eigene Farbe bleibt (klein geschrieben), ungueltige bekommt die erste freie
+        const QJsonArray f = nach({{"nameplate", QJsonArray{QJsonObject{{"farbe", "#3671C6"}}, QJsonObject{{"farbe", "rot"}}}}},
+                                  "nameplate").toArray();
+        QCOMPARE(f.at(0).toObject().value("farbe"), QJsonValue("#3671c6"));
+        QCOMPARE(f.at(1).toObject().value("farbe"), QJsonValue("#ff8000"));
         QJsonArray viele;
         for (int i = 0; i < 20; ++i)
             viele.append(QJsonObject{{"rolle", "R"}, {"name", QString::number(i)}});

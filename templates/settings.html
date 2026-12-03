@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.5 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.6 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -107,7 +107,7 @@ input[type="color"] { width: 50px; height: 32px; padding: 2px; background: var(-
 .card:hover { background: #272833; border-left-color: #fff; } .card b { display: block; font-size: 19px; font-weight: 900; text-transform: uppercase; } .card span { color: var(--dim); font-size: 14px; } .card.on { background: #fff; color: #0b0c10; border-left-color: var(--yellow); } .card.on span { color: #4a4b58; } .card .del { position: absolute; top: 8px; right: 8px; }
 .lst > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--void); } .lst > div:nth-child(even) { background: var(--alt); } .lst .nm { flex: 1; min-width: 0; font-weight: 700; } .lst small { display: block; color: var(--dim); font-weight: 400; }
 .band { flex: none; width: 40px; height: 24px; background: var(--key); } .tag { font-weight: 700; font-size: 13px; color: var(--dim); background: var(--key); padding: 1px 9px; white-space: nowrap; } .tag.own { color: #0b0c10; background: #fff; } .tag.run { color: #0b0c10; background: var(--green); }
-.np { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; } .np-z { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; } .np-z .inp { width: 100%; }
+.np { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; } .np-z { display: grid; grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; } .np-z .inp { width: 100%; } .np-z input[type="color"] { width: 40px; height: 34px; }
 .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; padding: 10px 14px 0; } .pts label { display: flex; align-items: center; gap: 6px; color: var(--dim); } .pts input { width: 100%; min-height: 34px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; }
 .logobtn { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 14px 4px 8px; background: var(--void); border: 1px solid #454652; max-width: 300px; } .logobtn img { height: 28px; max-width: 90px; object-fit: contain; }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; } .lgrid button { background: var(--pos); overflow: hidden; text-align: center; padding-bottom: 8px; } .lgrid button.on { outline: 3px solid #fff; outline-offset: -3px; } .lgrid .tw { height: 72px; display: grid; place-items: center; background: linear-gradient(90deg, #16161e, #2a2a34); margin-bottom: 6px; } .lgrid .tw img { max-height: 52px; max-width: 90%; } .lgrid small { color: var(--dim); display: block; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -239,7 +239,7 @@ const TEILE = [
       h: "Das Spiel meldet seine Kamera nicht. Hier sagst du, welche meistens läuft, damit das Bild-im-Bild nicht dasselbe Auto zeigt." },
   ]],
   ["nameplate", "Nameplate", [{ k: "nameplate_order", t: "seg", o: [["rolle", "Rolle zuerst"], ["name", "Name zuerst"]], l: "Reihenfolge", h: "Zuerst heißt im F1-TV-Design links, im KERS-Design oben." },
-    { t: "custom", c: "nameplate", k: "nameplate", l: "Zeilen: Rolle und Name", s: "nameplate streamer kommentator gast name rolle" }]],
+    { t: "custom", c: "nameplate", k: "nameplate", l: "Zeilen: Farbe, Rolle und Name", s: "nameplate streamer kommentator gast name rolle farbe" }]],
 ];
 const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht im Reiter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie.",
   nameplate: "Zum Beispiel Streamer und Kommentator, beliebig viele Zeilen. Ein- und ausblenden in der Regie unter Einblendungen." };
@@ -641,15 +641,19 @@ C.points = el => {
 /* ── Nameplate: freie Zeilen Rolle / Name ── */
 C.nameplate = el => {
   const L = Array.isArray(S.nameplate) ? S.nameplate : [];
-  if (el.contains(document.activeElement) && el._n === L.length) return;     // beim Tippen nicht neu bauen
+  if (el.contains(document.activeElement) && el._n === L.length) {          // beim Tippen nicht neu bauen, nur Farben nachziehen
+    el.querySelectorAll('[data-f="farbe"]').forEach((inp, i) => { if (inp !== document.activeElement && L[i] && L[i].farbe) inp.value = L[i].farbe; });
+    return;
+  }
   el._n = L.length;
   setHtml(el, `<div class="np">` + L.map((z, i) => `<div class="np-z">`
+      + `<input type="color" data-np="${i}" data-f="farbe" value="${esc(z.farbe || "#888888")}" aria-label="Farbe der Zeile ${i + 1}" title="Farbe der Zeile, wie eine Teamfarbe">`
       + `<input class="inp" data-np="${i}" data-f="rolle" maxlength="30" placeholder="Rolle, z. B. Streamer" value="${esc(z.rolle)}" aria-label="Rolle in Zeile ${i + 1}">`
       + `<input class="inp" data-np="${i}" data-f="name" maxlength="40" placeholder="Name" value="${esc(z.name)}" aria-label="Name in Zeile ${i + 1}">`
       + `<button type="button" class="mini" data-npdel="${i}" aria-label="Zeile ${i + 1} entfernen">✕</button></div>`).join("")
     + `</div><button type="button" class="mini" data-npadd${L.length >= 12 ? " disabled" : ""}>+ Zeile</button>`);
 };
-const npListe = () => (Array.isArray(S.nameplate) ? S.nameplate : []).map(z => ({ rolle: z.rolle || "", name: z.name || "" }));
+const npListe = () => (Array.isArray(S.nameplate) ? S.nameplate : []).map(z => ({ rolle: z.rolle || "", name: z.name || "", farbe: z.farbe || "" }));
 C.admin = el => once(el, `<p class="lead" style="padding-bottom:12px">Läuft das Spiel als Administrator, KERS aber nicht, blockt Windows die Tasten ohne Meldung. Dann beide gleich starten.</p>`);
 
 /* ── OBS ── */

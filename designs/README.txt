@@ -3,7 +3,7 @@ KERS Subsystems – eigenes Design
 
 Dieser Ordner ist ein Design für das Desktop-HUD (und das OBS-Fenster). KERS
 findet ihn unter  data\designs\<Ordnername>  neben KERS_Subsystems.exe.
-Auswählen: /settings → Design. Nach einer Änderung an den Dateien im
+Auswählen: /settings → Aussehen → Design. Nach einer Änderung an den Dateien im
 Schaltbrett „Neu laden“ drücken – dann ist sie sofort zu sehen.
 
 ⚠ Ein Design enthält QML, also Programmcode. Installiere nur Designs von

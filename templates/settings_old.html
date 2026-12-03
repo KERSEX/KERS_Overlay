@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<!-- KERS-VERSION: 0.0.11 — Einstellungen
+     Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
+     ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<!-- viewport-fit=cover: nur damit liefert env(safe-area-inset-*) ueberhaupt Werte. Die
+     Navi-Leiste der Android-App rechnet damit ihren Abstand zur Gestenleiste aus. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KERS Overlay – Einstellungen</title>
+<link rel="icon" href="/static/brand/Icon.ico" type="image/x-icon">
+<link rel="apple-touch-icon" href="/static/brand/Icon.png">
+<style>
+:root{ --bg:#0f0f14; --card:#181820; --line:rgba(255,255,255,.09); --txt:#e9e9f0; --muted:#8e8e9e;
+       --red:#e10600; --green:#00e676; --yellow:#ffcc00; }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:'Segoe UI',system-ui,sans-serif;padding:26px 16px 90px}
+.wrap{max-width:760px;margin:0 auto}
+h1{font-size:26px;font-weight:800;letter-spacing:1px;border-bottom:2px solid var(--red);padding-bottom:12px}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
+.status{position:fixed;top:14px;right:16px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;
+        background:rgba(0,230,118,.15);color:var(--green);opacity:0;transition:opacity .3s;z-index:10}
+.status.show{opacity:1}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:16px}
+.grp h2{font-size:14px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.row:last-child{border-bottom:none}
+.row label{font-size:14px;flex:1}
+.row label small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+/* Toggle */
+.tgl{position:relative;width:46px;height:25px;border-radius:14px;background:rgba(255,255,255,.13);cursor:pointer;transition:background .25s;flex-shrink:0}
+.tgl.on{background:var(--green)}
+.tgl::after{content:"";position:absolute;top:2.5px;left:2.5px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .25s}
+.tgl.on::after{left:23.5px}
+/* Slider + Zahl */
+.ctl{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.ctl input[type=range]{width:150px;accent-color:var(--red)}
+.ctl .val{font-variant-numeric:tabular-nums;font-size:13px;font-weight:700;min-width:52px;text-align:right}
+.ctl input[type=number]{width:70px;background:#101016;border:1px solid var(--line);border-radius:6px;color:#fff;padding:5px 8px;font-size:13px;text-align:right}
+.ctl select.sel{background:#101016;border:1px solid var(--line);border-radius:6px;color:#fff;padding:6px 9px;font-size:13px;cursor:pointer}
+/* ⚠ .ebfoot mitnehmen: der Knopf unter der Ebenen-Liste steht NICHT in einer
+   .ctl-Zeile und waere sonst ein nackter Browser-Knopf. */
+.ctl .mini,.ebfoot .mini{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:6px;color:var(--muted);
+           padding:5px 10px;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0}
+.ctl .mini.on{background:var(--green);border-color:var(--green);color:#053}
+/* K18: Farbwähler mit „Standard"-Zustand (leer = Fallback auf Akzent/Team-Farbe) */
+.colorcombo{gap:8px}
+.colorcombo input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer}
+.colorcombo .cstate{font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted);min-width:66px;text-align:right}
+.colorcombo.set .cstate{color:var(--txt);font-weight:700}
+.colorcombo .cclear{width:28px;height:28px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.05);color:var(--muted);font-size:12px;cursor:pointer}
+/* Logo-Auswahl: Kachel-Galerie statt Dateinamen-Dropdown — man will das Bild sehen, nicht den Namen */
+.logobtn{display:flex;align-items:center;gap:9px;background:#101016;border:1px solid var(--line);border-radius:8px;
+         padding:6px 10px;cursor:pointer;color:var(--txt);font-size:13px;width:210px}
+.logobtn img{height:24px;max-width:80px;object-fit:contain;flex-shrink:0}
+.logobtn .lb-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.logobtn .lb-chev{color:var(--muted);font-size:10px;flex-shrink:0}
+/* Vorschau: Mini-Nachbau der Tower-Kopfzeile, damit Position und Höhe sofort sichtbar sind */
+.logoprev{margin:10px 0 2px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.logoprev .pv-head{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:52px;
+                   background:linear-gradient(90deg,rgba(22,22,30,1) 0%,rgba(40,40,50,1) 100%);
+                   border-bottom:3px solid var(--red)}
+.logoprev .pv-title{font-size:19px;font-weight:800;letter-spacing:1.5px;white-space:nowrap}
+.logoprev img{object-fit:contain;max-width:160px}
+.logoprev img.pv-left{order:-1}
+.logoprev img.pv-right{order:9;margin-left:auto}
+.logoprev .pv-note{padding:7px 14px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.02)}
+/* Modal mit der Galerie */
+.lmodal{position:fixed;inset:0;background:rgba(0,0,0,.74);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.lmodal.open{display:flex}
+.lmodal .box{background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(780px,100%);
+             max-height:86vh;display:flex;flex-direction:column;overflow:hidden}
+.lmodal .lh{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.lmodal .lh h3{font-size:15px;font-weight:800;letter-spacing:1px;flex:1}
+.lmodal .lclose{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;color:var(--txt);
+                padding:6px 13px;font-size:13px;cursor:pointer}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;padding:16px;overflow-y:auto}
+.ltile{background:linear-gradient(90deg,rgba(22,22,30,1) 0%,rgba(40,40,50,1) 100%);
+       border:2px solid var(--line);border-radius:10px;padding:10px 8px;cursor:pointer;text-align:center}
+.ltile.sel{border-color:var(--green)}
+.ltile .tw{height:64px;display:flex;align-items:center;justify-content:center}
+.ltile .tw img{max-width:100%;max-height:64px;object-fit:contain}
+.ltile .tw .none{color:var(--muted);font-size:26px}
+.ltile .tn{font-size:11px;color:var(--muted);margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ltile.sel .tn{color:var(--txt);font-weight:700}
+.lempty{padding:24px 18px;color:var(--muted);font-size:13px;line-height:1.7}
+.lempty code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px;color:var(--txt)}
+.colorcombo:not(.set) .cclear{visibility:hidden}
+/* Layout: je Baustein ein aufklappbarer Block */
+.lhint{color:var(--muted);font-size:12px;line-height:1.6;margin:-4px 0 12px}
+.lay .ctl input[type=range]{width:120px}
+.lay .ctl .val{min-width:46px}
+/* ⚠ Die Marke "eigene Position" sitzt am .cnt im Kopf des Bausteins. Hier stand
+   frueher eine Regel fuer ein .lstd, das es im Markup gar nicht mehr gibt - die
+   Marke blieb deshalb immer grau. */
+.subhead .cnt.eigen{color:var(--yellow)}
+/* Die beiden langen Listen sind eigene Klappgruppen. Ohne sie ist der
+   Layout-Abschnitt 13 Bausteinkoepfe plus 13 Ebenenzeilen lang, und man scrollt
+   an allem darunter vorbei. Etwas kraeftiger als die Koepfe DARIN, damit die
+   Verschachtelung zu sehen ist. */
+.laygrp > .subhead{background:rgba(255,255,255,.07)}
+.laygrp > .subbody{padding:10px 2px 2px}
+.laygrp > .subbody > .lhint{margin:0 0 12px}
+/* Ebenen-Liste: eine Zeile je Baustein, vorn oben */
+.ebenen{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.erow{display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(255,255,255,.02);
+      border-bottom:1px solid rgba(255,255,255,.05)}
+.erow:last-child{border-bottom:none}
+.erow .enum{min-width:22px;text-align:right;flex-shrink:0;font-size:11px;color:var(--muted);
+            font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+.erow .ename{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;
+             text-overflow:ellipsis;white-space:nowrap}
+.erow .ez{flex-shrink:0;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;
+          font-family:ui-monospace,Consolas,monospace}
+.erow .ez.eigen{color:var(--yellow)}
+/* Knopf gross genug fuers Handy — die Liste wird auch vom Telefon aus sortiert */
+.ebtn{width:32px;height:32px;flex-shrink:0;border-radius:8px;border:1px solid var(--line);
+      background:rgba(255,255,255,.05);color:var(--txt);font-size:12px;line-height:1;cursor:pointer}
+.ebtn:disabled{opacity:.25;cursor:default}
+.ebtn:active:not(:disabled){transform:scale(.94)}
+.ebfoot{margin-top:10px}
+/* Streckenliste: je Zeile Name, Herkunft, Groesse und ein Loeschen-Knopf */
+.trk{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.05)}
+.trk:last-child{border-bottom:none}
+.trk .tkfarbe{width:22px;height:14px;border-radius:3px;flex-shrink:0;border:1px solid rgba(255,255,255,.12)}
+.trk .tkname{flex:1;min-width:0;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk .tkname small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.trk .tkq{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+          padding:2px 6px;border-radius:4px;background:rgba(255,255,255,.06);color:var(--muted);flex-shrink:0}
+.trk .tkq.eigen{background:rgba(0,213,106,.16);color:#6ff0a8}
+.trk.aktiv{background:rgba(225,6,0,.08)}
+.trk .tkdel{width:24px;height:24px;border-radius:6px;border:0;background:rgba(255,255,255,.06);
+            color:var(--muted);font-size:13px;cursor:pointer;flex-shrink:0}
+.trk .tkdel:hover,.trk .tkdel.arm{background:rgba(225,6,0,.75);color:#fff}
+.trk .tkdel:disabled{opacity:.25;cursor:default}
+/* Presets */
+.presets{display:flex;gap:10px;flex-wrap:wrap}
+.pbtn{flex:1;min-width:110px;padding:12px;border-radius:10px;border:2px solid var(--line);background:rgba(255,255,255,.03);
+      color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:border .25s, box-shadow .25s;text-align:center}
+.pbtn small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:3px}
+.pbtn.active{border-color:var(--red);box-shadow:0 0 14px rgba(225,6,0,.35)}
+.pnote{margin-top:10px;font-size:12px;color:var(--yellow);text-align:center;min-height:15px}
+/* ── Eigene Presets ── */
+.psub{margin:18px 0 10px;font-size:13px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.psub small{display:block;margin-top:4px;font-size:11px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--muted);line-height:1.5}
+/* Eigenes Preset: wie .pbtn, aber mit Platz fuer den Loeschen-Knopf rechts oben */
+.upbtn{position:relative;flex:1;min-width:110px;padding:12px 26px 12px 12px;border-radius:10px;border:2px solid var(--line);
+       background:rgba(255,255,255,.03);color:#fff;font:inherit;font-weight:700;font-size:13px;text-align:left;cursor:pointer}
+.upbtn small{display:block;font-weight:400;font-size:11px;color:var(--muted);margin-top:3px}
+.upbtn.active{border-color:var(--red);box-shadow:0 0 14px rgba(225,6,0,.35)}
+.updel{position:absolute;top:4px;right:4px;width:22px;height:22px;line-height:20px;text-align:center;
+       border-radius:6px;border:0;background:rgba(255,255,255,.06);color:var(--muted);font-size:13px;cursor:pointer}
+.updel:hover,.updel.arm{background:rgba(225,6,0,.75);color:#fff}
+.psave{display:flex;gap:8px;margin-top:12px}
+.psave input{flex:1;min-width:0;padding:11px 12px;border-radius:9px;border:1px solid var(--line);
+             background:rgba(0,0,0,.35);color:#fff;font:inherit;font-size:13px}
+.psave button{padding:11px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(80,150,255,.14);
+              color:#cfe0ff;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.psave button:active{transform:scale(.98)}
+.pempty{font-size:12px;color:var(--muted);padding:4px 2px}
+/* ── WM-Punkte (ab 0.3.1) ── */
+.ptsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;margin-top:2px}
+.ptsgrid label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);text-align:center}
+.ptsgrid input{width:100%;padding:8px 4px;border-radius:7px;border:1px solid var(--line);background:rgba(0,0,0,.35);
+               color:#fff;font:inherit;font-size:14px;text-align:center}
+.ptsgrid input::placeholder{color:rgba(255,255,255,.22)}
+/* ── Versionen ── */
+.vrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.vrow:last-child{border-bottom:none}
+.vname{flex:1;min-width:0;font-size:13.5px;font-family:ui-monospace,Consolas,monospace}
+.vname small{display:block;font-family:'Segoe UI',system-ui,sans-serif;font-size:11.5px;color:var(--muted);margin-top:1px}
+.vver{font-variant-numeric:tabular-nums;font-size:14px;font-weight:800;letter-spacing:.5px;color:var(--txt);
+      background:rgba(255,255,255,.06);border-radius:6px;padding:3px 9px;flex-shrink:0}
+.vver.miss{color:var(--yellow);font-weight:600;font-size:12px}
+.vmeta{font-size:11px;color:var(--muted);text-align:right;min-width:132px;flex-shrink:0;
+       font-family:ui-monospace,Consolas,monospace}
+.vrow.stale .vver{background:rgba(225,6,0,.22);color:#ff8a80}
+.vnote{margin-top:12px;font-size:12.5px;line-height:1.6;color:var(--yellow);
+       background:rgba(255,204,0,.10);border-radius:8px;padding:9px 12px}
+.vnote:empty{display:none}
+@media (max-width:520px){ .vmeta{display:none} }
+/* K17: Untergruppen der Komponenten-Schalter (auf-/zuklappbar) */
+.sub + .sub{margin-top:10px}
+.subhead{width:100%;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+         border-radius:8px;color:var(--txt);padding:9px 11px;font-size:12px;font-weight:700;letter-spacing:1.5px;
+         text-transform:uppercase;cursor:pointer;text-align:left}
+.subhead .arrow{color:var(--muted);font-size:10px;transition:transform .2s}
+.sub.closed .subhead .arrow{transform:rotate(-90deg)}
+.subhead .cnt{margin-left:auto;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:0;text-transform:none}
+.subbody{padding:0 2px}
+.sub.closed .subbody{display:none}
+.reset{margin-top:22px;width:100%;padding:11px;border-radius:10px;border:1px solid rgba(225,6,0,.5);background:rgba(225,6,0,.10);
+       color:#ff8a80;font-size:13px;font-weight:700;cursor:pointer}
+.hint{margin-top:14px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="status" id="status">✓ Gespeichert</div>
+<div class="wrap">
+  <h1>Overlay-Einstellungen<small>Änderungen wirken sofort im laufenden Overlay — auch von Laptop/Handy aus (http://&lt;PC-IP&gt;:5100/settings)</small></h1>
+
+  <div class="grp">
+    <h2>Layout-Presets</h2>
+    <div class="presets" id="presets"></div>
+    <div class="pnote" id="presetNote"></div>
+
+    <h3 class="psub">Eigene Presets<small>Sichert ALLE Einstellungen unter einem Namen — auch Deckkraft, Skalierung, Farben und Logo. Liegt auf dem Server, ist also auch vom Handy aus da.</small></h3>
+    <div class="presets" id="userPresets"></div>
+    <!-- Bewusst ein Eingabefeld statt prompt(): die Android-WebView bricht prompt()
+         standardmäßig ab (onJsPrompt), der Speichern-Knopf täte auf dem Handy sonst nichts. -->
+    <div class="psave">
+      <input type="text" id="presetName" maxlength="30" placeholder="Name, z.B. „Rennen kompakt“" autocomplete="off">
+      <button type="button" id="presetSave">Aktuellen Stand sichern</button>
+    </div>
+    <div class="pnote" id="presetErr"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Komponenten</h2>
+    <div id="toggles"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Layout</h2>
+
+    <div class="sub laygrp" data-g="laygrp:teile">
+      <button class="subhead" type="button"><span class="arrow">▾</span>Bausteine<span class="cnt" id="layCnt"></span></button>
+      <div class="subbody">
+        <p class="lhint">Jeder Baustein hängt an einem Ankerpunkt und bekommt von dort einen Versatz —
+          so bleibt er beim Wechsel der Fenstergröße an seiner Ecke. Solange „Standard“ dasteht, gilt
+          die eingebaute Position; sie ist bei manchen Bausteinen beweglich (der Tower folgt der
+          Strafen-Seite, die Trackmap der Trackmap-Position, die Pit-Projektion weicht dem Onboard aus).
+          Sobald du etwas verstellst, gilt dein Wert.</p>
+        <div id="layout"></div>
+      </div>
+    </div>
+
+    <div class="sub laygrp" data-g="laygrp:ebenen">
+      <button class="subhead" type="button"><span class="arrow">▾</span>Ebenen<span class="cnt" id="ebCnt"></span></button>
+      <div class="subbody">
+        <p class="lhint">Wer weiter oben steht, liegt im Bild vorn. Das Umsortieren ändert NUR die Ebene —
+          Ankerpunkt, Versatz und Größe bleiben, wie sie sind, auch bei den Bausteinen, die noch auf
+          „Standard“ stehen.</p>
+        <div id="ebenen" class="ebenen"></div>
+        <div class="ebfoot"><button type="button" class="mini" id="ebReset">Ebenen auf Standard</button></div>
+      </div>
+    </div>
+
+    <h3 class="psub">Eigene Layouts<small>Sichert nur die Anordnung: Ankerpunkt, Versatz, Ebene und Größe je Baustein. Farben, Deckkraft und Schalter bleiben unberührt — dafür sind die Presets ganz oben da. Liegt auf dem Server, ist also auch vom Handy aus da.</small></h3>
+    <div class="presets" id="userLayouts"></div>
+    <div class="psave">
+      <input type="text" id="layoutName" maxlength="30" placeholder="Name, z.B. „Rennen 16:9“" autocomplete="off">
+      <button type="button" id="layoutSave">Aktuelles Layout sichern</button>
+    </div>
+    <div class="pnote" id="layoutErr"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Leaderboard-Tower</h2>
+    <div class="row"><label>Skalierung<small>Der Tower wird immer an die Bildhöhe eingepasst. Der Regler dreht relativ dazu: 1.00 = wie „Auto", 1.20 = 20 % größer, 0.80 = 20 % kleiner</small></label>
+      <div class="ctl">
+        <button type="button" class="mini" id="scaleAuto">Auto</button>
+        <input type="range" min="0.5" max="2" step="0.02" data-k="scale"><span class="val" data-v="scale"></span>
+      </div></div>
+    <div class="row"><label>Deckkraft<small>Wie undurchsichtig die Panels sind. 1.00 = wie bisher, kleiner = mehr Gameplay scheint durch, ab 1.25 komplett deckend. Gilt für Tower, Boxen, Onboard usw.</small></label>
+      <div class="ctl"><input type="range" min="0.4" max="1.25" step="0.05" data-k="opacity"><span class="val" data-v="opacity"></span></div></div>
+    <div class="row"><label>Schrift-Kontur<small>Dunkler Rand um jedes Zeichen. 0 = aus wie bisher. Die Schrift selbst ist immer voll deckend — unlesbar wird sie bei niedriger Deckkraft nur, weil der dunkle Grund dahinter verschwindet. Genau dagegen ist dieser Regler.</small></label>
+      <div class="ctl"><input type="range" min="0" max="1" step="0.05" data-k="text_outline"><span class="val" data-v="text_outline"></span></div></div>
+    <div class="row"><label>Zeilen (Top-N)<small>0 = alle Fahrer anzeigen</small></label>
+      <div class="ctl"><input type="number" min="0" max="24" step="1" data-k="rows"></div></div>
+    <div class="row"><label>Ergebnis halten<small>Sekunden, die das letzte Q/R-Ergebnis nach Session-Ende stehen bleibt</small></label>
+      <div class="ctl"><input type="number" min="0" max="3600" step="30" data-k="holds"></div></div>
+    <div class="row"><label>Battle-Schwelle<small>Abstand in Sekunden, ab dem zwei Autos als „Battle" gelten</small></label>
+      <div class="ctl"><input type="range" min="0.5" max="3" step="0.1" data-k="battlethresh"><span class="val" data-v="battlethresh"></span></div></div>
+    <div class="row"><label>Damage blinkt ab<small>% Flügelschaden, ab dem das Icon pulsiert</small></label>
+      <div class="ctl"><input type="range" min="30" max="90" step="5" data-k="dmgcrit"><span class="val" data-v="dmgcrit"></span></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>Trackmap</h2>
+    <div class="row"><label>Trackmap anzeigen<small>Master-Schalter für die Minimap</small></label><div class="tgl" data-k="map"></div></div>
+    <div class="row"><label>Größe (px)</label>
+      <div class="ctl"><input type="range" min="200" max="640" step="10" data-k="mapsize"><span class="val" data-v="mapsize"></span></div></div>
+    <div class="row"><label>Drehung (°)<small id="mapRotHint">Wird bei der laufenden Strecke hinterlegt — beim nächsten Mal steht die Karte gleich richtig.</small></label>
+      <div class="ctl"><input type="range" min="0" max="359" step="1" data-k="maprot"><span class="val" data-v="maprot"></span></div></div>
+    <div class="row"><label>Horizontal spiegeln<small>Wird ebenfalls je Strecke gemerkt.</small></label><div class="tgl" data-k="mapflip"></div></div>
+    <div class="row"><label>Position</label>
+      <!-- "oben links" und "links mitte" fehlen bewusst: dort steht der Tower,
+           die Trackmap wuerde ihn verdecken. -->
+      <div class="ctl"><select class="sel" data-sel="mapcorner">
+        <option value="tc">oben mitte</option><option value="tr">oben rechts</option>
+        <option value="rc">rechts mitte</option>
+        <option value="bl">unten links</option><option value="bc">unten mitte</option><option value="br">unten rechts</option>
+      </select></div></div>
+    <div class="row"><label>Punktgröße (Autos)</label>
+      <div class="ctl"><input type="range" min="0.5" max="2.5" step="0.1" data-k="dotsize"><span class="val" data-v="dotsize"></span></div></div>
+    <div class="row"><label>Positions-Nummern</label><div class="tgl" data-k="mapnumbers"></div></div>
+    <div class="row"><label>Marshal-Flaggen / Sektorfarben</label><div class="tgl" data-k="mapflags"></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>Banner &amp; Einblendungen</h2>
+    <div class="row"><label>Lower-Third Dauer (s)</label>
+      <div class="ctl"><input type="range" min="2" max="10" step="0.5" data-k="ltdur"><span class="val" data-v="ltdur"></span></div></div>
+    <div class="row"><label>Fastest-Lap-Banner Dauer (s)</label>
+      <div class="ctl"><input type="range" min="2" max="10" step="0.5" data-k="flbdur"><span class="val" data-v="flbdur"></span></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>Branding</h2>
+    <div class="row"><label>Titel<small>Text-Slot oben im Tower-Header (leer = aus)</small></label>
+      <div class="ctl"><input type="text" data-str="brand_title" placeholder="KERS F1 OVERLAY" style="width:190px;padding:6px 8px"></div></div>
+    <div class="row"><label>Logo im Tower<small>Eigene Bilder in <code id="logoDir">data\logos</code> legen (neben der EXE) — sie erscheinen hier von selbst</small></label>
+      <div class="ctl"><button type="button" class="logobtn" id="logoBtn">
+        <img id="logoBtnImg" alt="" style="display:none">
+        <span class="lb-name" id="logoBtnName">— kein Logo —</span><span class="lb-chev">▼</span>
+      </button></div></div>
+    <div class="logoprev" id="logoPrev">
+      <div class="pv-head"><img id="pvLogo" alt="" style="display:none"><span class="pv-title">RUNDE 5 / 18</span></div>
+      <div class="pv-note">Vorschau der Tower-Kopfzeile</div>
+    </div>
+    <div class="psave"><button type="button" id="logoOpen" style="background:rgba(255,255,255,.06);color:var(--txt)">Logos-Ordner öffnen</button></div>
+    <div class="row"><label>Logo-Position</label>
+      <div class="ctl"><select class="sel" data-sel="tower_logo_pos">
+        <option value="left">oben links</option><option value="right">oben rechts</option>
+      </select></div></div>
+    <div class="row"><label>Logo-Höhe (px)</label>
+      <div class="ctl"><input type="range" min="16" max="90" step="2" data-k="tower_logo_h"><span class="val" data-v="tower_logo_h"></span></div></div>
+    <div class="row"><label>Akzentfarbe<small>färbt die roten Akzente im ganzen Overlay</small></label>
+      <div class="ctl"><input type="color" data-str="brand_accent" style="width:48px;height:32px;padding:0;border:none;background:none"></div></div>
+    <div class="row"><label>Header-Streifen<small>Linie unter dem Tower-Header — aus = Akzentfarbe</small></label>
+      <div class="ctl colorcombo" data-color="header_color">
+        <span class="cstate">Standard</span><input type="color" class="cpick">
+        <button type="button" class="cclear" title="auf Akzentfarbe zurück">✕</button></div></div>
+    <div class="row"><label>Row-Streifen<small>linker Balken der Zeilen — aus = Team-Farbe</small></label>
+      <div class="ctl colorcombo" data-color="row_color">
+        <span class="cstate">Standard</span><input type="color" class="cpick">
+        <button type="button" class="cclear" title="auf Team-Farbe zurück">✕</button></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>Design (Desktop-HUD)</h2>
+    <p class="lhint">Wie das HUD und das OBS-Fenster aussehen. Die Browserquelle übernimmt nur die Farben.
+      Eigene Designs liegen als Ordner unter <code id="designDir">data\designs</code> — am einfachsten ein
+      vorhandenes kopieren und dort umbauen (Anleitung liegt als README.txt bei).</p>
+    <div class="row"><label>Design<small id="designDesc">—</small></label>
+      <div class="ctl"><select class="sel" id="designSel" data-sel="design"></select></div></div>
+    <div class="psave"><input id="designName" placeholder="Name für die Kopie, z. B. Mein F1 TV" maxlength="40">
+      <button type="button" id="designCopy">Als eigenes Design kopieren</button></div>
+    <div class="psave"><button type="button" id="designOpen" style="background:rgba(255,255,255,.06);color:var(--txt)">Designs-Ordner öffnen</button></div>
+    <div class="vnote" id="designNote"></div>
+  </div>
+
+  <div class="grp">
+    <h2>VirtualCam</h2>
+    <div class="row"><label>Bildrate<small>Höchstens so viele Bilder pro Sekunde für das Bild-im-Bild (an/aus und Kamera in der Regie) — „Bildschirm“ = jedes Bild des Monitors, am flüssigsten; weniger spart Grafiklast</small></label>
+      <div class="ctl"><select class="sel" data-sel="vcam_fps">
+        <option value="0">Bildschirm (flüssigste)</option>
+        <option value="20">20</option>
+        <option value="25">25</option>
+        <option value="30">30</option>
+        <option value="40">40</option>
+        <option value="60">60</option>
+        <option value="120">120</option>
+      </select></div></div>
+    <div class="row"><label>Spielkamera im Stream<small>Was die Kamera im Spiel zeigt, zeigt das Bild-im-Bild nie. Das Spiel meldet seine Kamera nicht — hier sagst du, welche meistens läuft. Bei Onboard dürfen Autos dicht hinter dem Kamera-Auto ins Bild-im-Bild, bei TV-Kameras nicht. „Ignorieren“ sperrt nichts: Das Bild-im-Bild darf alles zeigen, auch das Kamera-Auto.</small></label>
+      <div class="ctl"><select class="sel" data-sel="vcam_spielkamera">
+        <option value="tv">TV-Kameras (120 m vor/hinter, 60 m Luftlinie)</option>
+        <option value="verfolger">Verfolger / Heli (120 m vor, 30 m hinter)</option>
+        <option value="onboard">Onboard / Cockpit (100 m vor, 15 m hinter)</option>
+        <option value="ignorieren">Ignorieren (alles zeigen)</option>
+      </select></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>WM-Stand</h2>
+    <div class="row"><label>Datei<small>eine <code>.json</code> aus dem Ordner des Programms</small></label>
+      <div class="ctl"><select class="sel" id="champSel" data-sel="champ_file"></select></div></div>
+    <div class="vnote" id="champNote"></div>
+    <div class="row"><label>Anzeige<small>Fahrer-WM, Team-WM oder im Wechsel alle 8 Sekunden</small></label>
+      <div class="ctl"><select class="sel" data-sel="champ_view">
+        <option value="drivers">Fahrer</option>
+        <option value="teams">Teams</option>
+        <option value="wechsel">Wechsel</option>
+      </select></div></div>
+    <div class="row"><label>Punkte pro Platz<small>gelten für die gewählte Datei und stehen in ihr
+      (<code>points_system</code>) — alle Felder leer = Standard 25-18-15-12-10-8-6-4-2-1</small></label></div>
+    <div class="ptsgrid" id="ptsGrid"></div>
+    <div class="psave"><button type="button" id="ptsSave">Punkte speichern</button>
+      <button type="button" id="ptsStd" style="background:rgba(255,255,255,.06);color:var(--txt)">Standard</button></div>
+    <div class="vnote" id="ptsNote"></div>
+  </div>
+
+  <div class="grp">
+    <h2>OBS-Steuerung</h2>
+    <p class="lhint">Die Regie kann OBS steuern: Szenen, Quellen, Audio, Stream und Aufnahme. KERS verbindet sich
+      dafür über den WebSocket-Server von OBS (in OBS unter <em>Werkzeuge → WebSocket-Server-Einstellungen</em>
+      einschalten). Einstellen lässt sich das nur am PC mit KERS — das Passwort bleibt verschlüsselt auf diesem PC.</p>
+    <div class="row"><label>Verbinden<small id="obsState">—</small></label>
+      <div class="tgl" id="obsEnabled" title="KERS verbindet sich mit OBS"></div></div>
+    <div class="row"><label>Adresse<small>127.0.0.1, wenn OBS auf diesem PC läuft</small></label>
+      <div class="ctl"><input class="sel" id="obsHost" style="width:150px" maxlength="253"></div></div>
+    <div class="row"><label>Port<small>Vorgabe in OBS: 4455</small></label>
+      <div class="ctl"><input class="sel" id="obsPort" type="number" min="1" max="65535" style="width:100px"></div></div>
+    <div class="row"><label>Passwort<small id="obsPwHint">leer lassen, wenn OBS keins verlangt</small></label>
+      <div class="ctl"><input class="sel" id="obsPw" type="password" autocomplete="new-password" style="width:150px"></div></div>
+    <div class="psave"><button type="button" id="obsSave">Adresse/Passwort speichern</button></div>
+    <div class="vnote" id="obsNote"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Regie — Kamera setzen</h2>
+    <p class="lhint">In <code>/regie</code> ist jede Zeile im Tower antippbar. Ein Tipp schickt dem
+      Spiel den Tastendruck der Spectator-Fahrerauswahl: 1–0 für P1–P10, Shift+1–0 für P11–P20.
+      Gedrückt wird auf dem Rechner, auf dem der <em>Server</em> läuft, und es landet im Fenster,
+      das gerade vorn ist — das Spiel muss also den Fokus haben.<br>
+      Kommt trotzdem nichts an: läuft das Spiel <b>als Administrator</b>, der Server aber nicht,
+      blockt Windows die Eingabe stillschweigend. Dann beide gleich starten.</p>
+    <div class="row"><label>Kamera-Tasten erlauben<small>Aus: <code>/api/cam</code> nimmt nichts mehr an. Der Server hört auf allen Netzwerkkarten, und das hier ist eine Tür ins laufende Spiel — deshalb abschaltbar. Die Wahl wird gespeichert.</small></label>
+      <div class="tgl" data-k="camkeys"></div></div>
+    <div class="row"><label>Taste „nächster Fahrer"<small>P21 und P22 haben im Spiel keine eigene Taste. Sie werden erreicht, indem auf P20 gesprungen und dann ein- bzw. zweimal weitergeschaltet wird. Voreingestellt <code>f8</code>. <b>Leer = beide Knöpfe bleiben aus</b>, statt eine falsche Taste ins laufende Spiel zu schicken. Erlaubt: Buchstaben, Ziffern, F1–F12 und Namen wie <code>right</code>, <code>tab</code>, <code>pagedown</code>, wahlweise mit <code>shift+</code>, <code>ctrl+</code> oder <code>alt+</code>.</small></label>
+      <div class="ctl"><input type="text" data-str="camnextkey" placeholder="f8" style="width:120px;padding:6px 8px"></div></div>
+    <div class="row"><label>Taste halten<small>Wie lange die Taste gedrückt bleibt. <b>Nicht bloß Feinschliff:</b> ein Spiel liest die Tastatur einmal je Bild — bei 60 fps alle rund 16 ms. Wird die Taste nur angetippt, fällt sie zwischen zwei Abfragen durch und im Spiel kommt gar nichts an. 60 ms sind rund vier Bilder. Höher stellen, wenn Tipps gelegentlich verpuffen.</small></label>
+      <div class="ctl"><input type="range" min="10" max="200" step="10" data-k="camholdms"><span class="val" data-v="camholdms"></span></div></div>
+  </div>
+
+  <div class="grp">
+    <h2>Strecken</h2>
+    <p class="lhint">Die Streckenkontur für die Trackmap wird aus einer Runde gelernt — es reicht,
+      dass irgendwer fährt. Einmal gelernt, bleibt sie: beim nächsten Mal steht die Karte sofort,
+      auch nach einem Neustart. Fehlt eine Strecke, fährst du sie einmal und sie ist dauerhaft da.<br>
+      ⚠ Aufgezeichnet wird das <b>bestplatzierte Auto auf der Strecke</b>. Fährt es in die Box,
+      beginnt das Lernen mit einem neuen Auto von vorn — deshalb kann es in unruhigen Sessions
+      dauern, ohne dass etwas kaputt ist.</p>
+    <div class="row"><label>Streckenname im Overlay<small>In der Regie steht er immer. Hier geht es um das Sendebild: Name im Tower-Kopf, mit den Flaggenfarben als flachem Band dahinter.</small></label>
+      <div class="tgl" data-k="trackname"></div></div>
+    <div id="tracks"></div>
+    <div class="pnote" id="trackErr"></div>
+  </div>
+
+  <div class="grp">
+    <h2>Versionen</h2>
+    <div id="versions"><div class="pempty">wird geladen…</div></div>
+    <div class="vnote" id="versionNote"></div>
+  </div>
+
+  <button class="reset" id="reset">Alles auf Standard zurücksetzen</button>
+  <div class="hint">Gespeichert wird automatisch. URL-Parameter im Overlay (z.&nbsp;B. ?map=0) überschreiben einzelne Werte weiterhin.</div>
+</div>
+
+<!-- Logo-Galerie: Kacheln auf dem gleichen Verlauf wie die echte Tower-Kopfzeile, damit man
+     bei transparenten PNGs sieht, wie das Logo dort wirklich aussieht. -->
+<div class="lmodal" id="logoModal">
+  <div class="box">
+    <div class="lh"><h3>Logo wählen</h3><button type="button" class="lclose" id="logoClose">Schließen</button></div>
+    <div id="logoBody"></div>
+  </div>
+</div>
+
+<script>
+// K17: Schalter thematisch gruppiert — [Gruppen-Id, Überschrift, [[Key, Label, Beschreibung], …]]
+// „map“ steht bewusst NICHT hier, sondern als Master-Schalter oben in der Trackmap-Gruppe.
+const TOGGLE_GROUPS = [
+  ["lb", "Leaderboard", [
+    ["tower",      "Leaderboard-Tower",       "die Haupttabelle links"],
+    ["damage",     "Damage-Icons",            "Flügelschaden im Tower"],
+    ["comeback",   "Comeback-Badge",          "▲/▼ Plätze seit dem Start (im Rennen)"],
+    ["pbflash",    "Bestrunde-Flash",         "Zeile blitzt grün (persönl. Best) / lila (Session-Best)"],
+    ["penside",    "Strafen rechts",          "Aus: Strafen-Pillen hängen links aus der Zeile. An: rechts, auf der Seite der Zielflagge.", "swap:left:right"],
+    ["penhidefinish","Strafen bei Zielflagge aus","Sobald die Zielflagge steht, verschwinden die Pillen. Aus: sie rücken hinter die Flagge. Wirkt nur, wenn die Strafen rechts stehen."],
+    ["podiumstil", "Podiumszahlen mit Metallverlauf", "Aus: schlichte Ziffern in Gold, Silber und Bronze — genauso scharf wie P4 abwärts. An: Metallverlauf mit Glanz-Sweep.", "swap:flat:metal"],
+  ]],
+  ["battle", "Battles & Strategie", [
+    // Regler statt Schalter: die Anzahl schliesst das Ein/Aus mit ein (0 = aus).
+    // Der frühere Schalter "battles" ist damit ersetzt — er wird beim Ziehen
+    // mitgeschrieben (siehe input-Handler), damit das Web-Overlay, das ihn
+    // weiterhin liest, nicht stehen bleibt.
+    ["battleboxes", "Battle-Boxen",        "Wie viele Kämpfe gleichzeitig unten mittig stehen. 0 = aus, links immer der höchste Positionskampf.", "range"],
+    ["hotlapboxes", "Hotlap-Boxen (Quali)", "Wie viele fliegende Runden gleichzeitig stehen. 0 = aus.", "range"],
+    ["battledir",   "Battle-Boxen stapeln", "Aus: nebeneinander. An: übereinander, der höchste Kampf oben.", "swap:row:column"],
+    ["pred",       "Kampf-Countdown",         "Vorhersage „Kampf in X Runden“ über der Battle-Box"],
+    ["fresh",      "Frische-Reifen (Battle)", "„−N Rnd“ am Jäger mit deutlich frischeren Reifen"],
+    ["undercut",   "Undercut-Alarm",          "Meldung bei Undercut-Versuchen"],
+    ["pitproj",    "Pit-Projektion (auto)",   "„nach Boxenstopp P?“ für den Kamera-Fahrer mit alten Reifen"],
+    ["strat",      "Reifenstrategie im Lower-Third","Stint-Verlauf + Reifenalter beim Kamera-Fahrer"],
+  ]],
+  ["ob", "Onboard", [
+    ["onboard",    "Onboard-Telemetrie",      "Speed / Gas / Bremse unten links"],
+    ["deltabar",   "Live-Delta im Onboard",   "Delta zur persönlichen Bestrunde (Quali, auf der Hotlap)"],
+    ["ampel",      "Sektor-Ampel im Onboard", "3 Segmente lila/grün/gelb je Sektor (Quali, auf der Hotlap)"],
+  ]],
+  ["banner", "Banner & Meldungen", [
+    ["lights",     "Start-Ampel",             "5 Lichter + Lights Out"],
+    ["msgs",       "Rennleitungs-Meldungen",  "Strafen, Track-Limits usw. oben mittig"],
+    ["flbanner",   "Fastest-Lap-Banner",      "großes lila Banner bei schnellster Runde"],
+    ["lowerthird", "Lower-Third",             "Namensleiste beim Kamerawechsel"],
+    ["ticker",     "Wetter-Ticker",           "Wetter/Vorhersage im Kopfbereich"],
+  ]],
+  ["quali", "Quali", [
+    ["danger",     "Gefahrenzone (Quali)",    "Countdown für den Fahrer am Elimination-Strich"],
+  ]],
+];
+const PRESETS = {
+  voll:    { label:"Voll",    desc:"alles an",                 set:{ tower:true,battles:true,map:true,onboard:true,lights:true,damage:true,msgs:true,flbanner:true,lowerthird:true,undercut:true,ticker:true,deltabar:true,ampel:true,pred:true,danger:true,comeback:true,pbflash:true,fresh:true,strat:true,pitproj:true,rows:0,battleboxes:4,hotlapboxes:4 } },
+  kompakt: { label:"Kompakt", desc:"Tower + Map + Wichtiges",  set:{ tower:true,battles:true,map:true,onboard:false,lights:true,damage:true,msgs:true,flbanner:true,lowerthird:false,undercut:false,ticker:false,deltabar:false,ampel:false,pred:true,danger:true,comeback:true,pbflash:true,fresh:true,strat:true,pitproj:true,rows:0,battleboxes:4,hotlapboxes:4 } },
+  minimal: { label:"Minimal", desc:"nur Top 10, sonst nichts", set:{ tower:true,battles:false,map:false,onboard:false,lights:true,damage:false,msgs:false,flbanner:false,lowerthird:false,undercut:false,ticker:false,deltabar:false,ampel:false,pred:false,danger:false,comeback:false,pbflash:false,fresh:false,strat:false,pitproj:false,rows:10,battleboxes:0,hotlapboxes:0 } },
+};
+
+let S = {};            // aktueller Stand vom Server
+let saveTimer = null;
+let pending = {};      // gesammelte Änderungen, bis der Debounce feuert
+let closedGrp = {};    // zugeklappte Komponenten-Gruppen (nur lokal)
+try { closedGrp = JSON.parse(localStorage.getItem("kers_setgrp") || "{}"); } catch(e) {}
+
+function flash(){ const el=document.getElementById("status"); el.classList.add("show"); clearTimeout(flash._t); flash._t=setTimeout(()=>el.classList.remove("show"),1200); }
+
+let UP = {};   // eigene Presets vom Server: {name: {settings}}
+
+/** K17: Preset-Id, die exakt zum aktuellen Stand passt — sonst "" (= benutzerdefiniert).
+ *  Eigene Presets zuerst: sie speichern ALLE Werte, treffen also genauer als die
+ *  eingebauten (die nur eine Handvoll Schalter setzen und damit schnell "zufällig" passen). */
+function matchedPreset(){
+  for(const [name,set] of Object.entries(UP))
+    if(Object.entries(set).every(([k,v]) => S[k] === v)) return "u:" + name;
+  for(const [id,p] of Object.entries(PRESETS))
+    if(Object.entries(p.set).every(([k,v]) => S[k] === v)) return id;
+  return "";
+}
+
+async function loadPresets(){
+  try{ UP = (await (await fetch("/api/presets")).json()).presets || {}; }catch(e){ UP = {}; }
+}
+
+/* ── Versionen ────────────────────────────────────────────────────────────────
+   Jede Datei trägt ihre Version selbst (main.py: __version__, HTML: KERS-VERSION-Marker).
+   Zusätzlich Änderungsdatum + Inhalts-Hash — damit sieht man auch ohne Versionssprung,
+   ob PC und Handy wirklich dieselbe Datei geladen haben.
+   Bei main.py vergleicht der Server den Hash beim Start mit dem auf der Platte: weichen
+   sie ab, wurde die Datei seither bearbeitet und der Neustart steht noch aus. */
+async function loadVersions(){
+  const box = document.getElementById("versions");
+  const note = document.getElementById("versionNote");
+  if(!box) return;
+  let d;
+  try{ d = await (await fetch("/api/version")).json(); }
+  catch(e){
+    box.innerHTML = `<div class="pempty">Versionen nicht abrufbar — läuft der Server noch mit dieser main.py? (Route /api/version ist neu, braucht einen Neustart.)</div>`;
+    if(note) note.textContent = "";
+    return;
+  }
+  // Die Version der Anwendung steht immer oben — das ist die Zahl, die auch im
+  // Schaltbrett und im Release-Tag auf GitHub steht.
+  let html = `<div class="vrow"><span class="vname">KERS Subsystems`
+           + `<small>diese Anwendung</small></span>`
+           + `<span class="vver">v${esc(d.app || "?")}</span></div>`;
+  // Die Liste der Einzeldateien nur im Dev-Betrieb: als EXE ist alles eingebacken
+  // und kann sich zur Laufzeit gar nicht ändern — dort wäre sie nur Rauschen.
+  if(!d.frozen){
+    html += (d.files || []).map(f => {
+      const ver = f.version
+        ? `<span class="vver">v${esc(f.version)}</span>`
+        : `<span class="vver miss">${esc(f.note || "keine Version")}</span>`;
+      const meta = [f.changed, f.hash ? "#" + esc(f.hash) : ""].filter(Boolean).join(" · ");
+      return `<div class="vrow${f.restart_needed ? " stale" : ""}">`
+           + `<span class="vname">${esc(f.file)}<small>${esc(f.label || "")}</small></span>`
+           + `<span class="vmeta">${meta}</span>${ver}</div>`;
+    }).join("");
+  }
+  box.innerHTML = html;
+  if(note) note.textContent = d.restart_needed
+    ? "main.py wurde seit dem Start bearbeitet — die laufende Instanz nutzt noch den alten Code. Server neu starten."
+    : "";
+}
+function presetErr(msg){
+  const el = document.getElementById("presetErr");
+  if(el) el.textContent = msg || "";
+}
+async function savePreset(name){
+  presetErr("");
+  name = (name || "").trim();
+  if(!name){ presetErr("Bitte einen Namen eingeben."); return; }
+  try{
+    const r = await fetch("/api/presets",{method:"POST",headers:{"Content-Type":"application/json"},
+                                          body:JSON.stringify({name})});
+    const j = await r.json();
+    UP = j.presets || {};
+    if(j.error){ presetErr(j.error); return; }
+    document.getElementById("presetName").value = "";
+    // Der frisch gesicherte Stand IST der aktuelle -> Markierung sofort setzen.
+    save({preset: "u:" + name}, true);
+    flash();
+  }catch(e){ presetErr("Speichern fehlgeschlagen."); }
+  renderAll();
+}
+async function deletePreset(name){
+  try{
+    const r = await fetch("/api/presets",{method:"POST",headers:{"Content-Type":"application/json"},
+                                          body:JSON.stringify({name, delete:true})});
+    UP = (await r.json()).presets || {};
+    if(S.preset === "u:" + name) save({preset: matchedPreset()}, true);
+    flash();
+  }catch(e){ presetErr("Löschen fehlgeschlagen."); }
+  renderAll();
+}
+function renderUserPresets(){
+  const box = document.getElementById("userPresets");
+  if(!box) return;
+  const cur = matchedPreset();
+  const names = Object.keys(UP);
+  box.innerHTML = names.length ? names.map(n => {
+    const set = UP[n] || {};
+    const on = Object.keys(set).filter(k => typeof set[k] === "boolean" && set[k]).length;
+    return `<button type="button" class="upbtn${cur === "u:" + n ? " active" : ""}" data-up="${esc(n)}">`
+         + `${esc(n)}<small>${on} Komponenten an</small>`
+         + `<span class="updel" data-del="${esc(n)}" title="Preset löschen">✕</span></button>`;
+  }).join("") : `<div class="pempty">Noch keine eigenen Presets — unten einen Namen eingeben und sichern.</div>`;
+}
+
+function save(patch, fromPreset, delayMs){
+  Object.assign(S, patch);
+  // K17: Preset-Markierung aus den echten Werten ableiten statt "einmal gesetzt = für immer".
+  if(!fromPreset){
+    const m = matchedPreset();
+    if(S.preset !== m){ S.preset = m; patch = {...patch, preset:m}; }
+  }
+  Object.assign(pending, patch);   // sonst verlöre der Debounce schnell aufeinanderfolgende Änderungen
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    const body = pending; pending = {};
+    try {
+      await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      flash();
+    } finally {
+      saveTimer = null;            // sonst blockiert der Cross-Device-Abgleich unten für immer
+    }
+  }, delayMs === undefined ? 250 : delayMs);   // Slider senden schneller -> direktes Feedback
+  renderAll();   // UI sofort spiegeln
+}
+
+// ⚠ Die Liste wird EINMAL gebaut und danach nur noch aufgefrischt. Frueher
+// ersetzte jede Aenderung das komplette innerHTML - mit reinen Schaltern ging
+// das, seit hier aber Schieberegler stehen nicht mehr: save() ruft renderAll(),
+// und der Regler waere beim Ziehen bei jedem Ereignis neu erzeugt worden. Er
+// haette den Fokus verloren und sich nicht mehr ziehen lassen.
+// Ein Eintrag gilt als "an": bei einem Schalter, wenn der Wert wahr ist; bei
+// einem Regler, wenn er ueber 0 steht; bei einem Umschalter (swap:aus:an), wenn
+// er auf dem zweiten Wert steht. Ohne das zaehlte ein Umschalter IMMER als an -
+// sein Wert ist ja ein nicht-leerer Text.
+function istAn(k, typ){
+  if(typeof typ === "string" && typ.startsWith("swap:")) return S[k] === typ.split(":")[2];
+  return !!S[k];
+}
+// Schalterstellungen auffrischen. ⚠ Muss an EINER Stelle stehen: renderToggles
+// und renderInputs haben das frueher beide getan, und renderInputs kannte den
+// Umschalter nicht - "left" ist ein nicht-leerer Text und damit wahr, also stand
+// der Schalter immer auf "an", egal welcher Wert gesetzt war.
+function schalterAuffrischen(wurzel){
+  (wurzel || document).querySelectorAll(".tgl[data-k]").forEach(t=>{
+    const sw = t.dataset.swap;      // "aus:an" -> an, wenn der Wert der zweite ist
+    t.classList.toggle("on", sw ? S[t.dataset.k] === sw.split(":")[1] : !!S[t.dataset.k]);
+  });
+}
+let togglesGebaut = false;
+function renderToggles(){
+  const box = document.getElementById("toggles");
+  if(!togglesGebaut){
+    box.innerHTML = TOGGLE_GROUPS.map(([id,name,items])=>{
+      const on = items.filter(([k,,,t])=>istAn(k,t)).length;
+      return `<div class="sub${closedGrp[id]?" closed":""}" data-g="${id}">`
+        + `<button class="subhead" type="button"><span class="arrow">▾</span>${name}`
+        + `<span class="cnt">${on}/${items.length} an</span></button><div class="subbody">`
+        + items.map(([k,l,d,typ]) =>
+            `<div class="row"><label>${l}<small>${d}</small></label>`
+            + (typ === "range"
+               ? `<div class="ctl"><input type="range" min="0" max="4" step="1" data-k="${k}"><span class="val" data-v="${k}"></span></div>`
+               : `<div class="tgl ${istAn(k,typ)?"on":""}" data-k="${k}"`
+                 + (typ && typ.startsWith("swap:") ? ` data-swap="${typ.slice(5)}"` : "")
+                 + `></div>`)
+            + `</div>`).join("")
+        + `</div></div>`;
+    }).join("");
+    togglesGebaut = true;
+    return;                       // die Werte setzt gleich renderInputs()
+  }
+  // Auffrischen ohne Neubau: Auf/Zu, Zaehler, Schalterstellungen.
+  TOGGLE_GROUPS.forEach(([id,name,items])=>{
+    const grp = box.querySelector(`.sub[data-g="${id}"]`);
+    if(!grp) return;
+    grp.classList.toggle("closed", !!closedGrp[id]);
+    const cnt = grp.querySelector(".cnt");
+    if(cnt) cnt.textContent = `${items.filter(([k,,,t])=>istAn(k,t)).length}/${items.length} an`;
+  });
+  schalterAuffrischen(box);
+}
+function renderInputs(){
+  document.querySelectorAll("input[data-k]").forEach(inp=>{
+    const k=inp.dataset.k;
+    if (document.activeElement===inp) return;
+    // scale: 0 bedeutet "automatisch" — und weil der Regler seit 04.08.2026 RELATIV zum
+    // eingepassten Wert rechnet, ist das identisch mit 1.00. Deshalb im Auto-Modus auf
+    // 1.00 stellen: von dort zieht man in beide Richtungen los, ohne Sprung.
+    // Fallback, falls der Server den Key (noch) nicht kennt — z.B. direkt nach einem Update
+    // oder bei einem Preset aus einer älteren Version. Ohne das stünde "NaN" im Feld.
+    // Ein Preset (oder eine aeltere Fassung) kann battles auf false gesetzt
+    // haben, ohne battleboxes zu kennen. Dann zeigt der Regler 0 - sonst stuende
+    // dort eine 4, waehrend unten nichts zu sehen ist.
+    const v = (k === "battleboxes" && S.battles === false) ? 0 : S[k];
+    inp.value = (k === "scale" && !(v > 0)) ? 1 : (v === undefined || v === null ? (inp.dataset.def || 1) : v);
+  });
+  const sa = document.getElementById("scaleAuto");
+  if (sa) sa.classList.toggle("on", !(S.scale > 0));
+  document.querySelectorAll("input[data-str]").forEach(inp=>{   // A2: Text/Farbe-Felder
+    if (document.activeElement!==inp) inp.value = S[inp.dataset.str] || "";
+  });
+  document.querySelectorAll("select[data-sel]").forEach(sel=>{
+    if (document.activeElement!==sel) sel.value = S[sel.dataset.sel];
+  });
+  document.querySelectorAll(".val[data-v]").forEach(v=>{
+    const k=v.dataset.v; let val=S[k];
+    if(k==="battleboxes" || k==="hotlapboxes"){
+      if(k==="battleboxes" && S.battles === false) val = 0;
+      v.textContent = (val > 0) ? val : "aus";     // 0 liest sich als Zahl schlecht
+      return;
+    }
+    if(k==="scale") val = (val>0?val.toFixed(2):"auto");
+    else if(k==="opacity") val = Number(val === undefined || val === null ? 1 : val).toFixed(2);   // Schritt 0.05 -> 2 Nachkommastellen
+    else if(typeof val==="number") val = (val%1===0? val : val.toFixed(1));
+    v.textContent = val + (k==="maprot"?"°":k==="mapsize"?" px":k==="dmgcrit"?" %":"");
+  });
+  schalterAuffrischen();     // kennt auch die Umschalter (siehe dort)
+}
+// ── Layout ────────────────────────────────────────────────────────────────
+// Bausteinliste, Ankerpunkte und Startwerte kommen vom Server (/api/layout) und
+// werden NICHT hier gedoppelt - sie stehen ohnehin in main.py und liefen sonst
+// irgendwann auseinander.
+let LAY = null;                    // { teile:[{key,label}], ecken:[], standard:{} }
+const ECKNAME = { tl:"oben links", tc:"oben mitte", tr:"oben rechts",
+                  lc:"links mitte", cc:"mitte", rc:"rechts mitte",
+                  bl:"unten links", bc:"unten mitte", br:"unten rechts" };
+
+async function ladeLayoutListe(){
+  try{
+    const r = await fetch("/api/layout");
+    LAY = await r.json();
+    renderLayout();
+  }catch(e){
+    document.getElementById("layout").innerHTML =
+      `<div class="lhint">Layout-Liste nicht abrufbar — läuft der Server noch mit einer älteren main.py? (/api/layout ist neu.)</div>`;
+  }
+}
+
+/** Aktueller Eintrag über dem Startwert vom Server (ohne ihn zu speichern).
+ *
+ *  ⚠ Zusammenlegen statt ersetzen: ein Eintrag darf unvollständig sein — die
+ *  Ebenen-Liste schreibt nur `z`. Ohne den Startwert darunter stünde in den
+ *  Reglern für Versatz und Größe nichts, und sie sprängen beim ersten Anfassen
+ *  auf ihre Mitte statt auf den Wert, der wirklich gilt. */
+function layWert(key){
+  const std = LAY.standard[key] || { ecke:"tl", dx:0, dy:0, z:40, groesse:1 };
+  const eig = (S.layout || {})[key];
+  return eig ? { ...std, ...eig } : std;
+}
+/** Steht der Baustein auf einer EIGENEN Position? Ein Eintrag, der nur die Ebene
+ *  trägt, zählt nicht — seine Position ist weiter die eingebaute. */
+function layEigen(key){
+  const e = (S.layout || {})[key];
+  return !!e && (e.dx !== undefined || e.dy !== undefined);
+}
+
+/** Einen Wert setzen — legt den Eintrag beim ersten Anfassen aus dem Startwert an.
+ *
+ *  ⚠ `z` ist die Ausnahme und wird ALLEIN geschrieben, ohne Ankerpunkt, Versatz
+ *  und Größe mitzunehmen. Sonst nagelte schon das Verschieben dieses Reglers die
+ *  vier beweglichen Bausteine auf feste Zahlen (Tower je nach Strafen-Seite,
+ *  Ampel, Pit-Projektion, Trackmap) — und die Ebenen-Liste unten tut dasselbe,
+ *  nur für mehrere auf einmal. Die übrigen Felder hängen dagegen zusammen: wer
+ *  den Versatz verstellt, meint eine feste Position. */
+function laySetze(key, feld, wert){
+  const alt = S.layout || {};
+  const eintrag = feld === "z" ? { ...(alt[key] || {}), z: wert }
+                               : { ...layWert(key), [feld]: wert };
+  save({ layout: { ...alt, [key]: eintrag } }, false, 60);
+}
+function layZurueck(key){
+  const neu = { ...(S.layout || {}) };
+  delete neu[key];
+  save({ layout: neu });
+}
+
+/** Klappzustand auf die Gruppen anwenden, die FEST im Markup stehen.
+ *
+ *  ⚠ Nur auf die: die Komponenten-Gruppen und die 13 Bausteine baut das Skript
+ *  selbst und setzt die Klasse dabei schon mit. Liefe das hier auch ueber sie,
+ *  waere es doppelt gemacht und liefe beim naechsten Umbau still auseinander.
+ *  Vorgabe ist AUFGEKLAPPT; wer zuklappt, findet es beim naechsten Mal
+ *  zugeklappt wieder - gleicher localStorage-Schluessel wie ueberall sonst. */
+function klappgruppenAusMarkup(){
+  document.querySelectorAll(".laygrp[data-g]").forEach(sub=>{
+    sub.classList.toggle("closed", !!closedGrp[sub.dataset.g]);
+  });
+}
+
+let layoutGebaut = false;
+function renderLayout(){
+  if(!LAY) return;
+  const box = document.getElementById("layout");
+  if(!layoutGebaut){
+    box.innerHTML = LAY.teile.map(({key,label})=>{
+      // Beim ersten Mal zugeklappt: 13 Bausteine à 5 Zeilen waeren sonst eine
+      // sehr lange Seite. ⚠ Der Wert muss ECHT gesetzt werden, nicht nur beim
+      // Zeichnen angenommen - der Auf/Zu-Schalter macht closedGrp[g]=!closedGrp[g],
+      // und aus `undefined` wuerde damit `true`, also nochmal zu.
+      if(closedGrp["lay:"+key] === undefined) closedGrp["lay:"+key] = true;
+      return `<div class="sub lay${closedGrp["lay:"+key]?" closed":""}" data-g="lay:${key}">`
+        + `<button class="subhead" type="button"><span class="arrow">▾</span>${label}`
+        + `<span class="cnt" data-lstate="${key}"></span></button><div class="subbody">`
+        + `<div class="row"><label>Ankerpunkt<small>Von hier aus wird der Versatz gerechnet</small></label>`
+        + `<div class="ctl"><select class="sel" data-lay="${key}:ecke">`
+        + LAY.ecken.map(e=>`<option value="${e}">${ECKNAME[e]||e}</option>`).join("")
+        + `</select></div></div>`
+        + `<div class="row"><label>Versatz waagerecht</label><div class="ctl">`
+        + `<input type="range" min="0" max="1200" step="2" data-lay="${key}:dx"><span class="val" data-lval="${key}:dx"></span></div></div>`
+        + `<div class="row"><label>Versatz senkrecht</label><div class="ctl">`
+        + `<input type="range" min="0" max="1200" step="2" data-lay="${key}:dy"><span class="val" data-lval="${key}:dy"></span></div></div>`
+        + `<div class="row"><label>Ebene<small>Höher liegt weiter vorn</small></label><div class="ctl">`
+        + `<input type="range" min="0" max="100" step="1" data-lay="${key}:z"><span class="val" data-lval="${key}:z"></span></div></div>`
+        + `<div class="row"><label>Größe<small>1 = wie eingebaut</small></label><div class="ctl">`
+        + `<input type="range" min="0.5" max="2" step="0.02" data-lay="${key}:groesse"><span class="val" data-lval="${key}:groesse"></span></div></div>`
+        + `<div class="row"><label>&nbsp;</label><div class="ctl">`
+        + `<button type="button" class="mini" data-lreset="${key}">Auf Standard zurück</button></div></div>`
+        + `</div></div>`;
+    }).join("");
+    layoutGebaut = true;
+  }
+  // Werte auffrischen - ohne Neubau, sonst verlieren die Regler beim Ziehen den Fokus.
+  // ⚠ groesse fehlt in Einträgen aus 0.2.0 — dort gilt 1. Ohne diesen Rückfall
+  // stünde im Regler `undefined`, und er spränge beim ersten Anfassen auf seine
+  // Mitte statt auf den Wert, der wirklich gilt.
+  const layFeld = (key, feld) => {
+    const v = layWert(key)[feld];
+    if(feld === "groesse") return (v === undefined || v === null) ? 1 : v;
+    return v;
+  };
+  box.querySelectorAll("[data-lay]").forEach(el=>{
+    if(document.activeElement===el) return;
+    const [key,feld] = el.dataset.lay.split(":");
+    el.value = layFeld(key, feld);
+  });
+  box.querySelectorAll(".val[data-lval]").forEach(el=>{
+    const [key,feld] = el.dataset.lval.split(":");
+    const v = layFeld(key, feld);
+    el.textContent = feld === "groesse" ? Number(v).toFixed(2) : v;
+  });
+  box.querySelectorAll("[data-lstate]").forEach(el=>{
+    const key = el.dataset.lstate;
+    el.textContent = layEigen(key) ? "eigene Position" : "Standard";
+    el.classList.toggle("eigen", layEigen(key));
+  });
+  // Kopf der Klappgruppe: zugeklappt soll man trotzdem sehen, ob etwas ansteht.
+  const kopf = document.getElementById("layCnt");
+  if(kopf){
+    const eigen = LAY.teile.filter(t=>layEigen(t.key)).length;
+    kopf.textContent = eigen ? `${eigen} von ${LAY.teile.length} eigen platziert`
+                             : "alle auf Standard";
+    kopf.classList.toggle("eigen", eigen > 0);
+  }
+}
+
+// ── Ebenen ────────────────────────────────────────────────────────────────
+// Eine Liste statt dreizehn Zahlenreglern: welcher Baustein vor welchem liegt,
+// sieht man so auf einen Blick. Die z-Werte fallen dabei ab, sie sind nicht der
+// Bedienweg.
+// ⚠ Geschrieben wird NUR `z` — nie Ankerpunkt, Versatz oder Größe. Begründung
+// steht bei laySetze() und in Overlay.qml (Funktion `hat`).
+const EB_OBEN = 80, EB_SCHRITT = 4;    // 13 Bausteine: 80 … 32, wie die Startwerte
+
+/** Ebene, die gerade wirklich gilt: eigener Wert, sonst der Startwert vom Server. */
+function ebZ(key){
+  const e = (S.layout || {})[key];
+  if(e && e.z !== undefined && e.z !== null) return e.z;
+  const std = LAY.standard[key];
+  return (std && std.z !== undefined) ? std.z : 40;
+}
+function ebEigen(key){
+  const e = (S.layout || {})[key];
+  return !!e && e.z !== undefined && e.z !== null;
+}
+/** Bausteine von vorn nach hinten.
+ *  ⚠ Bei Gleichstand entscheidet die Reihenfolge aus LAY.teile. Ohne diesen
+ *  zweiten Schlüssel tauschten `battles` und `hotlaps` (beide auf 40) bei jedem
+ *  Neuzeichnen die Plätze, und die Liste zappelte im 3-Sekunden-Takt. */
+function ebReihe(){
+  return LAY.teile.map((t,i)=>({ key:t.key, label:t.label, z:ebZ(t.key), i }))
+                  .sort((a,b)=> b.z - a.z || a.i - b.i);
+}
+/** Einen Baustein eine Stelle nach vorn (-1) oder nach hinten (+1) schieben. */
+function ebSchiebe(key, richtung){
+  const reihe = ebReihe();
+  const i = reihe.findIndex(t => t.key === key);
+  const j = i + richtung;
+  if(i < 0 || j < 0 || j >= reihe.length) return;
+  reihe.splice(j, 0, reihe.splice(i, 1)[0]);
+  // Danach die Ebenen neu VERTEILEN statt nur zu tauschen: zwischen zwei
+  // gleichen Werten (battles und hotlaps liegen beide auf 40) gibt es keine
+  // Zahl, die dazwischen passt — ein Tausch bliebe wirkungslos.
+  const alt = S.layout || {}, neu = {};
+  for(const k in alt) neu[k] = { ...alt[k] };
+  reihe.forEach((t,n)=>{ neu[t.key] = { ...(neu[t.key] || {}), z: EB_OBEN - n * EB_SCHRITT }; });
+  save({ layout: neu });
+}
+/** Nur die Ebenen aufgeben. Positionen und Größen bleiben stehen — deshalb wird
+ *  hier `z` aus den Einträgen entfernt statt die Einträge zu löschen. */
+function ebZurueck(){
+  const alt = S.layout || {}, neu = {};
+  for(const k in alt){
+    const e = { ...alt[k] };
+    delete e.z;
+    if(Object.keys(e).length) neu[k] = e;   // ein leerer Eintrag ist kein Eintrag
+  }
+  save({ layout: neu });
+}
+function renderEbenen(){
+  if(!LAY) return;
+  const box = document.getElementById("ebenen");
+  if(!box) return;
+  const reihe = ebReihe();
+  box.innerHTML = reihe.map((t,n)=>
+    `<div class="erow">`
+    + `<span class="enum">${n+1}</span>`
+    + `<span class="ename">${esc(t.label)}</span>`
+    + `<span class="ez${ebEigen(t.key)?" eigen":""}" title="Ebene ${t.z}">${t.z}</span>`
+    + `<button type="button" class="ebtn" data-eb="${t.key}:-1"${n===0?" disabled":""} title="Weiter nach vorn">▲</button>`
+    + `<button type="button" class="ebtn" data-eb="${t.key}:1"${n===reihe.length-1?" disabled":""} title="Weiter nach hinten">▼</button>`
+    + `</div>`).join("");
+  const kopf = document.getElementById("ebCnt");
+  if(kopf){
+    const eigen = LAY.teile.filter(t=>ebEigen(t.key)).length;
+    kopf.textContent = eigen ? "eigene Reihenfolge" : "Standard-Reihenfolge";
+    kopf.classList.toggle("eigen", eigen > 0);
+  }
+}
+
+// ── Eigene Layouts ────────────────────────────────────────────────────────
+// Wie die eigenen Presets, aber nur der Layout-Block. Serverseitig (layouts.json),
+// damit PC und Handy dieselben Layouts sehen.
+let UL = {};   // {name: {baustein: {ecke,dx,dy,z,groesse}}}
+
+async function loadLayouts(){
+  try{ UL = (await (await fetch("/api/layouts")).json()).layouts || {}; }catch(e){ UL = {}; }
+}
+/** Vergleichbare Form eines Layout-Blocks.
+ *  ⚠ Nicht einfach JSON.stringify: das Ergebnis hängt an der Reihenfolge, in der
+ *  die Bausteine ins Objekt kamen. Zwei inhaltsgleiche Layouts sähen dann
+ *  verschieden aus, und der Knopf wäre nie markiert. */
+function layNorm(L){
+  return JSON.stringify(Object.keys(L || {}).sort().map(k=>{
+    const e = L[k] || {};
+    return [k, Object.keys(e).sort().map(f => [f, e[f]])];
+  }));
+}
+function matchedLayout(){
+  const jetzt = layNorm(S.layout);
+  for(const n of Object.keys(UL)) if(layNorm(UL[n]) === jetzt) return n;
+  return "";
+}
+function layoutErr(msg){
+  const el = document.getElementById("layoutErr");
+  if(el) el.textContent = msg || "";
+}
+async function saveLayout(name){
+  layoutErr("");
+  name = (name || "").trim();
+  if(!name){ layoutErr("Bitte einen Namen eingeben."); return; }
+  try{
+    const r = await fetch("/api/layouts",{method:"POST",headers:{"Content-Type":"application/json"},
+                                          body:JSON.stringify({name})});
+    const j = await r.json();
+    UL = j.layouts || {};
+    if(j.error){ layoutErr(j.error); return; }
+    document.getElementById("layoutName").value = "";
+    flash();
+  }catch(e){ layoutErr("Speichern fehlgeschlagen."); }
+  renderAll();
+}
+async function deleteLayout(name){
+  try{
+    const r = await fetch("/api/layouts",{method:"POST",headers:{"Content-Type":"application/json"},
+                                          body:JSON.stringify({name, delete:true})});
+    UL = (await r.json()).layouts || {};
+    flash();
+  }catch(e){ layoutErr("Löschen fehlgeschlagen."); }
+  renderAll();
+}
+function renderUserLayouts(){
+  const box = document.getElementById("userLayouts");
+  if(!box) return;
+  const cur = matchedLayout();
+  const namen = Object.keys(UL);
+  box.innerHTML = namen.length ? namen.map(n=>{
+    const L = UL[n] || {};
+    const eigen = Object.values(L).filter(e => e && (e.dx !== undefined || e.dy !== undefined)).length;
+    const gesamt = LAY ? LAY.teile.length : 13;
+    return `<button type="button" class="upbtn${cur === n ? " active" : ""}" data-ul="${esc(n)}">`
+         + `${esc(n)}<small>${eigen} von ${gesamt} Bausteinen eigen platziert</small>`
+         + `<span class="updel" data-ldel="${esc(n)}" title="Layout löschen">✕</span></button>`;
+  }).join("") : `<div class="pempty">Noch keine eigenen Layouts — unten einen Namen eingeben und sichern.</div>`;
+}
+
+// ── Gelernte Strecken ─────────────────────────────────────────────────────
+// Zeigt, was das Programm kennt und woher: mitgeliefert (steckt in der EXE) oder
+// selbst gelernt (liegt neben der .exe). Loeschen geht nur bei den eigenen —
+// danach gilt wieder die mitgelieferte, falls es eine gibt.
+let TRK = [];
+
+async function loadTracks(){
+  try{ TRK = (await (await fetch("/api/tracks")).json()).tracks || []; }
+  catch(e){ TRK = []; }
+}
+function trackErr(msg){
+  const el = document.getElementById("trackErr");
+  if(el) el.textContent = msg || "";
+}
+async function deleteTrack(id){
+  trackErr("");
+  try{
+    const r = await fetch("/api/tracks",{method:"POST",headers:{"Content-Type":"application/json"},
+                                         body:JSON.stringify({id, delete:true})});
+    const j = await r.json();
+    if(!r.ok){ trackErr(j.error || ("Server meldet " + r.status)); return; }
+    TRK = j.tracks || [];
+    flash();
+  }catch(e){ trackErr("Löschen fehlgeschlagen."); }
+  renderTracks();
+}
+function renderTracks(){
+  // ⚠ Sagen, WELCHE Strecke gerade gemeint ist. Ohne das aendert sich die
+  // Drehung beim Streckenwechsel scheinbar von selbst, und niemand versteht warum.
+  const hint = document.getElementById("mapRotHint");
+  if(hint){
+    const aktiv = TRK.find(t => t.aktiv);
+    hint.textContent = aktiv
+      ? `Gilt für ${aktiv.name} — einmal zurechtgedreht, ab dann richtig. Andere Strecken behalten ihre eigene Drehung.`
+      : "Wird bei der laufenden Strecke hinterlegt, sobald eine erkannt ist — beim nächsten Mal steht die Karte gleich richtig.";
+  }
+  const box = document.getElementById("tracks");
+  if(!box) return;
+  if(!TRK.length){
+    box.innerHTML = `<div class="pempty">Noch keine Strecke bekannt — sobald eine Runde gefahren ist, steht sie hier.</div>`;
+    return;
+  }
+  box.innerHTML = TRK.map(t=>{
+    // Farbband als kleine Kachel: dieselben Flaggenfarben wie im Tower-Kopf.
+    const farben = (t.colors || []);
+    const bg = farben.length
+      ? `linear-gradient(90deg,${farben.map((c,i)=>{
+            const v = Math.round(i*100/farben.length), b = Math.round((i+1)*100/farben.length);
+            return `${c} ${v}%,${c} ${b}%`; }).join(",")})`
+      : "rgba(255,255,255,.06)";
+    const eigen = t.quelle === "eigen";
+    return `<div class="trk${t.aktiv?" aktiv":""}">`
+      + `<span class="tkfarbe" style="background:${bg}"></span>`
+      + `<span class="tkname">${esc(t.name)}`
+      + `<small>${t.pts} Punkte · ${t.len} m${t.land?" · "+esc(t.land):""}`
+      + `${t.rot!=null?" · "+t.rot+"°":""}${t.flip?" · gespiegelt":""}`
+      + `${t.aktiv?" · läuft gerade":""}</small></span>`
+      + `<span class="tkq${eigen?" eigen":""}">${eigen?"selbst gelernt":"mitgeliefert"}</span>`
+      + `<button type="button" class="tkdel" data-tkdel="${t.id}"${eigen?"":" disabled"} `
+      + `title="${eigen?"Gelernte Kontur löschen":"Mitgeliefert — steckt in der EXE und lässt sich nicht löschen"}">✕</button>`
+      + `</div>`;
+  }).join("");
+}
+
+function renderPresets(){
+  const cur = matchedPreset();   // K17: aus den echten Werten, nicht aus dem gespeicherten Feld
+  document.getElementById("presets").innerHTML = Object.entries(PRESETS).map(([id,p])=>
+    `<button class="pbtn ${cur===id?"active":""}" data-p="${id}">${p.label}<small>${p.desc}</small></button>`).join("");
+  const note = document.getElementById("presetNote");
+  if(note) note.textContent = cur ? "" : "Benutzerdefiniert — weicht von allen Presets ab";
+}
+function renderColorCombos(){   // K18: Farbwähler mit leer-Zustand (leer = Fallback)
+  document.querySelectorAll(".colorcombo[data-color]").forEach(cc=>{
+    const k=cc.dataset.color, v=(S[k]||"").trim();
+    const pick=cc.querySelector(".cpick"), state=cc.querySelector(".cstate");
+    const set=/^#[0-9a-fA-F]{6}$/.test(v);
+    cc.classList.toggle("set", set);
+    if(document.activeElement!==pick) pick.value = set ? v : (S.brand_accent || "#e10600");
+    state.textContent = set ? v.toUpperCase() : "Standard";
+  });
+}
+// renderChampUI zuletzt: renderInputs setzt die <select>-Werte, die Einträge des
+// WM-Dropdowns entstehen aber erst hier — sonst stünde beim ersten Durchlauf nichts drin.
+function renderAll(){ renderToggles(); renderInputs(); renderLayout(); renderEbenen(); renderUserLayouts(); renderPresets(); renderUserPresets(); renderColorCombos(); renderLogoUI(); renderChampUI(); renderPoints(); renderDesignUI(); renderTracks(); }
+
+let delArmed = null, delArmTimer = null;   // Löschen: zwei Klicks statt confirm()-Dialog
+
+document.addEventListener("click", e=>{
+  if(e.target.id==="scaleAuto"){ save({scale: 0}); return; }   // 0 = automatisch einpassen
+  if(e.target.id==="presetSave"){ savePreset(document.getElementById("presetName").value); return; }
+  if(e.target.id==="layoutSave"){ saveLayout(document.getElementById("layoutName").value); return; }
+  if(e.target.id==="ebReset"){ ebZurueck(); return; }
+  // Ebenen-Liste: eine Stelle nach vorn (-1) oder nach hinten (+1).
+  const eb = e.target.closest("[data-eb]");
+  if(eb){ const [key,ri] = eb.dataset.eb.split(":"); ebSchiebe(key, parseInt(ri,10)); return; }
+  // Eigenes Preset/Layout löschen: erster Klick "schärft" (Knopf wird rot), zweiter löscht.
+  // Bewusst kein confirm() — in der Android-WebView sind Dialoge unzuverlässig (vgl. K12/K20).
+  // ⚠ Presets und Layouts teilen sich diesen Zweig, unterschieden am data-Attribut.
+  // Der gemerkte Name allein reichte dafür nicht: ein Preset und ein Layout dürfen
+  // gleich heißen, und der zweite Klick hätte dann das Falsche gelöscht.
+  const tkd = e.target.closest(".tkdel");
+  if(tkd && !tkd.disabled){
+    const id = tkd.dataset.tkdel;
+    if(delArmed === "t:" + id){ clearTimeout(delArmTimer); delArmed = null; deleteTrack(parseInt(id,10)); }
+    else {
+      delArmed = "t:" + id;
+      document.querySelectorAll(".tkdel").forEach(x => x.classList.remove("arm"));
+      tkd.classList.add("arm"); tkd.title = "Nochmal tippen zum Löschen";
+      clearTimeout(delArmTimer);
+      delArmTimer = setTimeout(()=>{ delArmed = null; tkd.classList.remove("arm");
+                                     tkd.title = "Gelernte Kontur löschen"; }, 3000);
+    }
+    return;
+  }
+  const del = e.target.closest(".updel");
+  if(del){
+    const layout = del.dataset.ldel !== undefined;
+    const n = layout ? del.dataset.ldel : del.dataset.del;
+    const marke = (layout ? "l:" : "p:") + n;
+    const titel = layout ? "Layout löschen" : "Preset löschen";
+    if(delArmed === marke){ clearTimeout(delArmTimer); delArmed = null;
+                            if(layout) deleteLayout(n); else deletePreset(n); }
+    else {
+      delArmed = marke;
+      document.querySelectorAll(".updel").forEach(x => x.classList.remove("arm"));
+      del.classList.add("arm"); del.title = "Nochmal tippen zum Löschen";
+      clearTimeout(delArmTimer);
+      delArmTimer = setTimeout(()=>{ delArmed = null; del.classList.remove("arm"); del.title = titel; }, 3000);
+    }
+    return;
+  }
+  const up = e.target.closest(".upbtn");
+  if(up){
+    // ⚠ Layout-Knöpfe tragen dieselbe Klasse. Ohne diesen Zweig liefe der Klick
+    // in die Preset-Zeile darunter, fände dort nichts und kehrte still um.
+    if(up.dataset.ul !== undefined){ const L = UL[up.dataset.ul]; if(L) save({layout: L}); return; }
+    const set = UP[up.dataset.up]; if(set) save({...set, preset:"u:"+up.dataset.up}, true); return;
+  }
+  const sh=e.target.closest(".subhead");   // K17: Gruppe auf-/zuklappen (nur lokal gemerkt)
+  if(sh){
+    const sub=sh.closest(".sub");
+    const g=sub.dataset.g;
+    closedGrp[g]=!closedGrp[g];
+    try{ localStorage.setItem("kers_setgrp", JSON.stringify(closedGrp)); }catch(err){}
+    // Beide Listen werden nur einmal gebaut und danach aufgefrischt; das Auf/Zu
+    // muss deshalb direkt an der Klasse haengen, nicht am Neubau.
+    sub.classList.toggle("closed", !!closedGrp[g]);
+    return;
+  }
+  const lr=e.target.closest("[data-lreset]");
+  if(lr){ layZurueck(lr.dataset.lreset); return; }
+  const clr=e.target.closest(".cclear"); if(clr){ const cc=clr.closest(".colorcombo"); if(cc) save({[cc.dataset.color]: ""}); return; }   // K18: auf Standard
+  const t=e.target.closest(".tgl");
+  if(t&&t.dataset.k){
+    const sw = t.dataset.swap;    // Umschalter zwischen zwei Textwerten
+    if(sw){ const [aus,an]=sw.split(":"); save({[t.dataset.k]: S[t.dataset.k]===an ? aus : an}); }
+    else  { save({[t.dataset.k]: !S[t.dataset.k]}); }
+    return;
+  }
+  const p=e.target.closest(".pbtn"); if(p){ const pr=PRESETS[p.dataset.p]; save({...pr.set, preset:p.dataset.p}, true); return; }
+});
+document.addEventListener("input", e=>{
+  const cc=e.target.closest && e.target.closest(".colorcombo[data-color]");   // K18: eigener Farbwähler
+  if(cc && e.target.classList.contains("cpick")){ save({[cc.dataset.color]: e.target.value}); return; }
+  const sk=e.target.dataset && e.target.dataset.str; if(sk){ save({[sk]: e.target.value}); return; }   // A2: Text/Farbe
+  const lay=e.target.dataset && e.target.dataset.lay;   // Layout-Regler
+  // ⚠ groesse ist ein Kommawert. parseInt hätte aus 1,25 eine 1 gemacht, und der
+  // Regler wäre auf drei Stufen zusammengeschrumpft, ohne dass man den Fehler sieht.
+  if(lay){ const [key,feld]=lay.split(":");
+           laySetze(key, feld, feld === "groesse" ? parseFloat(e.target.value)
+                                                  : parseInt(e.target.value,10));
+           return; }
+  const k=e.target.dataset && e.target.dataset.k; if(!k) return;
+  const wert = parseFloat(e.target.value);
+  // Der Regler ersetzt den frueheren Schalter "battles". Den liest aber das
+  // Web-Overlay (static/parts/battles.js) weiterhin, und er steckt in den
+  // Presets - deshalb wird er hier mitgeschrieben, statt ihn haengen zu lassen.
+  const zusatz = (k === "battleboxes") ? {battles: wert > 0} : {};
+  // Schieberegler: kurzer Debounce -> der Tower zieht beim Ziehen praktisch sofort mit.
+  save({[k]: wert, ...zusatz}, false, e.target.type === "range" ? 60 : 250);
+});
+document.addEventListener("change", e=>{   // String-Dropdowns (z.B. Trackmap-Position)
+  const lay=e.target.dataset && e.target.dataset.lay;   // Ankerpunkt-Auswahl
+  if(lay){ const [key,feld]=lay.split(":"); laySetze(key, feld, e.target.value); return; }
+  const k=e.target.dataset && e.target.dataset.sel; if(!k) return;
+  save({[k]: e.target.value});
+  // save() hat S schon aktualisiert -> der Hinweis unter dem Feld stimmt sofort,
+  // ohne auf den nächsten Abgleich mit dem Server zu warten.
+  if(k === "champ_file"){ renderChampUI(); loadPoints().then(()=>renderPoints(true)); }
+  if(k === "design") renderDesignUI();
+});
+document.getElementById("reset").addEventListener("click", async ()=>{
+  const r = await fetch("/api/settings/reset",{method:"POST"});
+  S = await r.json(); renderAll(); flash();
+});
+
+// ── WM-Stand: welche Datei ───────────────────────────────────────────────────
+// Anders als die Logos liegen die WM-Dateien NICHT im Bündel, sondern neben dem
+// Programm — bei der EXE also neben KERS_Subsystems.exe, sonst neben main.py. So
+// lässt sich pro Saison/Liga eine eigene Datei pflegen, ohne neu zu bauen.
+// Das <select> trägt data-sel="champ_file", damit greift der normale change-Handler;
+// hier werden nur die Einträge gefüllt.
+let CHAMPS = { files: [], dir: "", default_exists: false };
+
+async function loadChampFiles(){
+  try{ CHAMPS = await (await fetch("/api/champfiles")).json(); }
+  catch(e){ CHAMPS = { files: [], dir: "", default_exists: false }; }
+}
+function renderChampUI(){
+  const sel = document.getElementById("champSel");
+  if(!sel) return;
+  const cur = S.champ_file || "";
+  const files = CHAMPS.files || [];
+  const opts = ['<option value="">championship.json (Standard)</option>'].concat(
+    files.filter(f => f !== "championship.json")
+         .map(f => `<option value="${esc(f)}">${esc(f)}</option>`));
+  // Eine gewählte Datei, die inzwischen fehlt, trotzdem anzeigen: sonst springt die
+  // Auswahl stillschweigend auf Standard und man sucht den Fehler an der falschen Stelle.
+  if(cur && !files.includes(cur)) opts.push(`<option value="${esc(cur)}">${esc(cur)} — fehlt</option>`);
+  const html = opts.join("");
+  if(sel.innerHTML !== html) sel.innerHTML = html;      // nur neu bauen, wenn nötig
+  if(document.activeElement !== sel) sel.value = cur;
+
+  const note = document.getElementById("champNote");
+  if(!note) return;
+  // Aus der eigenen Auswahl abgeleitet, nicht vom Server erfragt — sonst stünde hier
+  // nach dem Umschalten bis zum nächsten Abruf noch die vorherige Datei.
+  const used = cur || "championship.json";
+  const da = cur ? files.includes(cur) : CHAMPS.default_exists;
+  note.textContent = da
+    ? `Gelesen wird ${used} aus ${CHAMPS.dir}. Weitere .json einfach dort ablegen — die Liste zieht spätestens nach 15 Sekunden nach.`
+    : `${used} liegt nicht in ${CHAMPS.dir} — der WM-Stand bleibt leer.`;
+}
+
+// ── WM-Punkte (ab 0.3.1) ─────────────────────────────────────────────────────
+// Gelten für die gerade gewählte Datei und stehen IN ihr ("points_system"), damit
+// eine Liga-Datei ihre Punkte beim Weitergeben mitnimmt. Leer = Standard.
+const PTS_N = 20;
+let PTS = null;                                      // letzte Antwort von /api/championship
+async function loadPoints(){
+  try{ PTS = await (await fetch("/api/championship")).json(); }catch(e){ PTS = null; }
+}
+function renderPoints(force){
+  const g = document.getElementById("ptsGrid");
+  if(!g) return;
+  if(!g.children.length)
+    g.innerHTML = Array.from({length: PTS_N}, (_, i) =>
+      `<label>P${i+1}<input type="number" min="0" max="100" step="1" inputmode="numeric" data-pts="${i+1}"></label>`).join("");
+  if(g.contains(document.activeElement) && !force) return;   // nicht unter den Fingern überschreiben
+  const eigen = !!(PTS && PTS.custom_points);
+  const sys = (PTS && PTS.points_system) || {};
+  g.querySelectorAll("input[data-pts]").forEach(inp => {
+    const v = sys[inp.dataset.pts];
+    inp.value = eigen && v !== undefined ? v : "";
+    inp.placeholder = !eigen && v !== undefined ? v : "";   // Standard grau als Vorschlag
+  });
+  document.getElementById("ptsNote").textContent = eigen ? "" : "Es gelten die Standard-Punkte.";
+}
+async function savePoints(standard){
+  const file = S.champ_file || "championship.json";
+  let ps = null;
+  if(!standard){
+    ps = {};
+    document.querySelectorAll("#ptsGrid input[data-pts]").forEach(inp => {
+      if(inp.value.trim() !== "") ps[inp.dataset.pts] = Number(inp.value);
+    });
+    if(!Object.keys(ps).length) ps = null;           // alles leer = Standard
+  }
+  const r = await fetch("/api/champfile/points", {method:"POST", headers:{"Content-Type":"application/json"},
+                        body: JSON.stringify({file, points_system: ps})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ document.getElementById("ptsNote").textContent = j.error || ("Fehler " + r.status); return; }
+  PTS = j.championship; renderPoints(true); flash();
+}
+document.getElementById("ptsSave").addEventListener("click", ()=>savePoints(false));
+document.getElementById("ptsStd").addEventListener("click", ()=>savePoints(true));
+
+// ── Design (ab 0.3.1) ───────────────────────────────────────────────────────
+// Das <select> traegt data-sel="design" -> der normale change-Handler speichert.
+let DESIGNS = { current: "kers", designs: [], dir: "", local: false };
+async function loadDesigns(){
+  try{ DESIGNS = await (await fetch("/api/designs")).json(); }catch(e){}
+}
+function renderDesignUI(){
+  const sel = document.getElementById("designSel");
+  if(!sel) return;
+  const html = (DESIGNS.designs || []).map(d =>
+    `<option value="${esc(d.id)}">${esc(d.name)}${d.builtin ? "" : " (eigenes)"}</option>`).join("");
+  if(sel.innerHTML !== html) sel.innerHTML = html;
+  const cur = S.design || DESIGNS.current || "kers";
+  if(document.activeElement !== sel) sel.value = cur;
+  const d = (DESIGNS.designs || []).find(x => x.id === sel.value);
+  document.getElementById("designDesc").textContent = d
+    ? (d.description || "") + (d.author ? " · " + d.author : "") : "—";
+  document.getElementById("designDir").textContent = DESIGNS.dir || "data\\designs";
+  document.getElementById("designCopy").disabled = !DESIGNS.local;
+  document.getElementById("designOpen").disabled = !DESIGNS.local;
+  if(!DESIGNS.local) document.getElementById("designNote").textContent = "Kopieren und Ordner öffnen geht nur am PC mit KERS.";
+}
+document.getElementById("designCopy").addEventListener("click", async ()=>{
+  const name = document.getElementById("designName").value.trim();
+  const note = document.getElementById("designNote");
+  if(!name){ note.textContent = "Erst einen Namen für die Kopie eintragen."; return; }
+  const r = await fetch("/api/designs/export", {method:"POST", headers:{"Content-Type":"application/json"},
+                        body: JSON.stringify({from: document.getElementById("designSel").value, name})});
+  const j = await r.json().catch(()=>({}));
+  if(!r.ok){ note.textContent = j.error || ("Fehler " + r.status); return; }
+  note.textContent = `Kopiert nach ${j.dir} – und gleich ausgewählt.`;
+  document.getElementById("designName").value = "";
+  await loadDesigns();
+  await save({design: j.id});
+  renderDesignUI();
+});
+document.getElementById("designOpen").addEventListener("click", ()=>{
+  fetch("/api/designs/open", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+});
+
+// ── OBS-Steuerung (ab 0.3.1) ────────────────────────────────────────────────
+// Die Verbindung haelt der KERS-Server. Speichern geht nur am PC mit KERS (der Server
+// antwortet sonst 403) - wer Host/Port umbiegen koennte, bekaeme OBS' Anmeldung.
+async function loadObs(){
+  let c = null, st = null;
+  try{ c = await (await fetch("/api/obs/config")).json(); st = await (await fetch("/api/obs")).json(); }catch(e){ return; }
+  const host = document.getElementById("obsHost"), port = document.getElementById("obsPort");
+  const en = document.getElementById("obsEnabled"), pw = document.getElementById("obsPw");
+  if(document.activeElement !== host) host.value = c.host || "127.0.0.1";
+  if(document.activeElement !== port) port.value = c.port || 4455;
+  en.classList.toggle("on", !!c.enabled);
+  pw.placeholder = c.has_password ? "•••••• (unverändert)" : "";
+  document.getElementById("obsPwHint").textContent = c.has_password
+    ? "gespeichert – leer lassen = behalten, neues eintippen = ersetzen"
+    : "leer lassen, wenn OBS keins verlangt";
+  document.getElementById("obsState").textContent = !c.enabled ? "aus"
+    : st.connected ? `verbunden${st.version ? " · OBS " + st.version : ""}` : (st.error || "verbinde …");
+}
+document.getElementById("obsSave").addEventListener("click", async ()=>{
+  const body = { host: document.getElementById("obsHost").value.trim(),
+                 port: parseInt(document.getElementById("obsPort").value, 10) || 4455 };
+  const pw = document.getElementById("obsPw").value;
+  if(pw) body.password = pw;
+  const r = await fetch("/api/obs/config", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+  const j = await r.json().catch(()=>({}));
+  const note = document.getElementById("obsNote");
+  if(!r.ok){ note.textContent = j.error || ("Fehler " + r.status); return; }
+  note.textContent = "";
+  document.getElementById("obsPw").value = "";
+  flash();
+  setTimeout(loadObs, 1500);       // dem Verbindungsaufbau einen Moment geben
+});
+// Schalter: sofort uebernehmen wie die anderen Schalter der Seite
+document.getElementById("obsEnabled").addEventListener("click", async ()=>{
+  const an = !document.getElementById("obsEnabled").classList.contains("on");
+  const r = await fetch("/api/obs/config", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({enabled: an})});
+  const j = await r.json().catch(()=>({}));
+  document.getElementById("obsNote").textContent = r.ok ? "" : (j.error || ("Fehler " + r.status));
+  if(r.ok){ flash(); setTimeout(loadObs, 1200); }
+  loadObs();
+});
+loadObs();
+setInterval(loadObs, 5000);
+
+// ── Logo-Auswahl ─────────────────────────────────────────────────────────────
+// Galerie statt Dropdown: bei Logos sagt der Dateiname wenig, das Bild alles. Die Kacheln
+// und die Vorschau laufen auf demselben Verlauf wie die echte Kopfzeile — sonst sieht ein
+// transparentes PNG hier ganz anders aus als später im Overlay.
+let LOGOS = [], LOGO_INFO = {};
+const logoUrl = f => "/static/logos/" + encodeURIComponent(f);
+
+async function loadLogos(){
+  try{ LOGO_INFO = await (await fetch("/api/logos")).json(); }catch(e){ LOGO_INFO = {}; }
+  LOGOS = LOGO_INFO.logos || [];
+}
+function renderLogoUI(){
+  const cur = S.tower_logo || "";
+  // Eigene Logos liegen in data\logos auf dem KERS-PC; den Ordner oeffnen geht nur dort.
+  const dir = document.getElementById("logoDir"), open = document.getElementById("logoOpen");
+  if(dir) dir.textContent = LOGO_INFO.dir || "data\\logos";
+  if(open) open.disabled = !LOGO_INFO.local;
+  const img = document.getElementById("logoBtnImg"), name = document.getElementById("logoBtnName");
+  if(img && name){
+    if(cur){ img.src = logoUrl(cur); img.style.display = ""; name.textContent = cur; }
+    else   { img.removeAttribute("src"); img.style.display = "none"; name.textContent = "— kein Logo —"; }
+  }
+  // Vorschau: Position und Höhe genau wie im Overlay anwenden
+  const pv = document.getElementById("pvLogo");
+  if(pv){
+    if(cur){
+      pv.src = logoUrl(cur); pv.style.display = "";
+      pv.style.height = (S.tower_logo_h > 0 ? S.tower_logo_h : 34) + "px";
+      pv.className = S.tower_logo_pos === "right" ? "pv-right" : "pv-left";
+    } else { pv.removeAttribute("src"); pv.style.display = "none"; }
+  }
+  const note = document.querySelector("#logoPrev .pv-note");
+  if(note) note.textContent = cur
+    ? `Vorschau — ${cur} · ${S.tower_logo_pos === "right" ? "oben rechts" : "oben links"} · ${S.tower_logo_h||34} px`
+    : "Vorschau der Tower-Kopfzeile — noch kein Logo gewählt";
+}
+function renderLogoGrid(){
+  const body = document.getElementById("logoBody");
+  if(!body) return;
+  if(!LOGOS.length){
+    body.innerHTML = `<div class="lempty">Noch keine Bilder gefunden.<br>`
+      + `Leg deine Logos einfach in <code>${esc(LOGO_INFO.dir || "data\\logos")}</code> — erlaubt sind `
+      + `<code>.png .jpg .jpeg .webp .gif .svg</code>.<br>`
+      + `Die Liste aktualisiert sich von selbst, spätestens nach 15 Sekunden.</div>`;
+    return;
+  }
+  const cur = S.tower_logo || "";
+  body.innerHTML = `<div class="lgrid">`
+    + `<div class="ltile${cur ? "" : " sel"}" data-logo=""><div class="tw"><span class="none">✕</span></div>`
+    + `<div class="tn">kein Logo</div></div>`
+    + LOGOS.map(f => `<div class="ltile${f === cur ? " sel" : ""}" data-logo="${esc(f)}">`
+        + `<div class="tw"><img src="${logoUrl(f)}" alt="" loading="lazy"></div>`
+        + `<div class="tn" title="${esc(f)}">${esc(f)}</div></div>`).join("")
+    + `</div>`;
+}
+const esc = s => String(s).split("&").join("&amp;").split("<").join("&lt;").split('"').join("&quot;");
+function openLogoPicker(){ renderLogoGrid(); document.getElementById("logoModal").classList.add("open"); }
+function closeLogoPicker(){ document.getElementById("logoModal").classList.remove("open"); }
+
+document.getElementById("logoOpen").addEventListener("click", ()=>{
+  fetch("/api/logos/open", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"});
+});
+document.addEventListener("click", e=>{
+  if(e.target.closest("#logoBtn")){ openLogoPicker(); return; }
+  if(e.target.id==="logoClose" || e.target.id==="logoModal"){ closeLogoPicker(); return; }
+  const tile = e.target.closest(".ltile");
+  if(tile){ save({tower_logo: tile.dataset.logo}); renderLogoUI(); closeLogoPicker(); }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape") closeLogoPicker();
+  // Enter im Namensfeld speichert — sonst muss man auf dem Handy erst die Tastatur wegklappen.
+  if(e.key==="Enter" && e.target.id==="presetName"){ e.preventDefault(); savePreset(e.target.value); }
+  if(e.key==="Enter" && e.target.id==="layoutName"){ e.preventDefault(); saveLayout(e.target.value); }
+});
+
+(async ()=>{ await loadLogos(); await loadChampFiles(); await loadPoints(); await loadDesigns(); await loadPresets(); await loadLayouts(); await loadTracks(); S = await (await fetch("/api/settings")).json(); await ladeLayoutListe(); klappgruppenAusMarkup(); renderAll(); loadVersions(); })();
+// Versionen nachziehen: erkennt, wenn eine Datei zwischendurch bearbeitet wurde (Hash/Datum)
+// oder wenn main.py neu gestartet und der "Neustart nötig"-Hinweis damit hinfällig ist.
+setInterval(loadVersions, 20000);
+// Falls jemand parallel (anderes Gerät) ändert: alle 3s abgleichen
+setInterval(async ()=>{ if(saveTimer) return; const r=await fetch("/api/settings"); S=await r.json(); renderAll(); }, 3000);
+// Eigene Presets seltener nachziehen — sie ändern sich nur beim Speichern/Löschen.
+// Nötig, damit ein am PC gesichertes Preset auch auf dem Handy auftaucht (und umgekehrt).
+setInterval(async ()=>{ if(saveTimer) return; await loadPresets(); renderUserPresets();
+                        await loadLayouts(); renderUserLayouts();
+                        await loadTracks(); renderTracks(); }, 10000);
+// Neu abgelegte Logos auftauchen lassen, ohne die Seite neu zu laden (langsamer Takt reicht).
+setInterval(async ()=>{
+  await loadLogos();
+  if(document.getElementById("logoModal").classList.contains("open")) renderLogoGrid();   // offene Galerie mitziehen
+  // Dasselbe für den WM-Stand: eine neu daneben gelegte .json taucht ohne Neuladen auf.
+  await loadChampFiles(); renderChampUI();
+  await loadPoints(); renderPoints();
+  await loadDesigns(); renderDesignUI();     // neu abgelegte Design-Ordner tauchen auf
+}, 15000);
+</script>
+</body>
+</html>

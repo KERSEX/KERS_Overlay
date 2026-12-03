@@ -1,6 +1,6 @@
 // Die Routen - Portierung der @app.route-Funktionen aus main.py.
 //
-// Antworten haben dieselbe JSON-Form wie in 0.2.6: regie.html, settings.html,
+// Antworten haben dieselbe JSON-Form wie in 0.2.6: regie_old.html, settings_old.html,
 // das Web-Overlay und das Python-HUD (--url) haengen daran.
 #include "kers_server.h"
 
@@ -41,10 +41,10 @@ const VersionedTemplate VERSIONED_TEMPLATES[] = {
     {"index.html", "Overlay (Produktion)"},
     {"test.html", "Overlay (Spielwiese)"},
     {"testopti.html", "Overlay (Sparfassung)"},
-    {"regie.html", "Regie-Panel"},
-    {"settings.html", "Diese Seite"},
-    {"regie2.html", "Regie (Neubau)"},
-    {"settings2.html", "Einstellungen (Neubau)"},
+    {"regie.html", "Regie"},
+    {"settings.html", "Einstellungen"},
+    {"regie_old.html", "Regie (alt)"},
+    {"settings_old.html", "Einstellungen (alt)"},
 };
 
 QByteArray lesen(const QString& pfad, bool* ok = nullptr)
@@ -541,9 +541,9 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     if (p == QLatin1String("/opti")) { KERS_METHODS("GET") return page("testopti.html"); }
     if (p == QLatin1String("/regie")) { KERS_METHODS("GET") return page("regie.html"); }
     if (p == QLatin1String("/settings")) { KERS_METHODS("GET") return page("settings.html"); }
-    // Neubau ab 0.3.4 (Fabian): laeuft neben den alten Seiten, bis er umsteigt
-    if (p == QLatin1String("/regie2")) { KERS_METHODS("GET") return page("regie2.html"); }
-    if (p == QLatin1String("/settings2")) { KERS_METHODS("GET") return page("settings2.html"); }
+    // Die Seiten bis 0.3.3 bleiben erreichbar (Fabian, 0.3.4)
+    if (p == QLatin1String("/regie_old")) { KERS_METHODS("GET") return page("regie_old.html"); }
+    if (p == QLatin1String("/settings_old")) { KERS_METHODS("GET") return page("settings_old.html"); }
     if (p == QLatin1String("/login")) { KERS_METHODS("GET") return loginPage(); }
     if (p == QLatin1String("/api/login")) { KERS_METHODS("POST") return apiLogin(req); }
     if (p == QLatin1String("/parts")) { KERS_METHODS("GET") return partsIndex(); }
@@ -615,7 +615,7 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
         emit settingsChanged();
         return HttpResponse::json(m_settings.settings());
     }
-    // settings2.html markiert damit, was vom Standard abweicht - statt die Werte zu doppeln
+    // settings.html markiert damit, was vom Standard abweicht - statt die Werte zu doppeln
     if (p == QLatin1String("/api/settings/defaults")) { KERS_METHODS("GET") return HttpResponse::json(SettingsStore::defaults()); }
     if (p == QLatin1String("/api/presets")) { KERS_METHODS("GET", "POST") return apiPresets(req); }
     if (p == QLatin1String("/api/layouts")) { KERS_METHODS("GET", "POST") return apiLayouts(req); }

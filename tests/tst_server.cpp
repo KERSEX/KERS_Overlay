@@ -282,7 +282,7 @@ private slots:
         a = einmal("POST", "/api/settings/reset");
         QCOMPARE(a.json().value("rows").toInt(), 0);
         QCOMPARE(einmal("GET", "/api/settings/reset").status, 405);
-        // Standardwerte fuer settings2.html: gleiche Schluessel wie die Einstellungen, eigene Aenderungen bleiben aussen vor
+        // Standardwerte fuer settings.html: gleiche Schluessel wie die Einstellungen, eigene Aenderungen bleiben aussen vor
         einmal("POST", "/api/settings", R"({"rows":7})");
         const QJsonObject def = einmal("GET", "/api/settings/defaults").json();
         QCOMPARE(def.value("rows").toInt(), 0);
@@ -293,11 +293,18 @@ private slots:
 
     void neueSeiten()
     {
-        for (const char* pfad : {"/regie2", "/settings2"}) {
+        // Seit 0.3.4 sind die neuen Seiten die normalen, die alten liegen unter *_old
+        for (const char* pfad : {"/regie", "/settings"}) {
             const Antwort a = einmal("GET", pfad);
             QCOMPARE(a.status, 200);
             QVERIFY(a.body.contains("KERS-VERSION: 2."));
         }
+        for (const char* pfad : {"/regie_old", "/settings_old"}) {
+            const Antwort a = einmal("GET", pfad);
+            QCOMPARE(a.status, 200);
+            QVERIFY(a.body.contains("KERS-VERSION: 0.0."));
+        }
+        QCOMPARE(einmal("GET", "/regie2").status, 404);
         // Die Schrift des F1-TV-Designs unter /static - und nichts ausserhalb dieses Ordners
         const Antwort ttf = einmal("GET", "/static/f1tv-fonts/TitilliumWeb-Bold.ttf");
         QCOMPARE(ttf.status, 200);

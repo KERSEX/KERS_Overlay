@@ -17,8 +17,9 @@ unverändert weiterbenutzt — siehe [Neu in 0.3.0](#neu-in-030).
 
 **Neu in 0.3.4:** F1-TV-Design mit Zielflagge, FINAL LAP, Plätzen seit dem Start
 und den besten Sektoren in der Quali; Kollisionen als Meldung; neue Regie
-(`/regie2`) zum freien Zusammenziehen mit Chat-Leiste und neue Einstellungen
-(`/settings2`) mit dem Sendebild zum Anklicken. Siehe [Neu in 0.3.4](#neu-in-034).
+(`/regie`) zum freien Zusammenziehen mit Chat-Leiste und neue Einstellungen
+(`/settings`) mit dem Sendebild zum Anklicken; die alten Seiten liegen unter
+`/regie_old` und `/settings_old`. Siehe [Neu in 0.3.4](#neu-in-034).
 
 **Neu in 0.3.3:** VirtualCam — ein Bild-im-Bild mit eigener 3D-Kamera, das zeigt,
 was *woanders* auf der Strecke passiert. Siehe [Neu in 0.3.3](#neu-in-033).
@@ -122,10 +123,10 @@ Läuft der Server, erreichst du diese Seiten unter `http://localhost:5100`
 | Seite | Wofür |
 |---|---|
 | `/` | Das komplette Overlay als Browserquelle |
-| `/regie` | Regie-Panel: Charts, WM-Stand, Battle- und Hotlap-Boxen von Hand ein- und ausblenden |
-| `/settings` | Alle Einstellungen: Design, Branding, Farben, Deckkraft, welche Bausteine sichtbar sind, Layout, WM-Punkte, OBS |
-| `/regie2` | Neue Regie (ab 0.3.4): Module frei im Raster ziehen, Chat-Leiste auf jeder Seite, je Gerät gemerkt |
-| `/settings2` | Neue Einstellungen (ab 0.3.4): das Sendebild zum Anklicken und Ziehen, Suche, geänderte Werte markiert |
+| `/regie` | Regie (neu in 0.3.4): Module frei im Raster ziehen, Chat-Leiste auf jeder Seite, je Gerät gemerkt |
+| `/settings` | Einstellungen (neu in 0.3.4): das Sendebild zum Anklicken und Ziehen, Suche, geänderte Werte markiert |
+| `/regie_old` | Alte Regie bis 0.3.3: Charts, WM-Stand, Battle- und Hotlap-Boxen von Hand ein- und ausblenden |
+| `/settings_old` | Alte Einstellungen bis 0.3.3: Design, Branding, Farben, Deckkraft, Bausteine, Layout, WM-Punkte, OBS |
 
 ---
 
@@ -184,7 +185,7 @@ Alte Dateien ohne diese Felder rechnen genau wie bisher.
 ## Designs
 
 Wie das HUD und das OBS-Fenster aussehen, legt ein **Design** fest — Auswahl in
-`/settings` unter *Design*. Eingebaut sind:
+`/settings` unter *Aussehen* › *Design*. Eingebaut sind:
 
 * **KERS** — der bisherige Look.
 * **F1 TV** — Nachbau der F1-TV-Grafik: Tower mit vollen Namen, roter P1,
@@ -235,7 +236,7 @@ Platzhalter, damit es trotzdem greifbar ist. Beendet wird oben mit **Fertig** od
 mit **Esc** — nicht im Schaltbrett, denn das liegt währenddessen unter der
 bildschirmgroßen Klickfläche des HUD.
 
-**Auf den Pixel genau:** in `/settings` gibt es zu jedem Baustein Regler für
+**Auf den Pixel genau:** in `/settings` unter *Sendebild* gibt es zu jedem Baustein
 Ankerpunkt, Versatz, Ebene und Größe.
 
 **Was liegt vorn:** unter den Bausteinen steht die Liste **Ebenen** — oben liegt
@@ -339,7 +340,7 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Zielflagge zeigen die Battle-Boxen keine Kämpfe mehr zwischen Fahrern im Ziel.
 * **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
   Eine schon gespeicherte Einstellung bleibt, wie sie ist.
-* **Neue Regie `/regie2`** im Look des F1-TV-Designs (Titillium Web, schräge Platten).
+* **Neue Regie `/regie`** im Look des F1-TV-Designs (Titillium Web, schräge Platten).
   Vier Reiter (Rennen, Quali, Sendung, Analyse) mit Modulen im Raster: Mit *Anpassen* ziehst
   du Module an ihrer Kopfleiste, die Ecke ändert die Größe, *Modul hinzufügen* öffnet den
   Katalog; Reiter lassen sich umbenennen, umstellen und anlegen. Die Seite füllt das Fenster
@@ -360,19 +361,19 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   * **Chat-Leiste:** Twitch-Chat (lesen oder mitschreiben) und auf Wunsch der Stream als
     Leiste rechts, am Handy als Blatt unten. Sie klappt überall ein und aus, der Zustand gilt für
     alle Reiter und merkt sich Breite und Kanal; eingeklappt zählt sie ungelesene Nachrichten.
-  * Neu gegenüber `/regie`: Kamera per Tipp auch auf Kamera-Tipps, Battles, Autos auf der Karte
+  * Neu gegenüber der alten Regie: Kamera per Tipp auch auf Kamera-Tipps, Battles, Autos auf der Karte
     und im Raster *Kamerawahl*; Spieldaten mitschneiden; Streifen unter dem Kopf in der Farbe der
     Flagge (grün, gelb, kariert); am Handy wird das Leaderboard von selbst kompakt.
 
-  `/regie` bleibt unverändert daneben.
-* **Neue Einstellungen `/settings2`** in derselben Formensprache wie `/regie2` (Reiter oben,
+  Die alte Regie bleibt unter `/regie_old` erreichbar.
+* **Neue Einstellungen `/settings`** in derselben Formensprache wie `/regie` (Reiter oben,
   Kacheln mit Kopfleiste). Das Sendebild ist eine Skizze: ein Teil anklicken, einstellen,
   schalten oder verschieben (Anker, Abstand, Größe); Rennen und Quali umschaltbar.
   Weitere Reiter: Presets, Aussehen (wirkt sofort im HUD), WM-Stand, Kamera-Tasten, OBS, Strecken und
   System; jeder Reiter zeigt, wie viele Werte vom Standard abweichen.
   Durchsuchbar; was vom Standard abweicht, ist markiert und einzeln zurücksetzbar, *Nur
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im
-  HUD selbst (*Layout bearbeiten*). `/settings` bleibt unverändert daneben.
+  HUD selbst (*Layout bearbeiten*). Die alten Einstellungen bleiben unter `/settings_old` erreichbar.
 
 ---
 

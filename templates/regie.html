@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.2 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.3 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -73,6 +73,7 @@ body[data-state="chq"] { --state: #fff; }
 .conn.ok::before { background: var(--green); } .conn.warn::before { background: var(--yellow); } .conn.err::before { background: var(--red); }
 .r1 .key { align-self: center; margin-right: 10px; }
 #editBtn svg { display: none; }
+.r1 .mini.alt { align-self: center; margin-right: 8px; display: inline-flex; align-items: center; color: var(--dim); text-decoration: none; } .r1 .mini.alt:hover { color: #fff; }
 
 /* ── Reiter und Werkzeugleiste ───────────────────────────────────────────── */
 #tabs { display: flex; align-items: stretch; height: 38px; padding-left: 6px; overflow-x: auto; scrollbar-width: none; }
@@ -366,6 +367,7 @@ body.chat-zu .dk-grip { display: none; }
       <span class="grow"></span>
       <div class="cam" id="bCam" hidden></div>
       <div class="conn" id="bConn">verbinde …</div>
+      <a class="mini alt" href="/regie_old" title="Die Regie bis 0.3.3">Alte Regie</a>
       <button class="key" id="editBtn" type="button" aria-label="Regie anpassen"><span>Anpassen</span><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 15l1-4 8-8 3 3-8 8zM11 4l3 3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
     </div>
     <nav id="tabs" role="tablist" aria-label="Seiten"></nav>

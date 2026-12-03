@@ -149,6 +149,7 @@ const QJsonObject& SettingsStore::defaults()
         {"vcam_spielkamera", "tv"},   // welche Kamera im Stream laeuft -> was die VirtualCam meidet
         // Nameplate (ab 0.3.4): freie Zeilen {rolle, name}, z. B. Streamer / Kommentator
         {"nameplate", QJsonArray()},
+        {"nameplate_order", "rolle"},   // "rolle" = Rolle zuerst, "name" = Name zuerst
     };
     return d;
 }
@@ -309,6 +310,10 @@ bool SettingsStore::apply(const QJsonObject& patch)
         }
         if (k == QLatin1String("champ_view")) {
             m_settings[k] = (sv == QLatin1String("teams") || sv == QLatin1String("wechsel")) ? sv : QStringLiteral("drivers");
+            continue;
+        }
+        if (k == QLatin1String("nameplate_order")) {
+            m_settings[k] = sv == QLatin1String("name") ? QStringLiteral("name") : QStringLiteral("rolle");
             continue;
         }
         if (k == QLatin1String("podiumstil")) {

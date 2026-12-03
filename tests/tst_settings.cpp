@@ -88,6 +88,8 @@ private slots:
             viele.append(QJsonObject{{"rolle", "R"}, {"name", QString::number(i)}});
         QCOMPARE(nach({{"nameplate", viele}}, "nameplate").toArray().size(), 12);
         QCOMPARE(nach({{"nameplate", "kein Array"}}, "nameplate"), QJsonValue(QJsonArray()));
+        QCOMPARE(nach({{"nameplate_order", "name"}}, "nameplate_order"), QJsonValue("name"));
+        QCOMPARE(nach({{"nameplate_order", "links"}}, "nameplate_order"), QJsonValue("rolle"));
     }
 
     void pfadeKommenNichtDurch()

@@ -8,7 +8,8 @@
 //   └────────────────────────────┘
 //
 // Eingetragen in /settings (Sendebild > Nameplate), ein- und ausgeblendet in der
-// Regie unter Einblendungen. Leere Zeilen fallen weg. Das F1-TV-Design ersetzt
+// Regie unter Einblendungen. "Name zuerst" (nameplate_order) stellt den Namen ueber
+// die Rolle. Leere Zeilen fallen weg. Das F1-TV-Design ersetzt
 // diese Datei durch designs/f1tv/qml/parts/Nameplate.qml.
 
 import QtQuick
@@ -47,7 +48,9 @@ Rectangle {
             model: plate.zeilen
 
             Item {
+                id: zeile
                 required property var modelData
+                readonly property string rolle: String(modelData.rolle || "").trim()
                 width: liste.width
                 height: 54
 
@@ -57,13 +60,14 @@ Rectangle {
                     height: 34
                     color: Theme.accent
                 }
+                // Rolle klein ueber dem Namen - oder darunter (Einstellung "Name zuerst")
                 Column {
                     anchors { left: parent.left; leftMargin: 26; right: parent.right; rightMargin: 14
                               verticalCenter: parent.verticalCenter }
                     Text {
                         width: parent.width
-                        visible: text !== ""
-                        text: String(modelData.rolle || "").trim()
+                        visible: zeile.rolle !== "" && !Kers.settings.nameplateNameZuerst
+                        text: zeile.rolle
                         elide: Text.ElideRight
                         color: Theme.textMuted
                         font { family: Theme.sans; pixelSize: 13; weight: Font.DemiBold; letterSpacing: 1.5
@@ -74,10 +78,21 @@ Rectangle {
                     Text {
                         width: parent.width
                         visible: text !== ""
-                        text: String(modelData.name || "").trim()
+                        text: String(zeile.modelData.name || "").trim()
                         elide: Text.ElideRight
                         color: Theme.textMain
                         font { family: Theme.display; pixelSize: 24; letterSpacing: 1 }
+                        style: Theme.textOutline > 0 ? Text.Outline : Text.Raised
+                        styleColor: Theme.textStyleColor
+                    }
+                    Text {
+                        width: parent.width
+                        visible: zeile.rolle !== "" && Kers.settings.nameplateNameZuerst
+                        text: zeile.rolle
+                        elide: Text.ElideRight
+                        color: Theme.textMuted
+                        font { family: Theme.sans; pixelSize: 13; weight: Font.DemiBold; letterSpacing: 1.5
+                               capitalization: Font.AllUppercase }
                         style: Theme.textOutline > 0 ? Text.Outline : Text.Raised
                         styleColor: Theme.textStyleColor
                     }

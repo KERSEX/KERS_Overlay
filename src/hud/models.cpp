@@ -394,6 +394,7 @@ void SettingsState::apply(const Config& cfg)
     set_design(cfg.s("design"));
     set_layout(cfg.map("layout"));
     set_nameplate(cfg.value(QStringLiteral("nameplate")).toList());
+    set_nameplateNameZuerst(cfg.s("nameplate_order") == QLatin1String("name"));
 }
 
 // ── RegieState ───────────────────────────────────────────────────────────────

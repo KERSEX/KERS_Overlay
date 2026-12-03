@@ -209,6 +209,7 @@ class SettingsState : public QObject {
     KERS_PROP(QVariantMap, layout, QVariantMap())
     // Nameplate (ab 0.3.4): Zeilen {rolle, name}; ein- und ausgeblendet wird ueber die Regie
     KERS_PROP(QVariantList, nameplate, QVariantList())
+    KERS_PROP(bool, nameplateNameZuerst, false)       // Name links bzw. oben statt der Rolle
 public:
     explicit SettingsState(QObject* parent = nullptr) : QObject(parent) {}
     void apply(const Config& cfg);

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.4 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.5 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -238,7 +238,8 @@ const TEILE = [
     { k: "vcam_spielkamera", t: "sel", o: [["tv", "TV-Kameras"], ["verfolger", "Verfolger oder Heli"], ["onboard", "Onboard oder Cockpit"], ["ignorieren", "Ignorieren, alles zeigen"]], l: "Kamera im Spielbild",
       h: "Das Spiel meldet seine Kamera nicht. Hier sagst du, welche meistens läuft, damit das Bild-im-Bild nicht dasselbe Auto zeigt." },
   ]],
-  ["nameplate", "Nameplate", [{ t: "custom", c: "nameplate", k: "nameplate", l: "Zeilen: Rolle und Name", s: "nameplate streamer kommentator gast name rolle" }]],
+  ["nameplate", "Nameplate", [{ k: "nameplate_order", t: "seg", o: [["rolle", "Rolle zuerst"], ["name", "Name zuerst"]], l: "Reihenfolge", h: "Zuerst heißt im F1-TV-Design links, im KERS-Design oben." },
+    { t: "custom", c: "nameplate", k: "nameplate", l: "Zeilen: Rolle und Name", s: "nameplate streamer kommentator gast name rolle" }]],
 ];
 const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht im Reiter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie.",
   nameplate: "Zum Beispiel Streamer und Kommentator, beliebig viele Zeilen. Ein- und ausblenden in der Regie unter Einblendungen." };

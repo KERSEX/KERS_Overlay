@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.8 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.9 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -94,13 +94,12 @@ input[type="color"] { width: 50px; height: 32px; padding: 2px; background: var(-
 .box { position: absolute; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: rgba(13, 14, 19, .8); border: 2px solid #8f919c; color: #fff; font-weight: 700; font-size: max(11px, 1.2cqw); line-height: 1.1; padding: 2px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
 .box.aus { background: rgba(13, 14, 19, .3); border: 2px dashed #5c5e69; color: var(--faint); } .box.fremd { display: none; }
 .box.sel { border-color: var(--yellow); box-shadow: 0 0 0 2px var(--yellow); z-index: 60 !important; } .box small { font-weight: 400; color: var(--dim); font-size: max(10px, 1cqw); }
-.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px; padding: 6px; background: var(--pos); }
-.chip { display: flex; align-items: stretch; min-height: 34px; background: var(--panel); } .chip .lampe { width: 32px; display: grid; place-items: center; } .chip .lampe i { width: 10px; height: 18px; background: #454652; transform: skewX(-12deg); } .chip.an .lampe i { background: var(--green); } .chip .lampe:disabled { cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; background: var(--pos); }
+.chip { display: flex; align-items: stretch; min-height: 30px; background: var(--panel); } .chip .lampe { width: 32px; display: grid; place-items: center; } .chip .lampe i { width: 10px; height: 18px; background: #454652; transform: skewX(-12deg); } .chip.an .lampe i { background: var(--green); } .chip .lampe:disabled { cursor: default; }
 .chip .tx { flex: 1; text-align: left; font-weight: 600; padding: 0 8px; color: var(--dim); } .chip.an .tx, .chip.sel .tx { color: #fff; } .chip.sel { box-shadow: inset 4px 0 0 #fff; background: #2b2c36; }
 .pos { display: flex; flex-wrap: wrap; gap: 12px 26px; align-items: center; padding: 12px 14px; }
 .anchor { display: grid; grid-template-columns: repeat(3, 36px); gap: 4px; } .anchor button { height: 24px; background: var(--key); } .anchor button:hover { background: #55586a; } .anchor button.on { background: #fff; }
 .pos .f { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .pos .l { color: var(--dim); font-size: 14px; }
-.ebenen > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; padding: 5px 10px 5px 12px; border-top: 1px solid var(--void); } .ebenen > div:nth-child(even) { background: var(--alt); } .ebenen .nr { color: var(--faint); text-align: right; } .ebenen .z { color: var(--faint); } .ebenen .z.own { color: var(--yellow); }
 
 /* ── Presets, Listen ── */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; padding: 6px; } .card { position: relative; text-align: left; padding: 12px 14px; background: var(--pos); border-left: 5px solid #454652; }
@@ -260,7 +259,8 @@ const SECTIONS = [
   { id: "bild", name: "Sendebild" },
   { id: "presets", name: "Presets", kacheln: [
     { t: "Fertige Presets", c: "presetFix", s: "voll kompakt minimal preset", lead: "Ein Klick stellt viele Schalter auf einmal." },
-    { t: "Eigene Presets", c: "presetEigen", s: "preset sichern eigene", lead: "Sichern alle Einstellungen und liegen auf dem Server, also auch am Handy." } ] },
+    { t: "Eigene Presets", c: "presetEigen", s: "preset sichern eigene", lead: "Sichern alle Einstellungen und liegen auf dem Server, also auch am Handy." },
+    { t: "Eigene Layouts", c: "layouts", s: "layout sichern eigene anordnung", lead: "Sichern nur die Anordnung im Sendebild. Farben und Schalter bleiben, dafür sind die Presets da." } ] },
   { id: "aussehen", name: "Aussehen", kacheln: [
     { t: "Design", lead: "Alles auf dieser Seite wirkt sofort im HUD.", items: [{ t: "custom", c: "design", k: "design", l: "Design des HUD", s: "design hud obs kopieren ordner" }] },
     { t: "Deckkraft und Schrift", items: [
@@ -382,11 +382,9 @@ function build() {
   $("#tabs").innerHTML = SECTIONS.map(s => `<a href="#${s.id}" data-nav="${s.id}">${esc(s.name)}<span class="n"></span></a>`).join("");
   const bild = `<section class="page" id="p-bild" data-sec="bild"><div class="bildraster"><div>`
     + kachel({ t: "Sendebild", c: "skizze", s: "layout position anker teile overlay verschieben", tools: `<div class="seg small" data-phase><button type="button" data-p="r" class="on">Rennen</button><button type="button" data-p="q">Quali</button></div>` }, "Sendebild", " data-fest")
-    + kachel({ t: "Ebenen", c: "ebenen", s: "ebene vorn hinten reihenfolge", lead: "Wer oben steht, liegt im Bild vorn. Ändert nur die Ebene, nicht die Position." }, "Sendebild", ' data-fest data-art="ebenen"')
-    + kachel({ t: "Eigene Layouts", c: "layouts", s: "layout sichern eigene", lead: "Sichern nur die Anordnung. Farben und Schalter bleiben, dafür sind die Presets da." }, "Sendebild", ' data-fest data-art="layouts"')
     + `</div><div>`
+    + kachel({ t: "Position", c: "position", s: "position anker abstand größe verschieben ebene vorn hinten" }, "Sendebild", ' data-fest data-art="position"')
     + TEILE.map(([key, name, items]) => kachel({ t: name, items, lead: TEILHINWEIS[key] }, "Sendebild", ` data-part="${key}"`)).join("")
-    + kachel({ t: "Position", c: "position", s: "position anker abstand größe verschieben" }, "Sendebild", ' data-fest data-art="position"')
     + `</div></div></section>`;
   $("#stage").innerHTML = bild + SECTIONS.filter(s => s.kacheln).map(s => `<section class="page" id="p-${s.id}" data-sec="${s.id}"><div class="raster">`
     + s.kacheln.map(k => kachel(k, s.name)).join("") + `</div></section>`).join("") + `<p id="noRes" hidden></p>`;
@@ -457,9 +455,9 @@ function filter() {
       const cs = t.querySelector(".customsec"), part = t.dataset.part, art = t.dataset.art;
       let zeigen;
       if (!alle) zeigen = pg.dataset.sec === aktSec && (!part || part === aktTeil);
-      else if (onlyChanged) zeigen = rows > 0 || (art === "position" && layEigen(aktTeil)) || (art === "ebenen" && !!LAY && LAY.teile.some(x => ebEigen(x.key)));
+      else if (onlyChanged) zeigen = rows > 0 || (art === "position" && (layEigen(aktTeil) || ebEigen(aktTeil)));
       else zeigen = rows > 0 || (!!cs && kHit && !part);
-      if (cs) cs.hidden = alle && !(kHit && !onlyChanged) && !(onlyChanged && zeigen && (art === "position" || art === "ebenen"));
+      if (cs) cs.hidden = alle && !(kHit && !onlyChanged) && !(onlyChanged && zeigen && art === "position");
       t.hidden = !zeigen;
       if (zeigen) any = true;
     });
@@ -521,11 +519,10 @@ function ebSchiebe(key, r) {
   reihe.forEach((t, n) => { neu[t.key] = { ...(neu[t.key] || {}), z: 80 - n * 4 }; });
   save({ layout: neu });
 }
-function ebZurueck() { const neu = {}; for (const x in S.layout || {}) { const e = { ...S.layout[x] }; delete e.z; if (Object.keys(e).length) neu[x] = e; } save({ layout: neu }); }
 const layNorm = L => JSON.stringify(Object.keys(L || {}).sort().map(k => [k, Object.keys(L[k] || {}).sort().map(f => [f, L[k][f]])]));
 const matchedLayout = () => { const j = layNorm(S.layout); return Object.keys(UL).find(n => layNorm(UL[n]) === j) || ""; };
 
-/* ── Sendebild: Skizze mit Lampen, Position des gewaehlten Teils, Ebenen, eigene Layouts ── */
+/* ── Sendebild: Skizze mit Lampen, daneben Position und Ebene des gewaehlten Teils (eigene Layouts: Reiter Presets) ── */
 let aktTeil = "tower", teilZug = null, phase = "r";
 const teilName = key => (TEILE.find(t => t[0] === key) || [, key])[1];
 C.skizze = el => {
@@ -550,20 +547,19 @@ C.position = el => {
   if (!LAY) return;
   once(el, `<div class="pos"><div class="anchor" role="group" aria-label="Ankerpunkt">${["tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"].map(e => `<button type="button" data-ecke="${e}" aria-label="${ECKEN[e]}" title="${ECKEN[e]}"></button>`).join("")}</div>`
     + `<div class="f"><label class="l" for="pdx">waagerecht</label><input class="inp n" type="number" id="pdx" data-lay="dx"><label class="l" for="pdy">senkrecht</label><input class="inp n" type="number" id="pdy" data-lay="dy"></div>`
-    + `<div class="f"><label class="l" for="pg">Größe</label><span class="rng"><input type="range" id="pg" min="0.5" max="2" step="0.02" data-lay="groesse"><output></output></span><button type="button" class="mini" data-lreset>Position auf Standard</button></div></div>`);
+    + `<div class="f"><label class="l" for="pg">Größe</label><span class="rng"><input type="range" id="pg" min="0.5" max="2" step="0.02" data-lay="groesse"><output></output></span></div>`
+    + `<div class="f"><span class="l">Ebene</span><button type="button" class="mini" data-ebmv>nach vorne</button><button type="button" class="mini" data-ebmv>nach hinten</button><span class="l" data-ebinfo></span></div>`
+    + `<button type="button" class="mini" data-lreset>Position auf Standard</button></div>`);
   const w = layWert(aktTeil), h2 = el.closest(".tile").querySelector("h2"), titel = "Position: " + teilName(aktTeil);
   if (h2.textContent !== titel) h2.textContent = titel;
   el.querySelectorAll("[data-ecke]").forEach(b => b.classList.toggle("on", b.dataset.ecke === w.ecke));
   el.querySelectorAll("[data-lay]").forEach(inp => { if (inp !== document.activeElement) inp.value = inp.dataset.lay === "groesse" ? (w.groesse ?? 1) : w[inp.dataset.lay]; });
   el.querySelector("output").textContent = Math.round((w.groesse ?? 1) * 100) + " %";
-};
-C.ebenen = el => {
-  if (!LAY) return;
-  once(el, `<div class="ebenen" data-eb></div><div class="row"><button type="button" class="mini" data-ebreset>Ebenen auf Standard</button></div>`);
-  const reihe = ebReihe();
-  setHtml(el.querySelector("[data-eb]"), reihe.map((t, n) => `<div><span class="nr">${n + 1}</span><span>${esc(teilName(t.key))}</span><span class="z${ebEigen(t.key) ? " own" : ""}" title="Ebene">${t.z}</span>`
-    + `<button type="button" class="mini" data-ebmv="${t.key}:-1"${n === 0 ? " disabled" : ""} aria-label="${esc(teilName(t.key))} weiter nach vorn">↑</button>`
-    + `<button type="button" class="mini" data-ebmv="${t.key}:1"${n === reihe.length - 1 ? " disabled" : ""} aria-label="${esc(teilName(t.key))} weiter nach hinten">↓</button></div>`).join(""));
+  const reihe = ebReihe(), n = reihe.findIndex(t => t.key === aktTeil), [vor, zur] = el.querySelectorAll("[data-ebmv]");
+  vor.dataset.ebmv = aktTeil + ":-1"; vor.disabled = n <= 0;
+  zur.dataset.ebmv = aktTeil + ":1"; zur.disabled = n < 0 || n >= reihe.length - 1;
+  const info = `${n + 1} von ${reihe.length}, 1 liegt ganz vorn`;
+  if (el.querySelector("[data-ebinfo]").textContent !== info) el.querySelector("[data-ebinfo]").textContent = info;
 };
 C.layouts = el => {
   if (!LAY) return;
@@ -834,7 +830,6 @@ document.addEventListener("click", async e => {
   if (t.closest("[data-lreset]")) return layZurueck(aktTeil);
   const em = t.closest("[data-ebmv]");
   if (em) { const [k, r] = em.dataset.ebmv.split(":"); return ebSchiebe(k, +r); }
-  if (t.closest("[data-ebreset]")) return ebZurueck();
   const ld = t.closest("[data-ldel]");
   if (ld) {
     const n = ld.dataset.ldel;

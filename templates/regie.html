@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.4 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.5 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1516,11 +1516,13 @@ function mkPage(name, list) {   // list: [Typ, x, y, Breite, Hoehe, Optionen] fu
   return p;
 }
 function defaultLayout() {
+  // Fabians eigene Regie (04.12.), aus seinen Bildschirmfotos vermessen: 2560 px breit, Infos 33 Zeilen, Sendung 13
   const pages = [
-    mkPage("Rennen", [["tower", 0, 0, 5, 20], ["kamera", 5, 0, 4, 9], ["trackmap", 5, 9, 4, 11], ["einblendungen", 9, 0, 3, 10], ["battles", 9, 10, 3, 10]]),
-    mkPage("Quali", [["tower", 0, 0, 7, 22], ["quali_live", 7, 0, 5, 9], ["kamera", 7, 9, 5, 7], ["trackmap", 7, 16, 5, 8]]),
-    mkPage("Sendung", [["einblendungen", 0, 0, 4, 10], ["vcam", 0, 10, 4, 11], ["obs_szenen", 4, 0, 4, 7], ["obs_sendung", 4, 7, 4, 6], ["obs_audio", 4, 13, 4, 8], ["obs_quellen", 8, 0, 4, 9], ["mitschnitt", 8, 9, 4, 4], ["kamerawahl", 8, 13, 4, 8]]),
-    mkPage("Analyse", [["pace", 0, 0, 4, 7], ["rennleitung", 0, 7, 4, 14], ["wm", 4, 0, 4, 12], ["wetter", 4, 12, 4, 9], ["session", 8, 0, 4, 6], ["datenlage", 8, 6, 4, 9], ["notizen", 8, 15, 4, 6]]),
+    mkPage("Infos", [["tower", 0, 0, 5, 22], ["rennleitung", 0, 22, 2, 11], ["notizen", 2, 22, 3, 11],
+      ["wetter", 5, 0, 2, 6], ["einblendungen", 5, 6, 2, 9], ["vcam", 5, 15, 2, 8], ["wm", 5, 23, 2, 10, { teams: true }],
+      ["kamera", 7, 0, 3, 10], ["battles", 7, 10, 3, 8], ["trackmap", 7, 18, 3, 15], ["wm", 10, 0, 2, 33]]),
+    mkPage("Sendung", [["obs_quellen", 0, 0, 4, 6], ["einblendungen", 0, 6, 4, 7], ["obs_audio", 4, 0, 4, 8], ["datenlage", 4, 8, 4, 5],
+      ["obs_sendung", 8, 0, 4, 4], ["obs_szenen", 8, 4, 4, 4], ["obs_dock", 8, 8, 2, 5], ["obs_statistik", 10, 8, 2, 5]]),
   ];
   return { v: 2, pages, cur: pages[0].id };
 }

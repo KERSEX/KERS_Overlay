@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.9 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.10 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -241,14 +241,14 @@ const TEILE = [
     { k: "nameplate_stil", t: "seg", o: [["balken", "Balken"], ["bauchbinde", "Bauchbinde"], ["karte", "Karte"]], l: "Stil", h: "Balken: schräg, Rolle auf heller Fläche. Bauchbinde: Name auf hellem Balken. Karte: Titel und eine Zeile je Person." },
     { k: "nameplate_order", t: "seg", o: [["rolle", "Rolle zuerst"], ["name", "Name zuerst"]], l: "Reihenfolge", h: "Zuerst heißt bei Balken und Karte links, bei der Bauchbinde oben." },
     { k: "nameplate_titel", t: "text", max: 40, ph: "ohne Titel", l: "Titel der Karte", h: "Nur beim Stil Karte. Leer = ohne Kopfzeile." },
-    { k: "nameplate_modus", t: "seg", o: [["dauer", "Dauerhaft"], ["banner", "Als Banner"]], l: "Anzeige", h: "Als Banner erscheint sie beim Einschalten in der Regie und danach im eingestellten Abstand." },
+    { k: "nameplate_modus", t: "seg", o: [["dauer", "Dauerhaft"], ["banner", "Als Banner"]], l: "Anzeige", h: "Dauerhaft: ab dem Start im Bild, bis du sie in der Regie ausblendest. Als Banner: beim Start und beim Einschalten in der Regie, danach im eingestellten Abstand." },
     { k: "nameplate_dauer", t: "range", min: 3, max: 60, step: 1, u: " s", l: "Banner stehen lassen" },
     { k: "nameplate_alle", t: "range", min: 0, max: 60, step: 1, u: " min", l: "Banner wiederholen alle", h: "0 = nur einmal beim Einschalten." },
     { k: "nameplate_anim", t: "seg", o: [["fahren", "Ausfahren"], ["ploppen", "Aufploppen"]], l: "Einblenden" },
     { t: "custom", c: "nameplate", k: "nameplate", l: "Zeilen: Rolle und Name", s: "nameplate streamer kommentator gast name rolle titel banner" }]],
 ];
 const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht im Reiter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie.",
-  nameplate: "Zum Beispiel Streamer und Kommentator, beliebig viele Zeilen. Ein- und ausblenden in der Regie unter Einblendungen." };
+  nameplate: "Zum Beispiel Streamer und Kommentator, beliebig viele Zeilen. Steht ab dem Start im Bild; aus- und einblenden in der Regie unter Einblendungen." };
 /** Welche Einstellung schaltet das Teil? Ohne Eintrag laesst es sich hier nicht schalten. */
 const AN = { tower: "tower", trackmap: "map", racemsg: "msgs", flbanner: "flbanner", lights: "lights", battles: "battleboxes", hotlaps: "hotlapboxes", lowerthird: "lowerthird", danger: "danger", onboard: "onboard", pitproj: "pitproj" };
 /** Ungefaehre Groesse der Teile bei 1920x1080 - dieselben Zahlen wie teilGroessen in hud/qml/Overlay.qml. */

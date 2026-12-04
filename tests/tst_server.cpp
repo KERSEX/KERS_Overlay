@@ -255,10 +255,11 @@ private slots:
         QCOMPARE(a.json().value("vcam_ziel").toInt(), 5);
         a = einmal("POST", "/api/regie", R"({"vcam":false,"vcam_kamera":"auto","vcam_ziel":-1})");
         QCOMPARE(a.json().value("vcam_ziel").toInt(), -1);
-        // Nameplate (ab 0.3.4): aus, bis die Regie sie einschaltet
-        QCOMPARE(einmal("GET", "/api/regie").json().value("nameplate"), QJsonValue(false));
+        // Nameplate: ab dem Start an - "dauerhaft" galt bis 0.3.4 nur bis zum naechsten Neustart.
+        // Zu sehen ist sie trotzdem erst mit Zeilen; die Regie blendet sie aus und wieder ein.
+        QCOMPARE(einmal("GET", "/api/regie").json().value("nameplate"), QJsonValue(true));
+        QCOMPARE(einmal("POST", "/api/regie", R"({"nameplate":false})").json().value("nameplate"), QJsonValue(false));
         QCOMPARE(einmal("POST", "/api/regie", R"({"nameplate":true})").json().value("nameplate"), QJsonValue(true));
-        einmal("POST", "/api/regie", R"({"nameplate":false})");
         // Bildrate: nur die Stufen aus der Auswahl
         a = einmal("POST", "/api/settings", R"({"vcam_fps":"60"})");
         QCOMPARE(a.json().value("vcam_fps").toInt(), 60);

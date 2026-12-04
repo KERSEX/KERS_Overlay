@@ -91,9 +91,12 @@ Item {
         return Math.round(y - Math.round((root.height - h) / 2));
     }
 
-    /** Naechstgelegener Ankerpunkt zur Mitte des Bausteins - fuer noch nie
-     *  verschobene Bausteine, die noch keinen eigenen haben. Wer schon einen
-     *  hat, behaelt ihn: sonst spraenge die Bezugsecke beim kleinsten Ziehen um. */
+    /** Naechstgelegener Ankerpunkt zur Mitte des Bausteins. Gilt bei JEDEM
+     *  Verschieben, nicht nur beim ersten: das HUD (oft 2560x1440) und OBS
+     *  bzw. das Sendebild in /settings (1920x1080) sind verschieden gross.
+     *  Behielt ein nach oben gezogener Baustein seinen alten Anker "rechts
+     *  Mitte" oder "unten rechts", stand er im anderen Fenster tiefer oder
+     *  ganz ausserhalb (Fabian, 04.12.: oben rechts gezogen, rechts mittig da). */
     function eckeNah(x, y, w, h) {
         const mx = x + w / 2, my = y + h / 2;
         const sp = mx < root.width / 3 ? "l" : (mx < root.width * 2 / 3 ? "c" : "r");
@@ -692,6 +695,8 @@ Item {
                 // fuer die Bewegung selbst zustaendig (oben), damit der
                 // Baustein nicht unter der Maus wegwandert.
                 const g = root.zielGroesse(t);
+                layoutEditor.ecke = root.hatGroesse(t)
+                        ? root.eckeNah(layoutEditor.letztX, layoutEditor.letztY, g[0], g[1]) : "tl";
                 Kers.layoutLive(layoutEditor.karte(
                     root.schluessel(t), layoutEditor.ecke,
                     root.dxAus(layoutEditor.ecke, layoutEditor.letztX, g[0]),
@@ -718,18 +723,9 @@ Item {
                 layoutEditor.griffH = root.fbH(t);
                 layoutEditor.letztX = layoutEditor.startX;
                 layoutEditor.letztY = layoutEditor.startY;
-                // Wer schon einen Ankerpunkt hat, behaelt ihn - sonst spraenge die
-                // Bezugsecke beim kleinsten Ziehen um. Nur beim ERSTEN Verschieben
-                // wird der naechstgelegene genommen.
-                // ⚠ Gefragt ist der ANKERPUNKT, nicht "gibt es einen Eintrag":
-                // ein Baustein, den nur die Ebenen-Liste angefasst hat, traegt
-                // bloss ein `z`. Der wurde hier sonst als "hat schon eine Ecke"
-                // gelesen und landete stumm auf "tl", statt sich den
-                // naechstgelegenen Ankerpunkt zu suchen.
-                const vorhanden = root.teil(root.schluessel(t));
-                if (root.hat(vorhanden, "ecke")) {
-                    layoutEditor.ecke = vorhanden.ecke;
-                } else if (!root.hatGroesse(t)) {
+                // Ankerpunkt = der naechstgelegene, beim Ziehen laufend neu
+                // (siehe eckeNah) - ein alter Anker wird nicht mitgeschleppt.
+                if (!root.hatGroesse(t)) {
                     // ⚠ Baustein ohne eigene Groesse (zeigt nichts an, man hat
                     // seinen Platzhalter gepackt): jede Ecke ausser oben links
                     // rechnet die Groesse mit ein - und die kennt niemand, ehe

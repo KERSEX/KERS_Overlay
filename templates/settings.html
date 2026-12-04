@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.7 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.8 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -502,8 +502,11 @@ function eckeNah(x, y, b, h) {
   const mx = x + b / 2, my = y + h / 2, sp = mx < 640 ? "l" : mx < 1280 ? "c" : "r", re = my < 360 ? "t" : my < 720 ? "m" : "b";
   return re === "t" ? "t" + sp : re === "b" ? "b" + sp : sp + "c";
 }
-function layAus(key, x, y, behalten) {   // neue Lage (links oben) -> Ankerpunkt und Abstaende wie beim Ziehen im HUD: wer schon einen eigenen Anker hat, behaelt ihn
-  const [b, h] = teilGroesse(key), ecke = behalten ? layWert(key).ecke : eckeNah(x, y, b, h), sp = SPALTE(ecke), re = REIHE(ecke);
+/** Neue Lage (links oben) -> Ankerpunkt und Abstaende. Immer der naechstgelegene Anker: das HUD laeuft
+ *  oft groesser (2560 x 1440) als Sendebild und OBS (1920 x 1080). Behielte ein nach oben gezogener Baustein
+ *  seinen alten Anker "rechts Mitte", hinge er im groesseren Fenster tiefer (Fabian, 04.12.). */
+function layAus(key, x, y) {
+  const [b, h] = teilGroesse(key), ecke = eckeNah(x, y, b, h), sp = SPALTE(ecke), re = REIHE(ecke);
   return { ecke, dx: Math.round(sp === "l" ? x : sp === "r" ? 1920 - b - x : x - (1920 - b) / 2), dy: Math.round(re === "t" ? y : re === "b" ? 1080 - h - y : y - (1080 - h) / 2) };
 }
 const ebZ = key => { const e = (S.layout || {})[key]; return e && e.z != null ? e.z : layWert(key).z; };
@@ -703,7 +706,7 @@ document.addEventListener("pointerdown", e => {
   if (!box || e.button > 0) return;
   const key = box.dataset.part, st = $("#stg").getBoundingClientRect(), l = teilLage(key);
   waehleTeil(key);
-  teilZug = { key, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: l.x, y: l.y, b: l.b, h: l.h, massstab: 1920 / st.width, gezogen: false, eigen: layEigen(key) };
+  teilZug = { key, pid: e.pointerId, sx: e.clientX, sy: e.clientY, x: l.x, y: l.y, b: l.b, h: l.h, massstab: 1920 / st.width, gezogen: false };
   try { box.setPointerCapture(e.pointerId); } catch (err) {}
 });
 document.addEventListener("pointermove", e => {
@@ -713,7 +716,7 @@ document.addEventListener("pointermove", e => {
   if (!z.gezogen && Math.hypot(dx, dy) < 8) return;        // erst ab 8 px ist es ein Ziehen, sonst ein Klick
   z.gezogen = true;
   const x = Math.max(0, Math.min(1920 - z.b, z.x + dx)), y = Math.max(0, Math.min(1080 - z.h, z.y + dy));
-  laySetze(z.key, layAus(z.key, Math.round(x / 2) * 2, Math.round(y / 2) * 2, z.eigen), 250);
+  laySetze(z.key, layAus(z.key, Math.round(x / 2) * 2, Math.round(y / 2) * 2), 250);
 });
 const zugEnde = e => { if (teilZug && e.pointerId === teilZug.pid) teilZug = null; };
 document.addEventListener("pointerup", zugEnde);
@@ -858,7 +861,7 @@ document.addEventListener("keydown", e => {
     if (card && e.target === card) card.click();
   }
   const box = e.target.closest && e.target.closest(".box"), pf = { ArrowUp: [0, -10], ArrowDown: [0, 10], ArrowLeft: [-10, 0], ArrowRight: [10, 0] }[e.key];
-  if (box && pf) { e.preventDefault(); const k = box.dataset.part, l = teilLage(k); waehleTeil(k); laySetze(k, layAus(k, Math.max(0, Math.min(1920 - l.b, l.x + pf[0])), Math.max(0, Math.min(1080 - l.h, l.y + pf[1])), layEigen(k)), 250); }
+  if (box && pf) { e.preventDefault(); const k = box.dataset.part, l = teilLage(k); waehleTeil(k); laySetze(k, layAus(k, Math.max(0, Math.min(1920 - l.b, l.x + pf[0])), Math.max(0, Math.min(1080 - l.h, l.y + pf[1]))), 250); }
   else if (box && e.key === "Enter") waehleTeil(box.dataset.part, true);
 });
 document.addEventListener("input", e => {

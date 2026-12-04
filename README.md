@@ -16,7 +16,8 @@ ohne zweiten Prozess. Einstellungen, WM-Stände und Fensterlage aus 0.2.x werden
 unverändert weiterbenutzt — siehe [Neu in 0.3.0](#neu-in-030).
 
 **Neu in 0.3.4:** F1-TV-Design mit Zielflagge, FINAL LAP, Plätzen seit dem Start
-und den besten Sektoren in der Quali; Kollisionen als Meldung; neue Regie
+und den besten Sektoren in der Quali; Kollisionen als Meldung; eine Nameplate, die
+zeigt, wer im Stream dabei ist; die Sprint-Quali zählt als Quali; neue Regie
 (`/regie`) zum freien Zusammenziehen mit Chat-Leiste und neue Einstellungen
 (`/settings`) mit dem Sendebild zum Anklicken; die alten Seiten liegen unter
 `/regie_old` und `/settings_old`. Siehe [Neu in 0.3.4](#neu-in-034).
@@ -159,7 +160,8 @@ Fremde Webseiten im Browser dieses PCs kommen ebenfalls nicht mehr an den Server
 ## WM-Stand: Teams und eigene Punkte
 
 Der WM-Stand zeigt **Fahrer**, **Teams** oder beides **im Wechsel** (alle 8 s) —
-umschalten in `/settings` unter *WM-Stand* oder mit dem Knopf *WM: …* in der Regie.
+umschalten in `/settings` unter *WM-Stand* oder in der Regie unter *Einblendungen*
+(*WM-Stand zeigt*).
 Die Team-Wertung ist die Summe der Fahrer eines Teams.
 
 Eigene Punkte trägst du in `/settings` für die gewählte WM-Datei ein (P1–P20);
@@ -226,7 +228,7 @@ Die Browserquelle übernimmt von einem Design nur die Farben.
 
 ## Layout — Bausteine frei platzieren
 
-Seit 0.2.0 bestimmst du selbst, wo jeder der 13 Bausteine sitzt.
+Seit 0.2.0 bestimmst du selbst, wo jeder der 15 Bausteine sitzt.
 
 **Mit der Maus:** im Schaltbrett auf **Layout bearbeiten**. Das HUD entsperrt sich
 dabei selbst, alle Bausteine bekommen einen Rahmen mit Namen, und du ziehst sie an
@@ -239,31 +241,27 @@ bildschirmgroßen Klickfläche des HUD.
 **Auf den Pixel genau:** in `/settings` unter *Sendebild* gibt es zu jedem Baustein
 Ankerpunkt, Versatz, Ebene und Größe.
 
-**Was liegt vorn:** unter den Bausteinen steht die Liste **Ebenen** — oben liegt
-vorn, mit den Pfeilen sortierst du um. Das ändert wirklich nur die Ebene: ein
+**Was liegt vorn:** im Sendebild beim gewählten Baustein unter *Ebene* mit
+*nach vorne* und *nach hinten*. Das ändert wirklich nur die Ebene: ein
 Baustein, der noch auf *Standard* steht, behält seinen eingebauten Platz und
 rechnet weiter mit (der Tower folgt der Strafen-Seite, die Trackmap ihrer
 Position, die Pit-Projektion weicht dem Onboard aus).
 
-**Bausteine** und **Ebenen** sind je ein Klappblock — einmal zugeklappt, bleibt es
-zugeklappt, auch nach dem Neuladen. Im Kopf steht trotzdem, wie viele Bausteine
-nicht mehr auf Standard stehen und ob die Reihenfolge eine eigene ist.
-
-**Mehrere Anordnungen:** unter **Eigene Layouts** sicherst du die aktuelle
+**Mehrere Anordnungen:** im Reiter *Presets* unter **Eigene Layouts** sicherst du die aktuelle
 Anordnung unter einem Namen und holst sie mit einem Klick zurück — z.B. eine fürs
 Rennen und eine für die Quali. Gesichert wird nur das Layout: Ankerpunkt, Versatz,
 Ebene und Größe je Baustein. Farben, Deckkraft und Schalter bleiben unberührt,
-dafür sind die *Presets* ganz oben da. Die Layouts liegen auf dem Server
+dafür sind die *Presets* daneben da. Die Layouts liegen auf dem Server
 (`data\layouts.json`), sind also auch vom Handy aus da.
 
 **Zurück auf Anfang:** der Knopf **Standard Layout** neben *Layout bearbeiten*
 stellt alle Bausteine wieder an ihren eingebauten Platz. Das betrifft nur die
-Positionen — Branding, Farben und der Rest bleiben. Nur die Ebenen zurücksetzen
-geht in `/settings` mit **Ebenen auf Standard**; Positionen und Größen bleiben
-dabei stehen.
+Positionen — Branding, Farben und der Rest bleiben. Einen einzelnen Baustein
+setzt im Sendebild *Position auf Standard* zurück (Anker, Versatz, Größe und Ebene).
 
 Ein Baustein hängt dabei nicht an festen Koordinaten, sondern an einem von neun
-Ankerpunkten plus Versatz. Was du unten rechts platzierst, bleibt unten rechts,
+Ankerpunkten plus Versatz; beim Ziehen nimmt er den, dem er am nächsten liegt.
+Was du unten rechts platzierst, bleibt unten rechts,
 auch wenn das Fenster eine andere Größe hat — praktisch, weil das HUD meist in
 2560×1440 läuft und OBS in 1920×1080 aufnimmt.
 
@@ -282,15 +280,16 @@ Zwei Wege:
 **OBS aus der Regie steuern (ab 0.3.1).** In OBS unter *Werkzeuge →
 WebSocket-Server-Einstellungen* den Server einschalten, dann in `/settings` unter
 *OBS-Steuerung* **Verbinden** an (Adresse/Passwort nur nötig, wenn OBS auf einem
-anderen PC läuft bzw. eins verlangt). In der Regie erscheint die Karte **OBS**:
-Szenen umschalten, Quellen ein- und ausblenden, Audio, Übergänge, Stream und
-Aufnahme starten. Mit **Docks** wählst du, welche Bereiche dort stehen — dazu
-kommen deine eigenen Browser-Docks aus OBS (Twitch-Chats laufen dabei über den
-Direkt-Chat). Das OBS-Passwort bleibt verschlüsselt auf dem PC mit KERS.
+anderen PC läuft bzw. eins verlangt). In der Regie gibt es dafür eigene Module
+(Reiter *Sendung*, weitere über *Modul hinzufügen*): Szenen umschalten, Quellen
+ein- und ausblenden, Audio, Übergänge, Stream und Aufnahme starten, Statistik —
+und als *OBS-Dock* deine eigenen Browser-Docks aus OBS (Twitch-Chats laufen dabei
+über den Direkt-Chat). Das OBS-Passwort bleibt verschlüsselt auf dem PC mit KERS.
 
-**Twitch-Chat in der Regie:** Vorgabe ist **Direkt** — KERS liest den Chat selbst
-(nur lesen). Das klappt auch in LibreWolf und anderen Browsern, die die
-Twitch-Einbettung sperren. Mit dem Knopf daneben geht es zurück zur Einbettung.
+**Twitch-Chat in der Regie** (Chat-Leiste rechts): Vorgabe ist **Direkt** — KERS
+liest den Chat selbst (nur lesen). Das klappt auch in LibreWolf und anderen
+Browsern, die die Twitch-Einbettung sperren. Der Knopf im Kopf der Leiste schaltet
+auf die Einbettung, dort kannst du mitschreiben.
 
 Reicht deine Aufnahmemethode den Alphakanal nicht durch, gibt es die Rückfallebene
 *Chroma*: das Overlay bekommt einen einfarbigen Hintergrund (Magenta, weil die
@@ -338,12 +337,20 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   Kurz nach dem Rennende sprang der Kopf auf „LAP – / 5“ und Zielflagge, Meldungen und
   Ergebnis waren weg (ein Spiel-Paket ohne Session galt als neue Session). Nach der
   Zielflagge zeigen die Battle-Boxen keine Kämpfe mehr zwischen Fahrern im Ziel.
+  Ein Baustein, den du im HUD (*Layout bearbeiten*) oder im Sendebild etwa ganz nach oben
+  rechts ziehst, hängt jetzt auch am Ankerpunkt oben rechts. Vorher behielt er seinen alten
+  Anker und saß in einem anders großen Fenster woanders (HUD meist 2560×1440, Sendebild und
+  OBS 1920×1080), zum Beispiel rechts in der Mitte. Schon so verschobene Bausteine richten
+  sich beim nächsten Ziehen.
 * **HUD-Fenster ab Werk für OBS auffindbar** (dafür steht es in der Taskleiste).
   Eine schon gespeicherte Einstellung bleibt, wie sie ist.
 * **Neue Regie `/regie`** im Look des F1-TV-Designs (Titillium Web, schräge Platten).
-  Vier Reiter (Rennen, Quali, Sendung, Analyse) mit Modulen im Raster: Mit *Anpassen* ziehst
-  du Module an ihrer Kopfleiste, die Ecke ändert die Größe, *Modul hinzufügen* öffnet den
-  Katalog; Reiter lassen sich umbenennen, umstellen und anlegen. Die Seite füllt das Fenster
+  Ab Werk zwei Reiter mit Modulen im Raster: *Infos* (Leaderboard, Rennleitung, Notizen, Wetter,
+  Einblendungen, VirtualCam, WM-Stand der Teams und der Fahrer, Kamera-Tipp, Battles, Strecke)
+  und *Sendung* (OBS-Quellen, -Audio, -Szenen, Stream & Aufnahme, OBS-Dock, -Statistik,
+  Einblendungen, Datenlage). Mit *Anpassen* ziehst du Module an ihrer Kopfleiste, die Ecke
+  ändert die Größe, *Modul hinzufügen* öffnet den Katalog; Reiter lassen sich umbenennen,
+  umstellen und anlegen, *Auf Standard* holt die Anordnung ab Werk zurück. Die Seite füllt das Fenster
   und merkt sich auf jedem Gerät ihre Anordnung (breit, mittel, Handy getrennt); über
   *Teilen* lässt sie sich per Code übertragen. 23 Module: Leaderboard, Kamera-Tipp,
   „Läuft gerade auf …“, Strecke, Battles, Kamerawahl, Einblendungen, VirtualCam, Mitschnitt,
@@ -367,9 +374,11 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 
   Die alte Regie bleibt unter `/regie_old` erreichbar.
 * **Neue Einstellungen `/settings`** in derselben Formensprache wie `/regie` (Reiter oben,
-  Kacheln mit Kopfleiste). Das Sendebild ist eine Skizze: ein Teil anklicken, einstellen,
-  schalten oder verschieben (Anker, Abstand, Größe); Rennen und Quali umschaltbar.
-  Weitere Reiter: Presets, Aussehen (wirkt sofort im HUD), WM-Stand, Kamera-Tasten, OBS, Strecken und
+  Kacheln mit Kopfleiste). Das Sendebild ist eine Skizze: ein Teil anklicken (oder in der
+  Reihe darunter wählen), schalten oder verschieben; daneben stehen seine Position (Anker,
+  Abstand, Größe, Ebene *nach vorne*/*nach hinten*) und seine Optionen. Rennen und Quali
+  umschaltbar.
+  Weitere Reiter: Presets (auch die eigenen Layouts), Aussehen (wirkt sofort im HUD), WM-Stand, Kamera-Tasten, OBS, Strecken und
   System; jeder Reiter zeigt, wie viele Werte vom Standard abweichen.
   Durchsuchbar; was vom Standard abweicht, ist markiert und einzeln zurücksetzbar, *Nur
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im

@@ -68,6 +68,11 @@ design.json
              purple (Schnellste Runde), towerWidth (Breite des Towers,
              Vorgabe 340) und gapWechsel (Sekunden bis zum Wechsel
              Leader/Intervall, Vorgabe 8).
+             Die Nameplate (alle Designs) liest nameplate = {name, rolle,
+             gewicht, streifen}: Schriftgröße von Name und Rolle in px
+             (Vorgabe 34 / 15 für Teko / Inter), Stärke der Namensschrift
+             (Vorgabe 500) und ob die Karte oben den Akzentstreifen trägt
+             (Vorgabe ja; F1 TV: nein).
 
 
 In QML verfügbar

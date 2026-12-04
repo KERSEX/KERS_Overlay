@@ -210,6 +210,12 @@ class SettingsState : public QObject {
     // Nameplate (ab 0.3.4): Zeilen {rolle, name}; ein- und ausgeblendet wird ueber die Regie
     KERS_PROP(QVariantList, nameplate, QVariantList())
     KERS_PROP(bool, nameplateNameZuerst, false)       // Name links bzw. oben statt der Rolle
+    KERS_PROP(QString, nameplateStil, QStringLiteral("balken"))   // balken | bauchbinde | karte
+    KERS_PROP(QString, nameplateTitel, QStringLiteral("LIVE COMMENTARY"))   // Kopf der Karte
+    KERS_PROP(bool, nameplateBanner, false)           // als Banner statt dauerhaft
+    KERS_PROP(int, nameplateDauer, 10)                // Banner: Sekunden im Bild
+    KERS_PROP(int, nameplateAlle, 10)                 // Banner: alle N Minuten wieder, 0 = nur einmal
+    KERS_PROP(bool, nameplatePloppen, false)          // aufploppen statt ausfahren
 public:
     explicit SettingsState(QObject* parent = nullptr) : QObject(parent) {}
     void apply(const Config& cfg);

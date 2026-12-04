@@ -72,23 +72,39 @@ private slots:
         QCOMPARE(nach({{"tower_logo_pos", "right"}}, "tower_logo_pos"), QJsonValue("right"));
     }
 
+    void nameplateAnzeige()
+    {
+        // Stil, Anzeige, Banner-Zeiten, Einblenden, Titel der Karte
+        QCOMPARE(nach({{"nameplate_stil", "karte"}}, "nameplate_stil"), QJsonValue("karte"));
+        QCOMPARE(nach({{"nameplate_stil", "bauchbinde"}}, "nameplate_stil"), QJsonValue("bauchbinde"));
+        QCOMPARE(nach({{"nameplate_stil", "x"}}, "nameplate_stil"), QJsonValue("balken"));
+        QCOMPARE(nach({{"nameplate_modus", "banner"}}, "nameplate_modus"), QJsonValue("banner"));
+        QCOMPARE(nach({{"nameplate_modus", "x"}}, "nameplate_modus"), QJsonValue("dauer"));
+        QCOMPARE(nach({{"nameplate_dauer", 1}}, "nameplate_dauer"), QJsonValue(3));
+        QCOMPARE(nach({{"nameplate_dauer", 500}}, "nameplate_dauer"), QJsonValue(60));
+        QCOMPARE(nach({{"nameplate_dauer", "abc"}}, "nameplate_dauer"), QJsonValue(10));
+        QCOMPARE(nach({{"nameplate_alle", -5}}, "nameplate_alle"), QJsonValue(0));
+        QCOMPARE(nach({{"nameplate_alle", 999}}, "nameplate_alle"), QJsonValue(60));
+        QCOMPARE(nach({{"nameplate_anim", "ploppen"}}, "nameplate_anim"), QJsonValue("ploppen"));
+        QCOMPARE(nach({{"nameplate_anim", "x"}}, "nameplate_anim"), QJsonValue("fahren"));
+        QCOMPARE(nach({{"nameplate_titel", QString(60, QLatin1Char('T'))}}, "nameplate_titel"),
+                 QJsonValue(QString(40, QLatin1Char('T'))));
+        QCOMPARE(nach({{"nameplate_titel", "  "}}, "nameplate_titel"), QJsonValue(""));
+        QCOMPARE(nach({}, "nameplate_titel"), QJsonValue("LIVE COMMENTARY"));
+    }
+
     void nameplateNurText()
     {
-        // Zeilen bleiben (auch leere, gerade angelegt), Texte gekuerzt, Fremdes wird zu ""
-        QJsonArray zeilen{QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}},
+        // Zeilen bleiben (auch leere, gerade angelegt), Texte gekuerzt, Fremdes wird zu "";
+        // keine Farbe mehr (Fabian, 04.12.: Nameplate ohne Farben)
+        QJsonArray zeilen{QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}, {"farbe", "#3671c6"}},
                           QJsonObject{{"rolle", 5}, {"name", QString(60, QLatin1Char('x'))}, {"boese", "x"}},
                           QJsonValue("quatsch")};
         const QJsonArray a = nach({{"nameplate", zeilen}}, "nameplate").toArray();
         QCOMPARE(a.size(), 3);
-        // Ohne eigene Farbe: die Palette der Reihe nach
-        QCOMPARE(a.at(0).toObject(), (QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}, {"farbe", "#3671c6"}}));
-        QCOMPARE(a.at(1).toObject(), (QJsonObject{{"rolle", ""}, {"name", QString(40, QLatin1Char('x'))}, {"farbe", "#ff8000"}}));
-        QCOMPARE(a.at(2).toObject(), (QJsonObject{{"rolle", ""}, {"name", ""}, {"farbe", "#27f4d2"}}));
-        // Eigene Farbe bleibt (klein geschrieben), ungueltige bekommt die erste freie
-        const QJsonArray f = nach({{"nameplate", QJsonArray{QJsonObject{{"farbe", "#3671C6"}}, QJsonObject{{"farbe", "rot"}}}}},
-                                  "nameplate").toArray();
-        QCOMPARE(f.at(0).toObject().value("farbe"), QJsonValue("#3671c6"));
-        QCOMPARE(f.at(1).toObject().value("farbe"), QJsonValue("#ff8000"));
+        QCOMPARE(a.at(0).toObject(), (QJsonObject{{"rolle", "Streamer"}, {"name", "WHO_KERS"}}));
+        QCOMPARE(a.at(1).toObject(), (QJsonObject{{"rolle", ""}, {"name", QString(40, QLatin1Char('x'))}}));
+        QCOMPARE(a.at(2).toObject(), (QJsonObject{{"rolle", ""}, {"name", ""}}));
         QJsonArray viele;
         for (int i = 0; i < 20; ++i)
             viele.append(QJsonObject{{"rolle", "R"}, {"name", QString::number(i)}});

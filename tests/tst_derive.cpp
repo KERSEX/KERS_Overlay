@@ -1,5 +1,6 @@
 // derive: Sektorfarben und das Stehenlassen des Quali-Ergebnisses.
 #include "derive.h"
+#include "models.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -132,6 +133,31 @@ private slots:
         QVERIFY(sh.gapHist().contains(3));
         QCOMPARE(sh.gapHist().value(3).value(2), 2.35);   // auf 1/100 gerundet
         QCOMPARE(sh.lapHist().value(3).value(1), 90.0);
+    }
+
+    void nameplateEinstellungen()
+    {
+        // Stil, Titel, Banner, Dauer (3-60), Wiederholung (0-60) und Einblenden kommen im HUD an
+        Config cfg;
+        cfg.apply(QJsonObject{{"nameplate_stil", "karte"}, {"nameplate_titel", "LIVE"}, {"nameplate_modus", "banner"},
+                              {"nameplate_dauer", 99}, {"nameplate_alle", 0}, {"nameplate_anim", "ploppen"}});
+        SettingsState s;
+        s.apply(cfg);
+        QCOMPARE(s.nameplateStil(), QStringLiteral("karte"));
+        QCOMPARE(s.nameplateTitel(), QStringLiteral("LIVE"));
+        QVERIFY(s.nameplateBanner());
+        QCOMPARE(s.nameplateDauer(), 60);
+        QCOMPARE(s.nameplateAlle(), 0);
+        QVERIFY(s.nameplatePloppen());
+        // Vorgaben ohne Server
+        SettingsState leer;
+        leer.apply(Config());
+        QCOMPARE(leer.nameplateStil(), QStringLiteral("balken"));
+        QCOMPARE(leer.nameplateTitel(), QStringLiteral("LIVE COMMENTARY"));
+        QVERIFY(!leer.nameplateBanner());
+        QCOMPARE(leer.nameplateDauer(), 10);
+        QCOMPARE(leer.nameplateAlle(), 10);
+        QVERIFY(!leer.nameplatePloppen());
     }
 };
 

@@ -395,6 +395,12 @@ void SettingsState::apply(const Config& cfg)
     set_layout(cfg.map("layout"));
     set_nameplate(cfg.value(QStringLiteral("nameplate")).toList());
     set_nameplateNameZuerst(cfg.s("nameplate_order") == QLatin1String("name"));
+    set_nameplateStil(cfg.s("nameplate_stil"));
+    set_nameplateTitel(cfg.s("nameplate_titel"));
+    set_nameplateBanner(cfg.s("nameplate_modus") == QLatin1String("banner"));
+    set_nameplateDauer(std::clamp(cfg.i("nameplate_dauer"), 3, 60));
+    set_nameplateAlle(std::clamp(cfg.i("nameplate_alle"), 0, 60));
+    set_nameplatePloppen(cfg.s("nameplate_anim") == QLatin1String("ploppen"));
 }
 
 // ── RegieState ───────────────────────────────────────────────────────────────

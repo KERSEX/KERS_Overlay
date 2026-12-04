@@ -48,6 +48,7 @@
         "purple": "#8f2ad8",
         "focus": "#ffffff",
         "focusBg": "#29ffffff",
-        "rowHeight": 34
+        "rowHeight": 34,
+        "nameplate": { "name": 27, "rolle": 17, "gewicht": 900, "streifen": false }
     }
 }

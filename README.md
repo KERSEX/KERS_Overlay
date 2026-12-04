@@ -375,14 +375,17 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
   geänderte* zeigt genau diese Werte. Die Skizze nutzt ungefähre Größen, exakt ist das Ziehen im
   HUD selbst (*Layout bearbeiten*). Die alten Einstellungen bleiben unter `/settings_old` erreichbar.
   Zwischen alter und neuer Fassung wechselt ein kleiner Knopf oben auf jeder Seite.
-* **Nameplate:** eine Tafel mit beliebig vielen Zeilen *Rolle – Name*, etwa „Streamer WHO_KERS“
-  und „Kommentator …“. Eintragen in `/settings` unter *Sendebild* › *Nameplate* (*+ Zeile*),
-  ein- und ausblenden in der Regie unter *Einblendungen*. *Reihenfolge* stellt *Rolle zuerst* oder
-  *Name zuerst*. Wie im Leaderboard hat jede Person ihre eigene Farbe als Kante bzw. Streifen
-  (von selbst verschieden, je Zeile wählbar), und jede zweite Zeile ist etwas heller. Im KERS-Design steht die Rolle klein über oder unter dem Namen, im F1-TV-Design als
-  Block wie der Tower: Rolle in der dunklen Spalte, Streifen, Name. Verschieben und vergrößern
-  wie jeden Baustein (Standardplatz rechts unter der Trackmap). Nur im HUD, nicht in der
-  Browserquelle.
+* **Nameplate:** zeigt, wer im Stream dabei ist, etwa „Streamer WHO_KERS“ und „Kommentator DISSI“,
+  beliebig viele Zeilen. Drei Stile: *Balken* (schräg, Rolle auf heller Fläche, Name groß),
+  *Bauchbinde* (Name auf hellem Balken, Rolle im dunklen Band) und *Karte* (Titel wie „LIVE
+  COMMENTARY“, darunter eine Zeile je Person). Ohne Farben; nur die Karte trägt im KERS-Design
+  oben den Akzentstreifen. Anzeige *dauerhaft* oder *als Banner*: Der Banner kommt beim Einschalten
+  in der Regie (*Einblendungen*), bleibt die eingestellte Zeit (3–60 s) und kommt alle N Minuten
+  wieder (0 = nur einmal); er fährt aus oder ploppt auf. Alles in `/settings` unter *Sendebild* ›
+  *Nameplate*, auch *Reihenfolge* (Rolle oder Name zuerst). Schrift und Flächen kommen vom Design,
+  eigene Designs stellen Größen über `extra.nameplate` ein (siehe `designs\README.txt`).
+  Verschieben und vergrößern wie jeden Baustein (Standardplatz rechts unter der Trackmap). Nur im
+  HUD, nicht in der Browserquelle.
 * **Sprint-Quali** (Session 10–14) zählt als Quali statt als Rennen: Quali-Tower und
   -Spalten, Kopf *SQ1*/*SQ2*/*SQ3*, Ausscheide-Zone und Gefahrenzone wie in Q1/Q2.
 

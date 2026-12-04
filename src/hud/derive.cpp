@@ -40,6 +40,12 @@ const QVariantMap& Config::defaults()
         {"design", QString()},
         {"nameplate", QVariantList()},
         {"nameplate_order", QStringLiteral("rolle")},
+        {"nameplate_stil", QStringLiteral("balken")},
+        {"nameplate_titel", QStringLiteral("LIVE COMMENTARY")},
+        {"nameplate_modus", QStringLiteral("dauer")},
+        {"nameplate_dauer", 10},
+        {"nameplate_alle", 10},
+        {"nameplate_anim", QStringLiteral("fahren")},
         {"trackname", true},
         {"layout", QVariantMap()},
     };

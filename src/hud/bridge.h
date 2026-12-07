@@ -101,7 +101,7 @@ public:
     using FeedFactory = std::function<Feed*(QObject* parent)>;
     void setLiveFeedFactory(FeedFactory factory);
     /// Waehrend des Layout-Bearbeitens erfundene Daten einspeisen.
-    void setVorschau(bool on);
+    void setVorschau(bool on, bool quali = false);
 
     // ── Fuer QML ─────────────────────────────────────────────────────────────
     /// Eine Einstellung lokal ueberschreiben. Ungueltige QVariant gibt sie zurueck.
@@ -172,6 +172,7 @@ private:
     int m_hz;
     bool m_demoDauerhaft;       // per --demo gestartet
     bool m_demoAn;
+    bool m_demoQuali = false;   // Vorschau als Quali (Layout bearbeiten)
     QString m_demoArt;
     Feed* m_feed = nullptr;
     FeedFactory m_liveFactory;

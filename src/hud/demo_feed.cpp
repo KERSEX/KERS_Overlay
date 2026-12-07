@@ -249,7 +249,9 @@ QJsonArray DemoFeed::raceControl(double t, bool redFlag, const QList<const Drive
 
 void DemoFeed::emitPayload()
 {
-    const double t = m_clock.nsecsElapsed() / 1.0e9;
+    // Vorschau (Layout bearbeiten): ein Standbild, damit nichts kommt oder geht, waehrend
+    // man zielt - Rennen in Runde 4 (Battle-Boxen ab Runde 3), Quali bei 2:50 (Gefahrenzone).
+    const double t = m_vorschau ? 30.0 : m_clock.nsecsElapsed() / 1.0e9;
     const double lapTime = 92.0;
     const int lap = static_cast<int>(t / 8) + 1;            // eine "Runde" alle 8 Sekunden
 
@@ -279,8 +281,10 @@ void DemoFeed::emitPayload()
     for (Driver& d : m_drivers) {
         if (t < d.pitUntil || dreht(d))
             continue;
-        d.progress += 0.016 * d.pace * (scStatus != QLatin1String("none") ? 0.35 : 1.0);
-        d.progress += std::sin(t * 0.7 + d.index) * 0.0009;
+        if (!m_vorschau) {
+            d.progress += 0.016 * d.pace * (scStatus != QLatin1String("none") ? 0.35 : 1.0);
+            d.progress += std::sin(t * 0.7 + d.index) * 0.0009;
+        }
 
         // Boxenstopp: jeder Fahrer einmal um Runde 14 herum, gestaffelt.
         if (d.stops == 0 && lap >= 12 + (d.index % 7)) {
@@ -312,10 +316,19 @@ void DemoFeed::emitPayload()
     });
 
     QJsonArray out;
+    double vorschauLeader = 0.0;
     for (int pos = 1; pos <= order.size(); ++pos) {
         const Driver& d = *order.at(pos - 1);
-        const double behind = leaderProg - d.progress;
-        const double ahead = pos > 1 ? order.at(pos - 2)->progress - d.progress : 0.0;
+        double behind = (leaderProg - d.progress) * 3.4;
+        double ahead = pos > 1 ? (order.at(pos - 2)->progress - d.progress) * 3.4 : 0.0;
+        // Vorschau Rennen: vier feste Zweikaempfe P1-P2, P3-P4, P5-P6, P7-P8, damit die
+        // Battle-Boxen in voller Zahl stehen. Unter 0,5 s liegt unter jeder Kampf-Schwelle
+        // (Einstellung ab 0,5 s), ab 4 s ueber jeder Trennung (hoechstens 3 s + 0,6 s).
+        if (m_vorschau && !m_quali) {
+            ahead = pos == 1 ? 0.0 : (pos <= 8 && pos % 2 == 0) ? 0.2 + 0.05 * (pos / 2) : 4.0 + 0.4 * (pos % 3);
+            vorschauLeader += ahead;
+            behind = vorschauLeader;
+        }
         const bool inPit = t < d.pitUntil;
         const double s1 = 30.0 / d.pace + std::sin(t * 0.3 + d.index) * 0.15;
         const double s2 = 31.5 / d.pace + std::cos(t * 0.25 + d.index) * 0.15;
@@ -325,8 +338,8 @@ void DemoFeed::emitPayload()
         o["name"] = d.name;
         o["team"] = d.team;
         o["position"] = pos;
-        o["gap_to_leader"] = round3(behind * 3.4);
-        o["gap_to_ahead"] = round3(ahead * 3.4);
+        o["gap_to_leader"] = round3(behind);
+        o["gap_to_ahead"] = round3(ahead);
         o["compound"] = d.compound;
         o["tyre_age"] = d.tyreAge;
         o["last_lap"] = round3(d.last);
@@ -335,9 +348,9 @@ void DemoFeed::emitPayload()
         o["sector1"] = round3(s1);
         o["sector2"] = round3(s2);
         o["best_sectors"] = QJsonArray{round3(s1 - 0.2), round3(s2 - 0.2), 30.4};
-        o["drs"] = pos > 1 && ahead * 3.4 < 1.0;
+        o["drs"] = pos > 1 && ahead < 1.0;
         o["overtake_active"] = (pos == 2 || pos == 5) && static_cast<int>(t) % 12 < 3;
-        o["overtake_available"] = pos > 1 && ahead * 3.4 < 1.0;
+        o["overtake_available"] = pos > 1 && ahead < 1.0;
         o["ers_pct"] = 40 + (d.index * 7) % 60;
         o["ers_mode"] = 1;
         o["speed"] = inPit ? 0 : dreht(d) ? 12 : static_cast<int>(150 + 130 * std::abs(wave));

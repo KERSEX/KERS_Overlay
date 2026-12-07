@@ -40,6 +40,8 @@ class HudController : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY lockedChanged)
     Q_PROPERTY(bool layoutEdit READ layoutEdit WRITE setLayoutEdit NOTIFY layoutEditChanged)
+    // Layout bearbeiten: Vorschau als Quali statt Rennen (Hotlap-Boxen, Gefahrenzone)
+    Q_PROPERTY(bool vorschauQuali READ vorschauQuali WRITE setVorschauQuali NOTIFY vorschauQualiChanged)
     Q_PROPERTY(bool chroma READ chroma WRITE setChroma NOTIFY bgChanged)
     Q_PROPERTY(QColor chromaColor READ chromaColor NOTIFY bgChanged)
     Q_PROPERTY(bool findable READ findable WRITE setFindable NOTIFY bgChanged)
@@ -55,6 +57,8 @@ public:
     void setLocked(bool v);
     bool layoutEdit() const { return m_layoutEdit; }
     void setLayoutEdit(bool on);
+    bool vorschauQuali() const { return m_vorschauQuali; }
+    void setVorschauQuali(bool q);
     bool chroma() const { return m_chroma; }
     void setChroma(bool v);
     QColor chromaColor() const { return QColor(m_chromaColor); }
@@ -74,6 +78,7 @@ public:
 signals:
     void lockedChanged(bool);
     void layoutEditChanged(bool);
+    void vorschauQualiChanged(bool);
     void bgChanged();
 
 private:
@@ -87,6 +92,7 @@ private:
     std::optional<QRect> m_originGeo;
     QPoint m_originMouse;
     bool m_layoutEdit = false;
+    bool m_vorschauQuali = false;
     bool m_lockedVorher = true;
 };
 

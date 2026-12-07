@@ -9,6 +9,8 @@
 //   KERS_Subsystems.exe --demo          statt am Server zu haengen
 //   Vorschau (Layout bearbeiten): kein Chart (laege bildschirmfuellend ueber
 //   allem), WM-Stand dagegen dauerhaft an, damit er sich platzieren laesst.
+//   Ein Standbild: im Rennen vier feste Zweikaempfe (volle Battle-Boxen), in
+//   der Quali die Hotlap-Karten und die Gefahrenzone.
 #pragma once
 
 #include "feed.h"

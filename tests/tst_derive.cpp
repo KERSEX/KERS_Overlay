@@ -1,4 +1,5 @@
 // derive: Sektorfarben und das Stehenlassen des Quali-Ergebnisses.
+#include "demo_feed.h"
 #include "derive.h"
 #include "models.h"
 
@@ -158,6 +159,45 @@ private slots:
         QCOMPARE(leer.nameplateDauer(), 10);
         QCOMPARE(leer.nameplateAlle(), 10);
         QVERIFY(!leer.nameplatePloppen());
+    }
+
+    // Layout bearbeiten: die Vorschau ist ein Standbild - im Rennen ab Runde 3 mit vier
+    // festen Zweikaempfen (volle Battle-Boxen), in der Quali 2:50 vor Schluss. Die normale
+    // Demo (--demo) laeuft dagegen weiter.
+    void vorschauStehtStill()
+    {
+        auto zweiStaende = [](bool quali, bool vorschau) {
+            DemoFeed f(60, quali, vorschau);
+            QSignalSpy spy(&f, &Feed::payload);
+            f.start();
+            while (spy.count() < 3 && spy.wait(2000)) {
+            }
+            f.stop();
+            if (spy.count() < 3)
+                return std::make_pair(QJsonObject(), QJsonObject());
+            return std::make_pair(spy.first().at(0).toJsonObject(), spy.last().at(0).toJsonObject());
+        };
+
+        const auto [rennen, rennenSpaeter] = zweiStaende(false, true);
+        QVERIFY(!rennen.isEmpty());
+        QCOMPARE(rennen.value("drivers"), rennenSpaeter.value("drivers"));
+        QVERIFY(rennen.value("session").toObject().value("current_lap").toInt() >= 3);
+        QMap<int, double> vorn;
+        for (const QJsonValue& v : rennen.value("drivers").toArray())
+            vorn[v.toObject().value("position").toInt()] = v.toObject().value("gap_to_ahead").toDouble();
+        for (int p : {2, 4, 6, 8})
+            QVERIFY2(vorn.value(p) > 0.0 && vorn.value(p) < 0.5, qPrintable(QStringLiteral("P%1").arg(p)));
+        for (int p : {3, 5, 7, 9})
+            QVERIFY2(vorn.value(p) >= 4.0, qPrintable(QStringLiteral("P%1").arg(p)));
+
+        const auto [quali, qualiSpaeter] = zweiStaende(true, true);
+        QVERIFY(!quali.isEmpty());
+        QCOMPARE(quali.value("drivers"), qualiSpaeter.value("drivers"));
+        QCOMPARE(quali.value("session").toObject().value("time_left").toInt(), 170);
+
+        const auto [demo, demoSpaeter] = zweiStaende(false, false);
+        QVERIFY(!demo.isEmpty());
+        QVERIFY(demo.value("drivers") != demoSpaeter.value("drivers"));
     }
 };
 

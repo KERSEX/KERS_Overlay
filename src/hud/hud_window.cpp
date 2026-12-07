@@ -105,12 +105,27 @@ void HudController::setLayoutEdit(bool on)
     }
     m_layoutEdit = on;
     // Erfundene Daten einspeisen: ohne laufendes Rennen waere die Szene leer.
+    // Jedes Bearbeiten beginnt im Rennen.
+    if (m_vorschauQuali) {
+        m_vorschauQuali = false;
+        emit vorschauQualiChanged(false);
+    }
     m_window->bridge()->setVorschau(on);
     emit layoutEditChanged(on);
     if (!on && m_lockedVorher)
         m_window->setLocked(true);
     // Nach draussen melden: der Fertig-Knopf sitzt auch IN der Szene.
     emit m_window->hudLayoutEditChanged(on);
+}
+
+void HudController::setVorschauQuali(bool q)
+{
+    if (q == m_vorschauQuali)
+        return;
+    m_vorschauQuali = q;
+    if (m_layoutEdit)
+        m_window->bridge()->setVorschau(true, q);
+    emit vorschauQualiChanged(q);
 }
 
 void HudController::setChroma(bool v)

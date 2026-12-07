@@ -119,6 +119,16 @@ Item {
         "champ":      [420, 300], "virtualcam": [480, 300], "nameplate": [400, 130]
     })
 
+    /** Teile, die es nur im Rennen (r) oder nur in der Quali (q) gibt - dieselbe Liste
+     *  wie PHASE in settings.html. Beim Bearbeiten stehen nur die Platzhalter der Phase,
+     *  die oben im Balken gewaehlt ist; Battle- und Hotlap-Boxen lagen sonst uebereinander. */
+    readonly property var nurPhase: ({ "battles": "r", "pitproj": "r", "pitcards": "r",
+                                       "hotlaps": "q", "danger": "q" })
+    function inPhase(name) {
+        const p = root.nurPhase[name];
+        return !p || p === (Hud.vorschauQuali ? "q" : "r");
+    }
+
     /** Das y, das die LAGE bestimmt - nicht das gerade sichtbare.
      *
      *  ⚠ Vier Bausteine (Meldungs-Banner, Fastest-Lap-Banner, Lower-Third,
@@ -208,7 +218,9 @@ Item {
         let treffer = null, bester = -1;
         for (let i = 0; i < root.children.length; i++) {
             const c = root.children[i];
-            if (!c.visible || !c.objectName) continue;
+            // Teile der anderen Phase nicht: die Gefahrenzone ist im Rennen leer, aber
+            // ausgemessen, und lag ueber den Battle-Boxen (Ebene 46 gegen 40).
+            if (!c.visible || !c.objectName || !root.inPhase(root.schluessel(c))) continue;
             // Sichtbare Flaeche, nicht die Geometrie - siehe fbW().
             if (px < c.x || px > c.x + root.fbW(c)
                 || py < c.y || py > c.y + root.fbH(c)) continue;
@@ -477,10 +489,11 @@ Item {
     }
 
     // ── Platzhalter fuer Bausteine, die gerade nichts anzeigen ──────────────
-    // Die Vorschau speist erfundene Renndaten ein, aber manches erscheint darin
-    // nie: die Hotlap-Boxen und die Gefahrenzone gibt es nur in der Quali, andere
-    // Bausteine haengen an Ereignissen. Ein unsichtbarer Baustein ist 0 px gross
-    // und damit unerreichbar - deshalb hier ein greifbarer Kasten.
+    // Die Vorschau ist ein Standbild aus Rennen oder Quali (Umschalter im Balken
+    // oben), aber manches erscheint darin trotzdem nie: Bausteine, die an
+    // Ereignissen haengen (Meldungen, Banner, Ampel ...). Ein unsichtbarer
+    // Baustein ist 0 px gross und damit unerreichbar - deshalb hier ein
+    // greifbarer Kasten. Teile der anderen Phase bekommen keinen (inPhase).
     //
     // ⚠ Der Repeater steht ABSICHTLICH direkt in root: seine Elemente werden
     // dadurch Kinder von root und damit von teilUnter() gefunden. Laegen sie in
@@ -497,8 +510,8 @@ Item {
             readonly property var echt: root.echtes(modelData)
 
             objectName: "ph:" + modelData
-            visible: Hud.layoutEdit && (!echt || !echt.visible
-                                        || root.fbW(echt) < 4 || root.fbH(echt) < 4)
+            visible: Hud.layoutEdit && root.inPhase(modelData)
+                     && (!echt || !echt.visible || root.fbW(echt) < 4 || root.fbH(echt) < 4)
             // ⚠ In die Szene zwingen. Ein Baustein, der nichts anzeigt, ist
             // 0 px gross - seine unten verankerte Lage ist damit buendig mit der
             // Unterkante, und ein 210 px hoher Platzhalter haengt zu drei
@@ -803,7 +816,7 @@ Item {
                 readonly property bool dran: ziel !== null
                                              && layoutEditor.unterMaus === ziel
 
-                visible: ziel !== null
+                visible: ziel !== null && root.inPhase(modelData)
                 // ⚠ Das SICHTBARE y, nicht lageY/baseY. Die Marke liegt ueber
                 // dem, was man sieht; bei den vier Bausteinen mit baseY sind das
                 // bis zu 18 px Unterschied, und der Rahmen sass daneben.
@@ -902,6 +915,41 @@ Item {
                     // gesetzt; Theme hat dafuer keinen eigenen Eintrag.
                     color: Kers.layoutOffen ? "#ffcc00" : Theme.textMain
                     font { family: Theme.sans; pixelSize: 15; weight: Font.DemiBold }
+                }
+
+                // Rennen oder Quali: Battle-Boxen gibt es nur im einen, Hotlap-Boxen und
+                // Gefahrenzone nur im anderen - so steht jeweils das Echte im Bild.
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2
+                    Repeater {
+                        model: [{ "t": "Rennen", "q": false }, { "t": "Quali", "q": true }]
+                        Rectangle {
+                            id: phaseKnopf
+                            required property var modelData
+                            readonly property bool an: Hud.vorschauQuali === modelData.q
+                            width: phaseText.implicitWidth + 24
+                            height: phaseText.implicitHeight + 14
+                            radius: 4
+                            color: phaseKnopf.an ? Theme.textMain
+                                 : (phaseMaus.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08))
+                            Text {
+                                id: phaseText
+                                anchors.centerIn: parent
+                                text: phaseKnopf.modelData.t
+                                color: phaseKnopf.an ? Theme.panelBg : Theme.textMain
+                                font { family: Theme.sans; pixelSize: 15; weight: Font.Bold }
+                            }
+                            MouseArea {
+                                id: phaseMaus
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Hud.vorschauQuali = phaseKnopf.modelData.q
+                                onEntered: layoutEditor.unterMaus = null
+                            }
+                        }
+                    }
                 }
 
                 Rectangle {

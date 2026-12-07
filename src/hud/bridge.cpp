@@ -139,23 +139,27 @@ void OverlayBridge::override(const QString& key, const QVariant& value)
 }
 
 // ── Vorschau-Daten fuers Layout-Bearbeiten ───────────────────────────────────
-void OverlayBridge::setVorschau(bool on)
+void OverlayBridge::setVorschau(bool on, bool quali)
 {
     // ⚠ Wer das HUD mit --demo gestartet hat, bekommt hier nichts: dort laeuft
     // die Demo ohnehin, und ein Tausch wuerde sie nur neu starten.
-    if (m_demoDauerhaft || on == m_demoAn)
+    if (m_demoDauerhaft || (on == m_demoAn && (!on || quali == m_demoQuali)))
         return;
+    const bool wechsel = on && m_demoAn;          // Rennen <-> Quali, Vorschau bleibt an
     m_feed->stop();
     m_feed->disconnect(this);
     m_feed->deleteLater();
     m_feed = nullptr;
 
     if (on) {
-        bindFeed(new DemoFeed(m_hz, false, true, this));
+        bindFeed(new DemoFeed(m_hz, quali, true, this));
+        if (wechsel)
+            szeneLeeren();                        // sonst haengen Rennen und Quali ineinander
     } else {
         bindFeed(makeLiveFeed());
     }
     m_demoAn = on;
+    m_demoQuali = on && quali;
     if (on) {
         m_trackmap->stop();
         m_trackmap->loadPoints(m_feed->trackPoints(), 1000 + m_tick);

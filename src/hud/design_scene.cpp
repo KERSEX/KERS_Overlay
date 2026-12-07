@@ -24,13 +24,14 @@ void DesignScene::apply(Theme* theme, const QString& id)
     m_id = d.id;
 }
 
+// Geladen wird die Buehne, sie haelt Overlay.qml und skaliert es aufs Fenster (Buehne.qml).
 QUrl DesignScene::url(const QString& qmlDir) const
 {
     if (!qmlDir.isEmpty())
-        return QUrl::fromLocalFile(QDir(qmlDir).filePath(QStringLiteral("Overlay.qml")));
+        return QUrl::fromLocalFile(QDir(qmlDir).filePath(QStringLiteral("Buehne.qml")));
     if (!m_dir.isEmpty())
-        return QUrl::fromLocalFile(QDir(m_dir).filePath(QStringLiteral("Overlay.qml")));
-    return QUrl(QStringLiteral("qrc:/KersHud/Overlay.qml"));
+        return QUrl::fromLocalFile(QDir(m_dir).filePath(QStringLiteral("Buehne.qml")));
+    return QUrl(QStringLiteral("qrc:/KersHud/Buehne.qml"));
 }
 
 QString DesignScene::initialId()

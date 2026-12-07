@@ -22,7 +22,8 @@ Item {
     // Jeder Baustein haengt an einem der neun Ankerpunkte (tl tc tr / lc cc rc /
     // bl bc br) und bekommt von dort einen Versatz. Ankerpunkt statt absoluter
     // Koordinaten, damit ein Baustein unten rechts auch unten rechts bleibt,
-    // wenn das Fenster eine andere Groesse hat (HUD 2560x1440, OBS 1920x1080).
+    // wenn die Buehne breiter ist (21:9). Alle Zahlen hier sind Buehnen-Einheiten
+    // (1440 hoch, siehe Buehne.qml), keine Bildschirmpixel.
     //
     // ⚠ Der Rueckfall ist der Kern: OHNE Eintrag gilt weiter der Ausdruck, der
     // vorher fest hier stand. Vier Bausteine rechnen naemlich dynamisch - der
@@ -92,8 +93,8 @@ Item {
     }
 
     /** Naechstgelegener Ankerpunkt zur Mitte des Bausteins. Gilt bei JEDEM
-     *  Verschieben, nicht nur beim ersten: das HUD (oft 2560x1440) und OBS
-     *  bzw. das Sendebild in /settings (1920x1080) sind verschieden gross.
+     *  Verschieben, nicht nur beim ersten: HUD, OBS-Fenster und das Sendebild
+     *  in /settings koennen verschieden breit sein (21:9 gegen 16:9).
      *  Behielt ein nach oben gezogener Baustein seinen alten Anker "rechts
      *  Mitte" oder "unten rechts", stand er im anderen Fenster tiefer oder
      *  ganz ausserhalb (Fabian, 04.12.: oben rechts gezogen, rechts mittig da). */

@@ -25,7 +25,7 @@ public:
     void refresh(Theme* theme) { apply(theme, m_wanted); }
     QString id() const { return m_id; }
     QString wanted() const { return m_wanted; }
-    /// Szene laden von: --qml-dir (Entwickeln), Laufzeit-Ordner oder eingebaut.
+    /// Szene (Buehne.qml) laden von: --qml-dir (Entwickeln), Laufzeit-Ordner oder eingebaut.
     QUrl url(const QString& qmlDir) const;
 
     /// Design aus data\overlay_settings.json - fuer den ersten Start, bevor die

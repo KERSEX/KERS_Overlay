@@ -14,6 +14,7 @@
 set(KERS_QML_DIR "${CMAKE_SOURCE_DIR}/hud/qml")
 
 set(KERS_QML_FILES
+    Buehne.qml
     Overlay.qml
     EditFrame.qml
     AccentTop.qml

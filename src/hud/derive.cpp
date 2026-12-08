@@ -18,7 +18,7 @@ const QVariantMap& Config::defaults()
         {"damage", true}, {"msgs", true}, {"ticker", true}, {"lowerthird", true}, {"flbanner", true},
         {"undercut", true}, {"deltabar", true}, {"mapnumbers", true}, {"mapflags", true},
         {"pred", true}, {"danger", true}, {"comeback", true}, {"pbflash", true}, {"fresh", true},
-        {"strat", true}, {"pitproj", true},
+        {"strat", true}, {"pitproj", true}, {"bestsectors", true},
         {"brand_title", QString()}, {"brand_accent", QStringLiteral("#e10600")},
         {"header_color", QString()}, {"row_color", QString()},
         {"tower_logo", QString()}, {"tower_logo_pos", QStringLiteral("left")}, {"tower_logo_h", 34},

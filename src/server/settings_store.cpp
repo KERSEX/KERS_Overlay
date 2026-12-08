@@ -126,7 +126,7 @@ const QJsonObject& SettingsStore::defaults()
         {"lowerthird", true}, {"flbanner", true},
         {"undercut", true}, {"deltabar", true}, {"ampel", true}, {"mapnumbers", true}, {"mapflags", true},
         {"pred", true}, {"danger", true}, {"comeback", true}, {"pbflash", true}, {"fresh", true},
-        {"strat", true}, {"pitproj", true},
+        {"strat", true}, {"pitproj", true}, {"bestsectors", true},
         {"brand_title", ""}, {"brand_accent", "#e10600"},
         {"tower_logo", ""}, {"tower_logo_pos", "left"}, {"tower_logo_h", 34},
         {"header_color", ""}, {"row_color", ""},
@@ -176,6 +176,8 @@ QJsonObject SettingsStore::layoutStandard()
         {"virtualcam", e("bl", 24, 28, 44)},
         // Nameplate (ab 0.3.4) rechts unter der Trackmap - unten links stehen schon Onboard und VirtualCam
         {"nameplate", e("tr", 12, 430, 46)},
+        // Best Sectors (ab 0.3.5, nur Quali) rechts in der Mitte (Fabian)
+        {"bestsectors", e("rc", 12, 0, 46)},
     };
 }
 

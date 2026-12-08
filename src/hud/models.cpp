@@ -385,6 +385,7 @@ void SettingsState::apply(const Config& cfg)
     set_showTrackName(cfg.b("trackname"));
     set_showTicker(cfg.b("ticker"));
     set_comeback(cfg.b("comeback"));
+    set_showBestSectors(cfg.b("bestsectors"));
     set_dmgCrit(cfg.i("dmgcrit") > 0 ? cfg.i("dmgcrit") : 60);
     set_mapCorner(oder(cfg.s("mapcorner"), "tr"));
     set_battleDir(cfg.s("battledir") == QLatin1String("column") ? QStringLiteral("column") : QStringLiteral("row"));

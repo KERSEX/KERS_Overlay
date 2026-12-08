@@ -192,6 +192,7 @@ class SettingsState : public QObject {
     KERS_PROP(bool, showTrackName, true)
     KERS_PROP(bool, showTicker, true)
     KERS_PROP(bool, comeback, true)              // Plaetze seit dem Start zeigen (F1-TV-Tower, ab 0.3.4)
+    KERS_PROP(bool, showBestSectors, true)       // Baustein Best Sectors in der Quali (ab 0.3.5)
     KERS_PROP(int, dmgCrit, 60)
     // Platz der Trackmap (tc/tr/rc/bl/bc/br)
     KERS_PROP(QString, mapCorner, QStringLiteral("tr"))

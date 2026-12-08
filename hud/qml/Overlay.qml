@@ -117,7 +117,8 @@ Item {
         "flbanner":   [520, 90],  "lights":   [420, 90],  "battles":  [640, 220],
         "hotlaps":    [630, 210], "lowerthird": [560, 120], "danger": [460, 90],
         "onboard":    [230, 300], "pitproj":  [230, 120], "pitcards": [300, 200],
-        "champ":      [420, 300], "virtualcam": [480, 300], "nameplate": [400, 130]
+        "champ":      [420, 300], "virtualcam": [480, 300], "nameplate": [400, 130],
+        "bestsectors": [375, 175]
     })
 
     /** Teile, die es nur im Rennen (r) oder nur in der Quali (q) gibt - dieselbe Liste
@@ -126,7 +127,7 @@ Item {
      *  Ampel, Bestrunden-Banner und Lower-Third zeigt das HUD nur im Rennen. */
     readonly property var nurPhase: ({ "battles": "r", "pitproj": "r", "pitcards": "r",
                                        "lights": "r", "flbanner": "r", "lowerthird": "r",
-                                       "hotlaps": "q", "danger": "q" })
+                                       "hotlaps": "q", "danger": "q", "bestsectors": "q" })
     function inPhase(name) {
         const p = root.nurPhase[name];
         return !p || p === (Hud.vorschauQuali ? "q" : "r");
@@ -185,7 +186,7 @@ Item {
     readonly property var teilNamen: [
         "tower", "trackmap", "racemsg", "flbanner", "lights", "battles",
         "hotlaps", "lowerthird", "danger", "onboard", "pitproj",
-        "pitcards", "champ", "virtualcam", "nameplate"]
+        "pitcards", "champ", "virtualcam", "nameplate", "bestsectors"]
 
     /** Der Platzhalter zu einem Schluessel. Gegenstueck zu echtes(). */
     function platzhalter(name) {
@@ -491,6 +492,19 @@ Item {
                    root.width - root.fbW(nameplateTeil) - 12)
         y: root.ly("nameplate", root.fbH(nameplateTeil), 430)
         z: root.lz("nameplate", 46)
+    }
+
+    // ── Best Sectors: nur in der Quali, rechts in der Mitte (ab 0.3.5) ───────
+    BestSectors {
+        id: bestsectorsTeil
+        objectName: "bestsectors"
+        transformOrigin: Item.TopLeft
+        scale: root.ls("bestsectors")
+        x: root.lx("bestsectors", root.fbW(bestsectorsTeil),
+                   root.width - root.fbW(bestsectorsTeil) - 12)
+        y: root.ly("bestsectors", root.fbH(bestsectorsTeil),
+                   Math.round((root.height - root.fbH(bestsectorsTeil)) / 2))
+        z: root.lz("bestsectors", 46)
     }
 
     // ── Chart: legt sich mit abgedunkeltem Grund ueber alles ────────────────

@@ -282,7 +282,7 @@ private slots:
         a = einmal("POST", "/api/layouts", R"({"name":"Leer"})");
         QVERIFY(a.json().value("layouts").toObject().contains("Leer"));
         a = einmal("GET", "/api/layout");
-        QCOMPARE(a.json().value("teile").toArray().size(), 15);
+        QCOMPARE(a.json().value("teile").toArray().size(), 16);
         QCOMPARE(a.json().value("ecken").toArray().size(), 9);
         a = einmal("POST", "/api/settings/reset");
         QCOMPARE(a.json().value("rows").toInt(), 0);

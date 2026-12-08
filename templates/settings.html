@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.12 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.13 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -229,6 +229,7 @@ const TEILE = [
     { k: "ampel", t: "bool", l: "Sektor-Ampel", h: "Quali: drei Felder lila, grün oder gelb." },
   ]],
   ["danger", "Gefahrenzone", [{ k: "danger", t: "bool", l: "Gefahrenzone zeigen", h: "Quali: Countdown für den Fahrer am Ausscheide-Strich." }]],
+  ["bestsectors", "Best Sectors", [{ k: "bestsectors", t: "bool", l: "Best Sectors zeigen", h: "Quali: je Sektor der Beste mit Fahrer und die theoretische Bestzeit daraus. Es zählen nur gültige Sektoren." }]],
   ["pitproj", "Pit-Projektion", [{ k: "pitproj", t: "bool", l: "Pit-Projektion zeigen", h: "„Nach dem Stopp P?“ für das Kamera-Auto mit alten Reifen." }]],
   ["pitcards", "Boxenstopp-Karten", []],
   ["champ", "WM-Stand", []],
@@ -250,14 +251,14 @@ const TEILE = [
 const TEILHINWEIS = { pitcards: "Erscheinen von selbst, sobald ein Fahrer in der Box steht.", champ: "An und aus schaltest du in der Regie. Fahrer oder Teams steht im Reiter WM-Stand.", virtualcam: "An und aus schaltest du in der Regie.",
   nameplate: "Zum Beispiel Streamer und Kommentator, beliebig viele Zeilen. Steht ab dem Start im Bild; aus- und einblenden in der Regie unter Einblendungen." };
 /** Welche Einstellung schaltet das Teil? Ohne Eintrag laesst es sich hier nicht schalten. */
-const AN = { tower: "tower", trackmap: "map", racemsg: "msgs", flbanner: "flbanner", lights: "lights", battles: "battleboxes", hotlaps: "hotlapboxes", lowerthird: "lowerthird", danger: "danger", onboard: "onboard", pitproj: "pitproj" };
+const AN = { tower: "tower", trackmap: "map", racemsg: "msgs", flbanner: "flbanner", lights: "lights", battles: "battleboxes", hotlaps: "hotlapboxes", lowerthird: "lowerthird", danger: "danger", bestsectors: "bestsectors", onboard: "onboard", pitproj: "pitproj" };
 /** Die Buehne des HUD (hud/qml/Buehne.qml): 1440 Einheiten hoch, bei 16:9 also 2560 breit. In diesen Einheiten
  *  stehen dx/dy im Layout; das HUD skaliert sie auf jede Aufloesung, die Skizze hier auch. */
 const BW = 2560, BH = 1440;
 /** Ungefaehre Groesse der Teile in Buehnen-Einheiten - dieselben Zahlen wie teilGroessen in hud/qml/Overlay.qml. */
-const GROESSE = { tower: [700, 620], trackmap: [400, 400], racemsg: [380, 50], flbanner: [520, 90], lights: [420, 90], battles: [640, 220], hotlaps: [630, 210], lowerthird: [560, 120], danger: [460, 90], onboard: [230, 300], pitproj: [230, 120], pitcards: [300, 200], champ: [420, 300], virtualcam: [480, 300], nameplate: [400, 130] };
+const GROESSE = { tower: [700, 620], trackmap: [400, 400], racemsg: [380, 50], flbanner: [520, 90], lights: [420, 90], battles: [640, 220], hotlaps: [630, 210], lowerthird: [560, 120], danger: [460, 90], onboard: [230, 300], pitproj: [230, 120], pitcards: [300, 200], champ: [420, 300], virtualcam: [480, 300], nameplate: [400, 130], bestsectors: [375, 175] };
 /** Welche Teile stehen nur im Rennen (r) oder nur in der Quali (q)? Alles andere immer - dieselbe Liste wie nurPhase in hud/qml/Overlay.qml. */
-const PHASE = { battles: "r", pitproj: "r", pitcards: "r", lights: "r", flbanner: "r", lowerthird: "r", hotlaps: "q", danger: "q" };
+const PHASE = { battles: "r", pitproj: "r", pitcards: "r", lights: "r", flbanner: "r", lowerthird: "r", hotlaps: "q", danger: "q", bestsectors: "q" };
 const SECTIONS = [
   { id: "bild", name: "Sendebild" },
   { id: "presets", name: "Presets", kacheln: [

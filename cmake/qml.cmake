@@ -42,6 +42,7 @@ set(KERS_QML_FILES
     parts/VirtualCam.qml
     parts/Zielflagge.qml
     parts/Nameplate.qml
+    parts/BestSectors.qml
 )
 
 set(_kers_qml_abs)

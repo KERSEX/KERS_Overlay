@@ -238,95 +238,13 @@ Item {
             }
         }
 
-        // ── Fuss: in der Quali die besten (gueltigen) Sektoren + theoretische Bestzeit ─
-        // (Fabian 29.11., ab 0.3.4) - sonst nur Abstand.
+        // ── Fuss: nur Abstand. Die besten Sektoren der Quali standen bis 0.3.4 hier und sind
+        // seitdem ein eigener Baustein (parts/BestSectors.qml, Fabian 08.12.).
         Item {
             id: fuss
             anchors.top: body.bottom
             width: parent.width
-            readonly property bool zeigen: tower.quali && Kers.session.bestSectors.some(s => s.zeit > 0)
-            height: zeigen ? sektoren.height + 16 : 10
-
-            Column {
-                id: sektoren
-                visible: fuss.zeigen
-                y: 8
-                width: parent.width
-
-                Rectangle {
-                    width: parent.width
-                    height: 26
-                    color: tower.ex.lapBar || Theme.headerRowBg
-                    Text {
-                        anchors.centerIn: parent
-                        text: "BEST SECTORS"
-                        color: Theme.textMain
-                        font { family: Theme.display; pixelSize: 13; weight: Font.Bold; letterSpacing: 1 }
-                    }
-                }
-                Repeater {
-                    model: Kers.session.bestSectors
-                    Item {
-                        id: sektor
-                        required property var modelData
-                        required property int index
-                        width: sektoren.width
-                        height: 28
-                        Text {
-                            x: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "S" + (sektor.index + 1)
-                            color: Theme.textMuted
-                            font { family: Theme.display; pixelSize: 13; weight: Font.Bold }
-                        }
-                        Image {
-                            x: 38
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: 18
-                            height: 18
-                            source: sektor.modelData.logo ? Theme.teamLogo(sektor.modelData.logo) : ""
-                            visible: source != ""
-                            fillMode: Image.PreserveAspectFit
-                            sourceSize { width: 36; height: 36 }
-                            smooth: true
-                            mipmap: true
-                        }
-                        Text {
-                            x: 62
-                            width: zeit.x - x - 8
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: sektor.modelData.name || "–"
-                            elide: Text.ElideRight
-                            color: Theme.textMain
-                            font { family: Theme.display; pixelSize: 14; weight: Font.Bold; capitalization: Font.AllUppercase }
-                        }
-                        Text {
-                            id: zeit
-                            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                            text: sektor.modelData.zeit > 0 ? Fmt.time(sektor.modelData.zeit) : "–"
-                            color: tower.ex.purple || "#8f2ad8"
-                            font { family: Theme.display; pixelSize: 15; weight: Font.Bold; features: ({ "tnum": 1 }) }
-                        }
-                    }
-                }
-                Item {
-                    width: parent.width
-                    height: 30
-                    Text {
-                        x: 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "THEORETICAL BEST"
-                        color: Theme.textMuted
-                        font { family: Theme.display; pixelSize: 13; weight: Font.Bold; letterSpacing: 0.5 }
-                    }
-                    Text {
-                        anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                        text: Kers.session.idealLap > 0 ? Fmt.time(Kers.session.idealLap) : "–"
-                        color: Theme.textMain
-                        font { family: Theme.display; pixelSize: 16; weight: Font.Black; features: ({ "tnum": 1 }) }
-                    }
-                }
-            }
+            height: 10
         }
 
         // ── Noch keine Daten ─────────────────────────────────────────────────

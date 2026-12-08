@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.11 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.12 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -256,8 +256,8 @@ const AN = { tower: "tower", trackmap: "map", racemsg: "msgs", flbanner: "flbann
 const BW = 2560, BH = 1440;
 /** Ungefaehre Groesse der Teile in Buehnen-Einheiten - dieselben Zahlen wie teilGroessen in hud/qml/Overlay.qml. */
 const GROESSE = { tower: [700, 620], trackmap: [400, 400], racemsg: [380, 50], flbanner: [520, 90], lights: [420, 90], battles: [640, 220], hotlaps: [630, 210], lowerthird: [560, 120], danger: [460, 90], onboard: [230, 300], pitproj: [230, 120], pitcards: [300, 200], champ: [420, 300], virtualcam: [480, 300], nameplate: [400, 130] };
-/** Welche Teile stehen nur im Rennen (r) oder nur in der Quali (q)? Alles andere immer. */
-const PHASE = { battles: "r", pitproj: "r", pitcards: "r", hotlaps: "q", danger: "q" };
+/** Welche Teile stehen nur im Rennen (r) oder nur in der Quali (q)? Alles andere immer - dieselbe Liste wie nurPhase in hud/qml/Overlay.qml. */
+const PHASE = { battles: "r", pitproj: "r", pitcards: "r", lights: "r", flbanner: "r", lowerthird: "r", hotlaps: "q", danger: "q" };
 const SECTIONS = [
   { id: "bild", name: "Sendebild" },
   { id: "presets", name: "Presets", kacheln: [

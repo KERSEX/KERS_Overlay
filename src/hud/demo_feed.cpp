@@ -262,7 +262,11 @@ void DemoFeed::emitPayload()
     const bool redFlag = phase == 3 && std::fmod(t, 70.0) < 15;
 
     QJsonObject startLights;
-    if (t < 6.0) {
+    if (m_vorschau && !m_quali) {           // Layout bearbeiten: alle fuenf Lichter an, fest
+        startLights["num"] = 5;
+        startLights["out"] = false;
+        startLights["age"] = 0.2;
+    } else if (t < 6.0) {
         startLights["num"] = std::min(5, static_cast<int>(t));
         startLights["out"] = false;
         startLights["age"] = 0.2;

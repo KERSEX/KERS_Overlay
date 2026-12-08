@@ -121,9 +121,11 @@ Item {
     })
 
     /** Teile, die es nur im Rennen (r) oder nur in der Quali (q) gibt - dieselbe Liste
-     *  wie PHASE in settings.html. Beim Bearbeiten stehen nur die Platzhalter der Phase,
-     *  die oben im Balken gewaehlt ist; Battle- und Hotlap-Boxen lagen sonst uebereinander. */
+     *  wie PHASE in settings.html. Beim Bearbeiten stehen nur die Teile der Phase,
+     *  die im Balken gewaehlt ist; Battle- und Hotlap-Boxen lagen sonst uebereinander.
+     *  Ampel, Bestrunden-Banner und Lower-Third zeigt das HUD nur im Rennen. */
     readonly property var nurPhase: ({ "battles": "r", "pitproj": "r", "pitcards": "r",
+                                       "lights": "r", "flbanner": "r", "lowerthird": "r",
                                        "hotlaps": "q", "danger": "q" })
     function inPhase(name) {
         const p = root.nurPhase[name];
@@ -212,26 +214,34 @@ Item {
         return n.indexOf("ph:") === 0 ? n.substring(3) : n;
     }
 
-    /** Welcher Baustein liegt unter diesem Punkt? Der oberste gewinnt.
+    /** Welcher Baustein liegt unter diesem Punkt? Der kleinste gewinnt - mit
+     *  `oberster` der, der dort oben liegt (sichtbar ist).
      *  Nur Elemente MIT objectName kommen in Frage - die Bearbeiten-Flaeche und
      *  der Fensterrahmen haben keinen und fallen damit von selbst heraus. */
-    function teilUnter(px, py) {
-        let treffer = null, bester = -1;
+    function teilUnter(px, py, oberster) {
+        let treffer = null, flaeche = 0, bester = -1;
         for (let i = 0; i < root.children.length; i++) {
             const c = root.children[i];
             // Teile der anderen Phase nicht: die Gefahrenzone ist im Rennen leer, aber
             // ausgemessen, und lag ueber den Battle-Boxen (Ebene 46 gegen 40).
             if (!c.visible || !c.objectName || !root.inPhase(root.schluessel(c))) continue;
             // Sichtbare Flaeche, nicht die Geometrie - siehe fbW().
-            if (px < c.x || px > c.x + root.fbW(c)
-                || py < c.y || py > c.y + root.fbH(c)) continue;
-            // ⚠ Bei gleicher Ebene gewinnt der ECHTE Baustein gegen einen
-            // Platzhalter. Battle- und Hotlap-Boxen liegen auf demselben Platz
-            // und derselben Ebene 40 und schliessen sich gegenseitig aus - ohne
-            // diesen Vorrang packte man im Rennen immer den Platzhalter der
-            // Hotlap-Boxen, der ueber den sichtbaren Battle-Boxen liegt.
+            const w = root.fbW(c), h = root.fbH(c);
+            if (px < c.x || px > c.x + w || py < c.y || py > c.y + h) continue;
+            // ⚠ Der KLEINSTE Baustein unter der Maus gewinnt, nicht der oberste. In der
+            // Vorschau steht alles gleichzeitig im Bild, und eingebaut liegt das Onboard
+            // ganz unter der VirtualCam, die Boxenstopp-Karten unter dem WM-Stand - nach
+            // Ebene allein kaeme man an beide nie heran. Den grossen packt man daneben.
+            // Erst bei gleicher Flaeche zaehlt die Ebene, dann der ECHTE Baustein vor
+            // seinem Platzhalter.
+            const f = w * h;
             const rang = c.z * 2 + (c.objectName.indexOf("ph:") === 0 ? 0 : 1);
-            if (rang >= bester) { bester = rang; treffer = c; }
+            if (oberster ? rang >= bester
+                         : (!treffer || f < flaeche - 1 || (f <= flaeche + 1 && rang >= bester))) {
+                treffer = c;
+                flaeche = f;
+                bester = rang;
+            }
         }
         return treffer;
     }
@@ -489,10 +499,52 @@ Item {
         z: 88
     }
 
+    // ── Raster beim Layout-Bearbeiten ───────────────────────────────────────
+    // Linien alle `raster` Einheiten von der Bildmitte aus (die Mittellinien sind
+    // also immer dabei), jede vierte kraeftiger. Liegt UNTER den Bausteinen.
+    // shortcut: Die Linien passen genau zum Einrasten (Abstand zum Ankerpunkt, siehe
+    // lageKarte), solange die Buehne ein Vielfaches von 2 x raster breit ist - bei
+    // 16:9 (2560) und 21:9 (3440) ja, bei 16:10 oder 2560x1080 liegen links und
+    // rechts verankerte Teile ein paar Einheiten neben den Linien.
+    Item {
+        id: rasterBild
+        anchors.fill: parent
+        z: 1
+        visible: Hud.layoutEdit && layoutEditor.rasterAn
+        readonly property int nx: Math.floor(root.width / 2 / layoutEditor.raster)
+        readonly property int ny: Math.floor(root.height / 2 / layoutEditor.raster)
+        // Mindestens 1 Pixel, auch wenn die Buehne verkleinert (1080p: 0,75)
+        readonly property real dicke: 1 / Math.min(1, root.scale)
+        function farbe(k) {
+            return k === 0 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7)
+                 : Qt.rgba(1, 1, 1, k % 4 === 0 ? 0.16 : 0.06);
+        }
+        Repeater {
+            model: rasterBild.visible ? 2 * rasterBild.nx + 1 : 0
+            Rectangle {
+                required property int index
+                x: root.width / 2 + (index - rasterBild.nx) * layoutEditor.raster - width / 2
+                width: rasterBild.dicke
+                height: root.height
+                color: rasterBild.farbe(index - rasterBild.nx)
+            }
+        }
+        Repeater {
+            model: rasterBild.visible ? 2 * rasterBild.ny + 1 : 0
+            Rectangle {
+                required property int index
+                y: root.height / 2 + (index - rasterBild.ny) * layoutEditor.raster - height / 2
+                width: root.width
+                height: rasterBild.dicke
+                color: rasterBild.farbe(index - rasterBild.ny)
+            }
+        }
+    }
+
     // ── Platzhalter fuer Bausteine, die gerade nichts anzeigen ──────────────
-    // Die Vorschau ist ein Standbild aus Rennen oder Quali (Umschalter im Balken
-    // oben), aber manches erscheint darin trotzdem nie: Bausteine, die an
-    // Ereignissen haengen (Meldungen, Banner, Ampel ...). Ein unsichtbarer
+    // Die Vorschau ist ein Standbild aus Rennen oder Quali (Umschalter im Balken),
+    // und was sonst nur bei Ereignissen kommt, haelt die Bruecke darin fest. Leer
+    // bleibt ein Baustein trotzdem, wenn er in /settings aus ist. Ein unsichtbarer
     // Baustein ist 0 px gross und damit unerreichbar - deshalb hier ein
     // greifbarer Kasten. Teile der anderen Phase bekommen keinen (inPhase).
     //
@@ -574,6 +626,14 @@ Item {
 
         property var griff: null        // gerade gepackter Baustein
         property var unterMaus: null    // nur zum Hervorheben
+        // Liegt unterMaus dort unter einem anderen (Onboard unter der VirtualCam)?
+        // Dann zeigt seine Marke ihn nach vorn geholt, siehe ShaderEffectSource dort.
+        property bool verdeckt: false
+        function zeigen(px, py) {
+            layoutEditor.unterMaus = root.teilUnter(px, py);
+            layoutEditor.verdeckt = layoutEditor.unterMaus !== null
+                                    && root.teilUnter(px, py, true) !== layoutEditor.unterMaus;
+        }
         property string ecke: ""
         // ⚠ Alles Folgende wird beim PACKEN eingefroren und waehrend des Ziehens
         // nicht mehr aus dem Baustein gelesen. Grund: die Vorschau speist ein
@@ -589,6 +649,46 @@ Item {
         property real griffH: 0
         property real letztX: 0         // zuletzt gesetzte Lage - die wird gespeichert
         property real letztY: 0
+        // Ein Klick ohne Ziehen speichert nichts - sonst rastete schon Anfassen den
+        // Baustein um und nagelte seinen beweglichen Rueckfall (siehe oben) fest.
+        property bool bewegt: false
+
+        // ── Raster ──────────────────────────────────────────────────────────
+        // An: Linien im Bild, Lage und Groesse rasten ein. Alt beim Ziehen = frei.
+        property bool rasterAn: true
+        readonly property int raster: 20     // Buehnen-Einheiten, teilt 1280 und 720
+        function rasten(v, frei) {
+            return frei ? v : Math.round(v / layoutEditor.raster) * layoutEditor.raster;
+        }
+        function ohneRaster(m) {
+            return !layoutEditor.rasterAn || (m.modifiers & Qt.AltModifier) !== 0;
+        }
+
+        /** Der Layout-Eintrag beim Verschieben, aus letztX/letztY.
+         *
+         *  ⚠ Fuer die Umrechnung die ZEICHEN-Groesse, nicht die eingefrorene: siehe
+         *  zielGroesse(). Die eingefrorene bleibt fuer die Bewegung selbst
+         *  zustaendig, damit der Baustein nicht unter der Maus wegwandert.
+         *
+         *  Eingerastet wird der Versatz zum Ankerpunkt, nicht die Koordinate: so
+         *  werden die Abstaende zum Rand Vielfache des Rasters, und ein mittig
+         *  verankerter Baustein mit dx 0 steht genau in der Mitte - auf jeder
+         *  Bildschirmbreite. Ausnahme senkrecht mittig (lc/cc/rc, etwa der hohe
+         *  Tower): dort rastet die Oberkante ein - die Buehne ist immer 1440 hoch,
+         *  und eine Oberkante neben der Linie saehe falsch aus. */
+        function lageKarte(t, frei) {
+            const g = root.zielGroesse(t);
+            const e = root.hatGroesse(t)
+                    ? root.eckeNah(layoutEditor.letztX, layoutEditor.letztY, g[0], g[1]) : "tl";
+            const mitte = e === "lc" || e === "cc" || e === "rc";
+            layoutEditor.ecke = e;
+            return layoutEditor.karte(
+                root.schluessel(t), e,
+                layoutEditor.rasten(root.dxAus(e, layoutEditor.letztX, g[0]), frei),
+                mitte ? root.dyAus(e, layoutEditor.rasten(layoutEditor.letztY, frei), g[1])
+                      : layoutEditor.rasten(root.dyAus(e, layoutEditor.letztY, g[1]), frei),
+                t.z);
+        }
 
         // ── Groesse ziehen ──────────────────────────────────────────────────
         readonly property int anfasser: 16   // Kantenlaenge der Ecken-Quadrate
@@ -675,10 +775,11 @@ Item {
 
             onPositionChanged: (m) => {
                 if (!layoutEditor.griff) {
-                    layoutEditor.unterMaus = root.teilUnter(m.x, m.y);
+                    layoutEditor.zeigen(m.x, m.y);
                     return;
                 }
                 const t = layoutEditor.griff;
+                layoutEditor.bewegt = true;
 
                 // ── Groesse ziehen ──────────────────────────────────────────
                 // Die Lage wandert mit: die gegenueberliegende Ecke soll
@@ -691,8 +792,9 @@ Item {
                     // als ein hoher Kasten.
                     const rel = ((layoutEditor.griffW > 0 ? dw / layoutEditor.griffW : 0)
                                + (layoutEditor.griffH > 0 ? dh / layoutEditor.griffH : 0)) / 2;
-                    layoutEditor.letztFaktor = Math.max(
-                        0.5, Math.min(2, layoutEditor.startFaktor * (1 + rel)));
+                    const f = Math.max(0.5, Math.min(2, layoutEditor.startFaktor * (1 + rel)));
+                    // Mit Raster in 5-%-Schritten
+                    layoutEditor.letztFaktor = layoutEditor.ohneRaster(m) ? f : Math.round(f * 20) / 20;
                     Kers.layoutLive(layoutEditor.groesseKarte(
                         t, layoutEditor.letztFaktor));
                     return;
@@ -704,25 +806,15 @@ Item {
                                      layoutEditor.startX + (m.x - layoutEditor.pressX)));
                 layoutEditor.letztY = Math.max(0, Math.min(root.height - layoutEditor.griffH,
                                      layoutEditor.startY + (m.y - layoutEditor.pressY)));
-                // ⚠ Fuer die Umrechnung die ZEICHEN-Groesse, nicht die
-                // eingefrorene: siehe zielGroesse(). Die eingefrorene bleibt
-                // fuer die Bewegung selbst zustaendig (oben), damit der
-                // Baustein nicht unter der Maus wegwandert.
-                const g = root.zielGroesse(t);
-                layoutEditor.ecke = root.hatGroesse(t)
-                        ? root.eckeNah(layoutEditor.letztX, layoutEditor.letztY, g[0], g[1]) : "tl";
-                Kers.layoutLive(layoutEditor.karte(
-                    root.schluessel(t), layoutEditor.ecke,
-                    root.dxAus(layoutEditor.ecke, layoutEditor.letztX, g[0]),
-                    root.dyAus(layoutEditor.ecke, layoutEditor.letztY, g[1]),
-                    t.z));
+                Kers.layoutLive(layoutEditor.lageKarte(t, layoutEditor.ohneRaster(m)));
             }
 
             onPressed: (m) => {
-                const t = root.teilUnter(m.x, m.y);
+                layoutEditor.zeigen(m.x, m.y);
+                const t = layoutEditor.unterMaus;
                 if (!t) return;
                 layoutEditor.griff = t;
-                layoutEditor.unterMaus = t;
+                layoutEditor.bewegt = false;
                 // ⚠ lageY statt y: bei den vier Bausteinen mit baseY ist das
                 // sichtbare y um die Ein-/Ausblend-Animation verschoben. Naehme
                 // man das, saesse der Baustein nach dem Loslassen daneben.
@@ -767,20 +859,15 @@ Item {
                 }
             }
 
-            onReleased: {
-                const t = layoutEditor.griff;
+            onReleased: (m) => {
+                const t = layoutEditor.bewegt ? layoutEditor.griff : null;
                 if (t && layoutEditor.modus === "groesse") {
                     Kers.layoutSpeichern(layoutEditor.groesseKarte(
                         t, layoutEditor.letztFaktor));
                 } else if (t) {
                     // Dieselbe Rechnung wie beim Ziehen - so liegt der
                     // gespeicherte Platz genau dort, wo der Baustein zuletzt stand.
-                    const g = root.zielGroesse(t);
-                    Kers.layoutSpeichern(layoutEditor.karte(
-                        root.schluessel(t), layoutEditor.ecke,
-                        root.dxAus(layoutEditor.ecke, layoutEditor.letztX, g[0]),
-                        root.dyAus(layoutEditor.ecke, layoutEditor.letztY, g[1]),
-                        t.z));
+                    Kers.layoutSpeichern(layoutEditor.lageKarte(t, layoutEditor.ohneRaster(m)));
                 }
                 layoutEditor.griff = null;
                 layoutEditor.modus = "lage";
@@ -826,6 +913,17 @@ Item {
                 y: ziel ? ziel.y : 0
                 width: root.fbW(ziel)
                 height: root.fbH(ziel)
+
+                // Verdeckter Baustein unter der Maus: als Abbild ueber allem, das Original
+                // ist solange ausgeblendet (hideSource) - sonst saehe man ihn nie, und
+                // halb durchsichtige Flaechen stuenden doppelt im Bild.
+                ShaderEffectSource {
+                    anchors.fill: parent
+                    visible: marke.dran && layoutEditor.verdeckt && marke.ziel === marke.echt
+                    sourceItem: visible ? marke.echt : null
+                    hideSource: visible
+                    textureSize: Qt.size(Math.ceil(width * root.scale), Math.ceil(height * root.scale))
+                }
 
                 Rectangle {
                     anchors.fill: parent
@@ -879,21 +977,20 @@ Item {
             }
         }
 
-        // Hinweiszeile oben mittig - mit eigenem Fertig-Knopf.
+        // Hinweiszeile in der Bildmitte - mit eigenem Fertig-Knopf.
         // ⚠ Der Knopf MUSS hier sein und nicht nur im Schaltbrett: zum Bearbeiten
         // wird das Fenster entsperrt, und dann liegt eine bildschirmgrosse
         // Klickflaeche in der Vordergrund-Schicht ueber allem - das Schaltbrett
         // ist unter ihr nicht mehr erreichbar (derselbe Grund, aus dem
         // fill_screen() in subsystems_panel.py zwingend wieder sperrt).
         Rectangle {
-            anchors { horizontalCenter: parent.horizontalCenter; top: parent.top
-                      topMargin: 12 }
+            // Mitte statt oben: dort laege sie auf Meldung und Bestrunden-Banner, die
+            // beim Bearbeiten fest im Bild stehen. Eingebaut steht in der Mitte nichts.
+            anchors.centerIn: parent
             width: zeile.implicitWidth + 28
             height: zeile.implicitHeight + 16
             radius: Theme.panelRadius
-            // Halb durchsichtig: der Balken sitzt oben mittig und damit genau
-            // ueber Meldungs-Banner und Fastest-Lap-Banner. Deckend verdeckte er
-            // beim Bearbeiten zwei der Bausteine, die man platzieren will.
+            // Halb durchsichtig, falls doch ein Baustein darunter steht.
             color: Qt.rgba(Theme.panelBg.r, Theme.panelBg.g, Theme.panelBg.b, 0.55)
             border { width: 1; color: Qt.rgba(Theme.accent.r, Theme.accent.g,
                                               Theme.accent.b, 0.7) }
@@ -911,7 +1008,8 @@ Item {
                     // Bausteine, es sieht richtig aus, und man erfaehrt es nie.
                     text: Kers.layoutOffen
                           ? "Layout bearbeiten — Server läuft nicht. Wird nachgereicht, sobald er da ist."
-                          : "Layout bearbeiten — Bausteine ziehen."
+                          : layoutEditor.rasterAn ? "Layout bearbeiten — Bausteine ziehen, mit Alt ohne Raster."
+                                                  : "Layout bearbeiten — Bausteine ziehen."
                     // Warnfarbe wie an den anderen Stellen im HUD von Hand
                     // gesetzt; Theme hat dafuer keinen eigenen Eintrag.
                     color: Kers.layoutOffen ? "#ffcc00" : Theme.textMain
@@ -950,6 +1048,31 @@ Item {
                                 onEntered: layoutEditor.unterMaus = null
                             }
                         }
+                    }
+                }
+
+                // Raster an/aus - wie die Phasen-Knoepfe: hell = an
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: rasterText.implicitWidth + 24
+                    height: rasterText.implicitHeight + 14
+                    radius: 4
+                    color: layoutEditor.rasterAn ? Theme.textMain
+                         : (rasterMaus.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(1, 1, 1, 0.08))
+                    Text {
+                        id: rasterText
+                        anchors.centerIn: parent
+                        text: "Raster"
+                        color: layoutEditor.rasterAn ? Theme.panelBg : Theme.textMain
+                        font { family: Theme.sans; pixelSize: 15; weight: Font.Bold }
+                    }
+                    MouseArea {
+                        id: rasterMaus
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: layoutEditor.rasterAn = !layoutEditor.rasterAn
+                        onEntered: layoutEditor.unterMaus = null
                     }
                 }
 

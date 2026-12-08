@@ -113,6 +113,8 @@ public:
               const QString& kind = QStringLiteral("rc"));
     /// Sofort still: laufende Meldung weg, Warteschlange leer, Uhren aus.
     void leeren();
+    /// Layout bearbeiten: diese Meldung steht fest, bis leeren() kommt.
+    void festhalten(const QString& icon, const QString& text, const QString& accent);
 
 private:
     struct Msg {
@@ -307,8 +309,9 @@ class Onboard : public QObject {
     KERS_PROP(QVariantList, amp, QVariantList({QString(), QString(), QString()}))
 public:
     Onboard(SharedState& shared, Config& cfg, QObject* parent = nullptr);
+    /// `vorschau` (Layout bearbeiten): im Rennen auch ohne Safety Car.
     void update(const QList<QJsonObject>& drivers, int focusIndex, bool connected,
-                const QJsonObject& session, bool enabled);
+                const QJsonObject& session, bool enabled, bool vorschau = false);
 
 private:
     SharedState& m_shared;
@@ -331,8 +334,9 @@ class LowerThird : public QObject {
     KERS_PROP(QVariantList, stints, QVariantList())
 public:
     LowerThird(SharedState& shared, Config& cfg, QObject* parent = nullptr);
+    /// `vorschau` (Layout bearbeiten): bleibt stehen statt nach ltdur zu verschwinden.
     void update(const QList<QJsonObject>& drivers, int focusIndex, const QJsonObject& session,
-                bool connected, bool enabled);
+                bool connected, bool enabled, bool vorschau = false);
 
 private:
     SharedState& m_shared;
@@ -356,6 +360,10 @@ public:
     explicit PitCards(QObject* parent = nullptr);
     QObject* cards() const { return m_cards; }
     void update(const QList<QJsonObject>& drivers, const QJsonObject& session, bool connected);
+    /// Layout bearbeiten: eine fertige Karte, die stehen bleibt.
+    void vorschau(const QList<QJsonObject>& drivers);
+    /// Alle Karten und die Boxen-Buchhaltung weg (Ende der Vorschau).
+    void leeren();
 
 private:
     struct Track {
@@ -396,7 +404,8 @@ class FastestLap : public QObject {
     KERS_PROP(double, lapTime, 0.0)
 public:
     FastestLap(Config& cfg, QObject* parent = nullptr);
-    void update(const QJsonObject& session, bool connected, bool enabled);
+    /// `vorschau` (Layout bearbeiten): die schnellste Runde steht fest im Bild.
+    void update(const QJsonObject& session, bool connected, bool enabled, bool vorschau = false);
 
 private:
     Config& m_cfg;
@@ -429,8 +438,9 @@ public:
     static constexpr int DMG_MIN = 30;
 
     using QObject::QObject;
+    /// `vorschau` (Layout bearbeiten): auch ohne Schaden.
     void update(const QList<QJsonObject>& drivers, int focusIndex, const QJsonObject& session,
-                bool connected, bool enabled);
+                bool connected, bool enabled, bool vorschau = false);
 };
 
 }  // namespace kers::hud

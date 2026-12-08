@@ -42,7 +42,7 @@ FastestLap::FastestLap(Config& cfg, QObject* parent)
     connect(&m_timer, &QTimer::timeout, this, [this]() { set_isVisible(false); });
 }
 
-void FastestLap::update(const QJsonObject& session, bool connected, bool enabled)
+void FastestLap::update(const QJsonObject& session, bool connected, bool enabled, bool vorschau)
 {
     if (!enabled || !connected || jb(session, "is_quali")) {
         set_isVisible(false);
@@ -51,6 +51,13 @@ void FastestLap::update(const QJsonObject& session, bool connected, bool enabled
     const double t = jd(session, "fastest_lap_time");
     if (!(t > 0))
         return;
+    if (vorschau) {
+        m_timer.stop();
+        set_name(js(session, "fastest_lap_driver"));
+        set_lapTime(t);
+        set_isVisible(true);
+        return;
+    }
     const QString sig = js(session, "fastest_lap_driver") + QLatin1Char('|') + QString::number(t, 'g', 17);
     if (m_haveSig && sig == m_sig)
         return;
@@ -95,7 +102,7 @@ void DangerZone::update(const QList<QJsonObject>& drivers, const QJsonObject& se
 
 // ── PitProjection ────────────────────────────────────────────────────────────
 void PitProjection::update(const QList<QJsonObject>& drivers, int focusIndex, const QJsonObject& session,
-                           bool connected, bool enabled)
+                           bool connected, bool enabled, bool vorschau)
 {
     if (!enabled || !connected || jb(session, "is_quali")) {
         set_isVisible(false);
@@ -109,7 +116,7 @@ void PitProjection::update(const QList<QJsonObject>& drivers, int focusIndex, co
         }
     }
     const int dmg = d ? std::max({ji(*d, "dmg_fl"), ji(*d, "dmg_fr"), ji(*d, "dmg_rw")}) : 0;
-    if (!d || jb(*d, "dnf") || jb(*d, "dsq") || jb(*d, "in_pit") || dmg < DMG_MIN) {
+    if (!d || jb(*d, "dnf") || jb(*d, "dsq") || jb(*d, "in_pit") || (dmg < DMG_MIN && !vorschau)) {
         set_isVisible(false);
         return;
     }

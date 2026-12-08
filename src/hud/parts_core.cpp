@@ -153,6 +153,20 @@ void MessageBanner::leeren()
     set_isVisible(false);
 }
 
+void MessageBanner::festhalten(const QString& icon, const QString& text, const QString& accent)
+{
+    // m_busy bleibt an: next() laesst nichts mehr durch, bis leeren() kommt.
+    m_timer.stop();
+    m_gap.stop();
+    m_queue.clear();
+    m_busy = true;
+    set_icon(icon);
+    set_text(text);
+    set_accent(accent);
+    set_kind(QStringLiteral("rc"));
+    set_isVisible(true);
+}
+
 void MessageBanner::next()
 {
     if (m_busy || m_queue.isEmpty())

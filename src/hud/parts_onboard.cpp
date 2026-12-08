@@ -45,10 +45,10 @@ Onboard::Onboard(SharedState& shared, Config& cfg, QObject* parent)
 }
 
 void Onboard::update(const QList<QJsonObject>& drivers, int focusIndex, bool connected,
-                     const QJsonObject& session, bool enabled)
+                     const QJsonObject& session, bool enabled, bool vorschau)
 {
     SharedState& sh = m_shared;
-    const bool raceWindow = sh.scOnboardActive() || sh.scRestartUntilLap() > 0;
+    const bool raceWindow = vorschau || sh.scOnboardActive() || sh.scRestartUntilLap() > 0;
     const bool isQuali = jb(session, "is_quali");
     const bool visible = enabled && connected && (isQuali ? focusIndex >= 0 : raceWindow);
     if (!visible) {
@@ -145,7 +145,7 @@ LowerThird::LowerThird(SharedState& shared, Config& cfg, QObject* parent)
 }
 
 void LowerThird::update(const QList<QJsonObject>& drivers, int focusIndex, const QJsonObject& session,
-                        bool connected, bool enabled)
+                        bool connected, bool enabled, bool vorschau)
 {
     if (!enabled || !connected || jb(session, "is_quali") || ji(session, "current_lap") < 3) {
         set_isVisible(false);
@@ -153,8 +153,9 @@ void LowerThird::update(const QList<QJsonObject>& drivers, int focusIndex, const
         m_focus = focusIndex;
         return;
     }
-    if (m_haveFocus && focusIndex == m_focus)
-        return;                          // nur beim WECHSEL einblenden
+    // Nur beim WECHSEL einblenden - in der Vorschau jeden Takt neu, so laeuft die Uhr nie ab.
+    if (m_haveFocus && focusIndex == m_focus && !vorschau)
+        return;
     m_haveFocus = true;
     m_focus = focusIndex;
     const QJsonObject* d = findeIndex(drivers, focusIndex);

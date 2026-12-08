@@ -2,6 +2,7 @@
 #include "demo_feed.h"
 #include "derive.h"
 #include "models.h"
+#include "parts.h"
 
 #include <QJsonArray>
 #include <QJsonObject>
@@ -198,6 +199,58 @@ private slots:
         const auto [demo, demoSpaeter] = zweiStaende(false, false);
         QVERIFY(!demo.isEmpty());
         QVERIFY(demo.value("drivers") != demoSpaeter.value("drivers"));
+    }
+
+    // Layout bearbeiten: was sonst nur bei einem Ereignis kurz kommt, steht fest im Bild
+    // (OverlayBridge::updateParts reicht `vorschau` durch).
+    void vorschauHaeltEreignisseFest()
+    {
+        Config cfg;
+        SharedState sh(cfg);
+        DemoFeed f(60, false, true);
+        QSignalSpy spy(&f, &Feed::payload);
+        f.start();
+        QVERIFY(spy.wait(2000));
+        f.stop();
+        const QJsonObject data = spy.first().at(0).toJsonObject();
+        QCOMPARE(data.value("start_lights").toObject().value("num").toInt(), 5);
+        const DeriveResult res = sh.derive(data);
+        const QJsonObject session = data.value("session").toObject();
+        const int focus = data.value("focus_index").toInt();
+
+        Onboard onboard(sh, cfg);
+        onboard.update(res.drivers, focus, true, session, true);
+        QVERIFY(!onboard.isVisible());                   // im Rennen sonst nur hinter dem Safety Car
+        onboard.update(res.drivers, focus, true, session, true, true);
+        QVERIFY(onboard.isVisible());
+
+        PitProjection proj;
+        proj.update(res.drivers, focus, session, true, true, true);
+        QVERIFY(proj.isVisible());                       // auch ohne Schaden
+
+        FastestLap fl(cfg);
+        fl.update(session, true, true, true);
+        QVERIFY(fl.isVisible());
+
+        LowerThird lt(sh, cfg);
+        lt.update(res.drivers, focus, session, true, true, true);
+        lt.update(res.drivers, focus, session, true, true, true);
+        QVERIFY(lt.isVisible());
+
+        PitCards pit;
+        pit.vorschau(res.drivers);
+        pit.vorschau(res.drivers);                       // jeder Takt dieselbe Karte
+        QCOMPARE(static_cast<SlotModel*>(pit.cards())->count(), 1);
+        pit.leeren();
+        QCOMPARE(static_cast<SlotModel*>(pit.cards())->count(), 0);
+
+        MessageBanner banner;
+        banner.festhalten(QStringLiteral("!"), QStringLiteral("TRACK LIMITS"), QStringLiteral("#ffcc00"));
+        banner.push(QStringLiteral("?"), QStringLiteral("andere"), QStringLiteral("#ffffff"));
+        QCOMPARE(banner.text(), QStringLiteral("TRACK LIMITS"));   // nichts draengt sich vor
+        QVERIFY(banner.isVisible());
+        banner.leeren();
+        QVERIFY(!banner.isVisible());
     }
 };
 

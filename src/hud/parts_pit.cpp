@@ -81,6 +81,29 @@ void PitCards::update(const QList<QJsonObject>& drivers, const QJsonObject& sess
     flush();
 }
 
+void PitCards::vorschau(const QList<QJsonObject>& drivers)
+{
+    if (drivers.isEmpty())
+        return;
+    // Fester Schluessel 0 (echte Karten zaehlen ab 1): jeder Takt schreibt dieselbe Karte.
+    const QJsonObject& d = drivers.at(std::min<qsizetype>(4, drivers.size() - 1));
+    m_order.clear();
+    m_order.append(QVariantMap{
+        {"cardId", 0}, {"name", js(d, "name")},
+        {"teamColor", Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff"))},
+        {"teamLogo", teamLogos().value(js(d, "team"))}, {"live", false}, {"t0", 0.0},
+        {"finalTime", 2.4}, {"oldTyre", QStringLiteral("M")}, {"newTyre", QStringLiteral("H")},
+        {"showArrow", true}, {"newWing", false}, {"exitPos", 8}, {"_expires", 0.0}});
+    flush();
+}
+
+void PitCards::leeren()
+{
+    m_track.clear();
+    m_order.clear();
+    m_cards->clear();
+}
+
 int PitCards::start(const QJsonObject& d, const QList<QJsonObject>& drivers)
 {
     const int cardId = m_nextId++;

@@ -35,6 +35,7 @@ Column {
             Repeater {
                 model: 5
                 Column {
+                    id: saeule
                     required property int index
                     spacing: 10
                     // Die Lichter gehen saeulenweise von links an; bei "Lights Out"
@@ -50,13 +51,15 @@ Column {
                             radius: 23
                             border.width: 2
                             border.color: Qt.rgba(0, 0, 0, 0.6)
+                            // ⚠ Ueber die id: `parent.parent` war hier die Row, nicht die
+                            // Saeule - `on` gab es dort nicht, die Lampen blieben immer dunkel.
                             gradient: Gradient {
                                 GradientStop { position: 0.0
-                                               color: parent.parent.on ? "#ff6b5a" : "#3a0a0a" }
+                                               color: saeule.on ? "#ff6b5a" : "#3a0a0a" }
                                 GradientStop { position: 0.55
-                                               color: parent.parent.on ? "#e10600" : "#220606" }
+                                               color: saeule.on ? "#e10600" : "#220606" }
                                 GradientStop { position: 1.0
-                                               color: parent.parent.on ? "#8a0400" : "#180404" }
+                                               color: saeule.on ? "#8a0400" : "#180404" }
                             }
                         }
                     }

@@ -188,10 +188,11 @@ void OverlayBridge::szeneLeeren()
     m_everConnected = false;
     m_lastConnMs = 0.0;
     m_drivers->clear();
-    // Diese drei haengen an eigenen Uhren - ein leerer Stand erreicht sie nicht.
+    // Diese haengen an eigenen Uhren bzw. Karten - ein leerer Stand erreicht sie nicht.
     m_banner->leeren();
     m_raceControl.leeren();
     m_undercut.leeren();
+    m_pit->leeren();
     // Durch den normalen Weg schicken, damit jeder Baustein genau so
     // abgeschaltet wird wie ohne Verbindung beim Start. Die Settings gehen als
     // aktueller Stand mit, sonst blitzten Branding und Deckkraft kurz auf.
@@ -320,13 +321,21 @@ void OverlayBridge::updateParts(const QJsonObject& data, const QJsonObject& sess
     const int lap = ji(session, "current_lap");
     const int focus = ji(data, "focus_index", -1);
     const bool qualiResult = jb(session, "_quali_result");
+    // Layout bearbeiten: was sonst nur bei einem Ereignis kurz kommt (Meldung, Bestrunde,
+    // Lower-Third, Onboard, Pit-Projektion, Boxenstopp), steht fest im Bild - so hat jeder
+    // Baustein seine echte Groesse und laesst sich greifen. Die Ampel liefert der DemoFeed.
+    const bool vorschau = m_demoAn && !m_demoDauerhaft;
 
     // Meldungen: Rennleitung und Undercut teilen sich denselben Banner.
-    m_banner->setEnabled(m_cfg.b("msgs"));
+    m_banner->setEnabled(m_cfg.b("msgs") && !vorschau);
     m_raceControl.update(data);
     if (res.scChanged)
         m_raceControl.onSafetyCar(res.scNow, res.scPrev);
     m_undercut.update(drivers, session, connected, m_cfg.b("undercut"));
+    if (vorschau && connected && m_cfg.b("msgs"))
+        m_banner->festhalten(QStringLiteral(u"⚠"),
+                             QStringLiteral(u"TRACK LIMITS · ") + js(drivers.value(2), "name"),
+                             QStringLiteral("#ffcc00"));
 
     // Battle-Boxen: Regie-Schalter, Setting, verbunden, kein Quali, ab Runde 3.
     m_battles->update(drivers, data, session,
@@ -335,13 +344,16 @@ void OverlayBridge::updateParts(const QJsonObject& data, const QJsonObject& sess
     m_hotlaps->update(drivers, focus, m_session->elimCut(),
                       m_regie->hotlap() && connected && isQuali && !qualiResult);
 
-    m_onboard->update(drivers, focus, connected, session, m_cfg.b("onboard"));
-    m_lowerThird->update(drivers, focus, session, connected, m_cfg.b("lowerthird"));
-    m_pit->update(drivers, session, connected);
+    m_onboard->update(drivers, focus, connected, session, m_cfg.b("onboard"), vorschau);
+    m_lowerThird->update(drivers, focus, session, connected, m_cfg.b("lowerthird"), vorschau);
+    if (!vorschau)
+        m_pit->update(drivers, session, connected);
+    else if (!isQuali)
+        m_pit->vorschau(drivers);
     m_lights->update(data.value(QLatin1String("start_lights")).toObject(), connected, m_cfg.b("lights"));
-    m_fastestLap->update(session, connected, m_cfg.b("flbanner"));
+    m_fastestLap->update(session, connected, m_cfg.b("flbanner"), vorschau);
     m_danger->update(drivers, session, connected, m_cfg.b("danger"));
-    m_pitProj->update(drivers, focus, session, connected, m_cfg.b("pitproj"));
+    m_pitProj->update(drivers, focus, session, connected, m_cfg.b("pitproj"), vorschau);
     m_trackmap->update(drivers, focus, connected, session, m_cfg.b("map"), wall);
     m_charts->update(m_regie->chart(), wall);
     m_champ->update(m_regie->champ(), wall, m_cfg.s("champ_view"));

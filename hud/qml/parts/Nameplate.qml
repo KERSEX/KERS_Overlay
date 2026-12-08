@@ -20,9 +20,12 @@ Item {
     id: plate
 
     // ── Daten ────────────────────────────────────────────────────────────────
-    readonly property var zeilen: (Kers.settings.nameplate || []).map(function (z) {
+    readonly property var eigene: (Kers.settings.nameplate || []).map(function (z) {
         return { rolle: String((z && z.rolle) || "").trim(), name: String((z && z.name) || "").trim() };
     }).filter(function (z) { return z.rolle !== "" || z.name !== ""; })
+    // Layout bearbeiten ohne eigene Zeilen: ein Beispiel, damit es etwas zu greifen gibt
+    readonly property var zeilen: eigene.length > 0 || !Hud.layoutEdit
+                                  ? eigene : [{ rolle: "Streamer", name: "Dein Name" }]
     readonly property bool mitRolle: zeilen.some(function (z) { return z.rolle !== ""; })
     readonly property string stil: Kers.settings.nameplateStil
     readonly property bool nameZuerst: Kers.settings.nameplateNameZuerst
@@ -43,7 +46,7 @@ Item {
     readonly property bool an: Kers.regie.nameplate && zeilen.length > 0
     readonly property bool banner: Kers.settings.nameplateBanner
     property bool bannerDa: false
-    readonly property bool da: an && (!banner || bannerDa)
+    readonly property bool da: an && (!banner || bannerDa || Hud.layoutEdit)
 
     function bannerZeigen() {
         bannerDa = true;

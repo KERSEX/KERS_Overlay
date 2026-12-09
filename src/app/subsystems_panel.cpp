@@ -14,7 +14,6 @@
 #include <QCompleter>
 #include <QDesktopServices>
 #include <QFrame>
-#include <QGridLayout>
 #include <QGroupBox>
 #include <QGuiApplication>
 #include <QJsonDocument>
@@ -478,19 +477,22 @@ QWidget* SubsystemsPanel::buildHudGroup()
     row->addWidget(m_cmbHz, 1);
     lay->addLayout(row);
 
-    auto* grid = new QGridLayout();
-    grid->setHorizontalSpacing(6);
+    // Alle vier in einer Zeile, Beschriftung links am Feld (Fabian). Ohne Pfeilknoepfe -
+    // mit ihnen waeren die Felder zu schmal fuer "2560"; Tippen, Mausrad, Pfeiltasten gehen.
+    auto* geo = new QHBoxLayout();
+    geo->setSpacing(6);
     m_spX = spin(-10000, 10000, m_state.x);
     m_spY = spin(-10000, 10000, m_state.y);
     m_spW = spin(240, 10000, m_state.w);
     m_spH = spin(160, 10000, m_state.h);
     const struct { const char* cap; QSpinBox* sp; } cols[] = {{"X", m_spX}, {"Y", m_spY}, {"Breite", m_spW}, {"Hoehe", m_spH}};
-    for (int col = 0; col < 4; ++col) {
-        grid->addWidget(new QLabel(QString::fromLatin1(cols[col].cap)), 0, col);
-        grid->addWidget(cols[col].sp, 1, col);
-        connect(cols[col].sp, &QSpinBox::valueChanged, this, &SubsystemsPanel::onGeometrySpin);
+    for (const auto& c : cols) {
+        c.sp->setButtonSymbols(QAbstractSpinBox::NoButtons);
+        geo->addWidget(new QLabel(QString::fromLatin1(c.cap)));
+        geo->addWidget(c.sp, 1);
+        connect(c.sp, &QSpinBox::valueChanged, this, &SubsystemsPanel::onGeometrySpin);
     }
-    lay->addLayout(grid);
+    lay->addLayout(geo);
 
     m_cbOnTop = new QCheckBox(QStringLiteral("Dieses Fenster immer im Vordergrund"));
     m_cbOnTop->setChecked(m_state.panelOnTop);
@@ -505,14 +507,6 @@ QWidget* SubsystemsPanel::buildObsGroup()
     auto* group = new QGroupBox(QStringLiteral("OBS"));
     auto* lay = new QVBoxLayout(group);
     lay->setSpacing(6);
-
-    auto* hint = new QLabel(QStringLiteral(
-        u"Empfohlen: das OBS-Fenster einschalten und es in OBS per Fensteraufnahme "
-        u"holen („KERS OBS“), dazu einen Farbschluessel-Filter auf Magenta. "
-        u"Das HUD-Fenster selbst friert in der Fensteraufnahme auf einem Standbild ein."));
-    hint->setObjectName(QStringLiteral("hint"));
-    hint->setWordWrap(true);
-    lay->addWidget(hint);
 
     m_cbObsWindow = new QCheckBox(QStringLiteral("Eigenes OBS-Fenster"));
     m_cbObsWindow->setChecked(m_state.obsWindow);
@@ -534,30 +528,9 @@ QWidget* SubsystemsPanel::buildObsGroup()
     }
     row->addStretch(1);
     lay->addLayout(row);
-    lay->addWidget(hline());
 
-    auto* hint2 = new QLabel(QStringLiteral("Nur noetig, wenn du statt dessen direkt das HUD-Fenster aufnehmen willst:"));
-    hint2->setObjectName(QStringLiteral("hint"));
-    hint2->setWordWrap(true);
-    lay->addWidget(hint2);
-
-    m_cbFindable = new QCheckBox(QStringLiteral("HUD-Fenster fuer OBS auffindbar machen"));
-    m_cbFindable->setChecked(m_state.obsFindable);
-    m_cbFindable->setToolTip(QStringLiteral(
-        "Das HUD laeuft normalerweise als Werkzeugfenster (WS_EX_TOOLWINDOW), und\n"
-        "genau diesen Stil wirft OBS aus seiner Fensterliste. Der Schalter nimmt\n"
-        "den Stil weg. Preis: ein Eintrag in Taskleiste und Alt-Tab."));
-    connect(m_cbFindable, &QCheckBox::toggled, &m_hud, &hud::HudWindow::setFindable);
-    lay->addWidget(m_cbFindable);
-
-    m_cbChroma = new QCheckBox(QStringLiteral("HUD-Fenster einfarbig statt durchsichtig"));
-    m_cbChroma->setChecked(m_state.obsChroma);
-    m_cbChroma->setToolTip(QStringLiteral(
-        "Faerbt den Fensterhintergrund einfarbig und macht ALLE Panels deckend -\n"
-        "sonst frisst der Farbschluessel in OBS die halbtransparenten Panels an."));
-    connect(m_cbChroma, &QCheckBox::toggled, this, &SubsystemsPanel::setChroma);
-    lay->addWidget(m_cbChroma);
-
+    // Schluesselfarbe des OBS-Fensters - das ist immer einfarbig. Ein einfarbiges
+    // HUD-Fenster gibt es im Schaltbrett nicht mehr (ab 0.3.5, nur noch --chroma).
     auto* crow = new QHBoxLayout();
     crow->addWidget(new QLabel(QStringLiteral("Schluesselfarbe")));
     m_cmbChromaColor = new QComboBox();
@@ -573,17 +546,30 @@ QWidget* SubsystemsPanel::buildObsGroup()
     crow->addWidget(m_cmbChromaColor, 1);
     lay->addLayout(crow);
     m_cmbChromaColor->setEnabled(m_state.obsChroma || m_state.obsWindow);
+    lay->addWidget(hline());
+
+    auto* hint2 = new QLabel(QStringLiteral("Nur noetig, wenn du statt dessen direkt das HUD-Fenster aufnehmen willst:"));
+    hint2->setObjectName(QStringLiteral("hint"));
+    hint2->setWordWrap(true);
+    lay->addWidget(hint2);
+
+    m_cbFindable = new QCheckBox(QStringLiteral("HUD-Fenster fuer OBS auffindbar machen"));
+    m_cbFindable->setChecked(m_state.obsFindable);
+    m_cbFindable->setToolTip(QStringLiteral(
+        "Das HUD laeuft normalerweise als Werkzeugfenster (WS_EX_TOOLWINDOW), und\n"
+        "genau diesen Stil wirft OBS aus seiner Fensterliste. Der Schalter nimmt\n"
+        "den Stil weg. Preis: ein Eintrag in Taskleiste und Alt-Tab."));
+    connect(m_cbFindable, &QCheckBox::toggled, &m_hud, &hud::HudWindow::setFindable);
+    lay->addWidget(m_cbFindable);
     return group;
 }
 
 void SubsystemsPanel::setChroma()
 {
-    const bool on = m_cbChroma->isChecked();
     const QString color = m_cmbChromaColor->currentData().toString();
-    // Die Schluesselfarbe gilt fuer beide Wege - fuer das einfarbige HUD-Fenster
-    // UND fuer das OBS-Fenster, das immer einfarbig ist.
-    m_cmbChromaColor->setEnabled(on || m_cbObsWindow->isChecked());
-    m_hud.setChroma(on, color);
+    // Ueber das HUD, weil die Farbe dort gespeichert wird (hud_state.json). Einfarbig
+    // ist das HUD selbst nur mit --chroma.
+    m_hud.setChroma(m_state.obsChroma, color);
     if (hud::ObsWindow* obs = m_obs(false))
         obs->setChromaColor(color);
 }
@@ -594,7 +580,7 @@ void SubsystemsPanel::setObsWindow(bool on)
     // nicht dafuer (es rendert die Szene ein zweites Mal).
     m_state.obsWindow = on;
     setChecked(m_cbObsWindow, on);
-    m_cmbChromaColor->setEnabled(on || m_cbChroma->isChecked());
+    m_cmbChromaColor->setEnabled(on || m_state.obsChroma);
     if (on) {
         hud::ObsWindow* obs = m_obs(true);
         obs->setCanvas(m_spObsW->value(), m_spObsH->value());

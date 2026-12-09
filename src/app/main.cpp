@@ -176,11 +176,6 @@ QSystemTrayIcon* buildTray(QApplication& app, HudWindow& hud, HudState& state, S
     find->setChecked(state.obsFindable);
     QObject::connect(find, &QAction::triggered, &hud, &HudWindow::setFindable);
 
-    QAction* chroma = menu->addAction(QStringLiteral("OBS: HUD-Fenster einfarbig (Chroma-Key)"));
-    chroma->setCheckable(true);
-    chroma->setChecked(state.obsChroma);
-    QObject::connect(chroma, &QAction::triggered, [&hud](bool on) { hud.setChroma(on); });
-
     menu->addSeparator();
     if (panel)
         menu->addAction(QStringLiteral("Bildschirm fuellen"), panel, &SubsystemsPanel::fillScreen);
@@ -298,8 +293,9 @@ int main(int argc, char* argv[])
         state.locked = false;
     if (args.hz > 0)
         state.hz = args.hz;
-    if (args.chroma)
-        state.obsChroma = true;
+    // Einfarbiges HUD nur noch per --chroma (ab 0.3.5 ohne Schalter): ein frueher gespeichertes
+    // "einfarbig" liesse sich sonst nirgends mehr ausschalten.
+    state.obsChroma = args.chroma;
     if (args.obs)
         state.obsWindow = true;
 

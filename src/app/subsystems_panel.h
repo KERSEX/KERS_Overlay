@@ -121,7 +121,6 @@ private:
     QSpinBox* m_spObsW = nullptr;
     QSpinBox* m_spObsH = nullptr;
     QCheckBox* m_cbFindable = nullptr;
-    QCheckBox* m_cbChroma = nullptr;
     QComboBox* m_cmbChromaColor = nullptr;
     QComboBox* m_cmbFassung = nullptr;
     // Zugriff (ab 0.3.1)

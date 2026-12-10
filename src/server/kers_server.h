@@ -1,6 +1,7 @@
 // Der Server als Ganzes - Ersatz fuer main.py.
 //
 //   UDP (QUdpSocket) -> Recorder -> RaceState          (Pakete, Zustand)
+//                    -> Weiterleitung an andere Programme (data\udp.json, ab 0.3.5)
 //   HttpServer -> Routen (routes.cpp)                    (Seiten, API)
 //   SseHub                                               (/api/stream)
 //
@@ -11,6 +12,7 @@
 
 #include "access_guard.h"
 #include "cam_keys.h"
+#include "constants.h"
 #include "http_server.h"
 #include "obs_link.h"
 #include "race_state.h"
@@ -21,15 +23,25 @@
 
 #include <QHostAddress>
 #include <QJsonObject>
+#include <QList>
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <QUdpSocket>
 
 #include <functional>
 #include <memory>
 #include <optional>
 
+class QNetworkDatagram;
+
 namespace kers::server {
+
+/// Eine Weiterleitung der Spieldaten (ab 0.3.5): an 127.0.0.1 oder ins ganze Netz (Broadcast).
+struct UdpZiel {
+    bool netz = false;
+    quint16 port = 0;
+};
 
 class KersServer : public QObject {
     Q_OBJECT
@@ -47,6 +59,15 @@ public:
     QString errorString() const { return m_error; }
     quint16 httpPort() const { return m_httpPort; }
     quint16 udpPort() const { return m_udpPort; }
+
+    // ── UDP-Empfang und Weiterleitung (ab 0.3.5, data\udp.json, /api/udp) ──
+    /// Der gespeicherte Empfangs-Port - gilt beim Start, solange --udp-port nichts anderes sagt.
+    quint16 udpPortGespeichert() const { return m_udpWunsch; }
+    /// {port, laeuft, pro_sek, weiter: [{netz, port}], max}
+    QJsonObject udpZustand() const;
+    /// {port?, weiter?} pruefen, Port im Betrieb umziehen, speichern. Leer = in Ordnung;
+    /// `belegt` = der neue Port war besetzt (der alte gilt weiter).
+    QString udpSetzen(const QJsonObject& patch, bool* belegt = nullptr);
 
     /// Wanduhr (Sekunden) - fuer Tests austauschbar.
     void setClock(std::function<double()> clock);
@@ -88,6 +109,12 @@ signals:
 private:
     void onUdp();
     void neuerZustand();
+    /// UDP-Socket auf `port` (neu) binden; false + `fehler`, wenn er belegt ist.
+    bool udpBinden(quint16 port, QString* fehler);
+    void weiterleiten(const QNetworkDatagram& dg);
+    /// Broadcast-Adressen aller Netzwerke dieses PCs (alle 30 s neu gelesen).
+    const QList<QHostAddress>& broadcasts();
+    void udpSpeichern() const;
 
     // Routen-Helfer (routes.cpp)
     /// Vor allen Routen: gesperrt? fremd ohne Code? fremde Webseite (CSRF)?
@@ -128,6 +155,15 @@ private:
     QString m_error;
     quint16 m_httpPort = 0;
     quint16 m_udpPort = 0;
+    QHostAddress m_bind;
+    quint16 m_udpWunsch = UDP_PORT_DEFAULT; // gespeichert in data\udp.json
+    QList<UdpZiel> m_weiter;
+    QList<QHostAddress> m_bcast;
+    double m_bcastStand = -1.0;
+    quint64 m_pakete = 0;                    // empfangene Datagramme
+    quint64 m_paketeVorher = 0;
+    int m_proSek = 0;
+    QTimer m_sekunde;
 };
 
 }  // namespace kers::server

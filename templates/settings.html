@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.13 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.14 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -291,12 +291,15 @@ const SECTIONS = [
       { k: "camholdms", t: "range", min: 10, max: 200, step: 10, u: " ms", l: "Taste halten", h: "Das Spiel liest die Tastatur einmal je Bild. Höher stellen, wenn Tipps verpuffen." } ] },
     { t: "Kommt nichts an?", c: "admin", s: "administrator admin rechte" } ] },
   { id: "obs", name: "OBS", kacheln: [{ t: "Verbindung zu OBS", c: "obs", s: "obs websocket adresse port passwort verbinden", lead: "Die Regie kann OBS steuern. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." }] },
+  { id: "udp", name: "UDP", kacheln: [
+    { t: "Empfang", c: "udpEmpfang", s: "udp port empfang lauschen spiel telemetrie", lead: "Auf diesem Port hört KERS das Spiel. Im Spiel unter Telemetrie denselben UDP-Port eintragen." },
+    { t: "Weiterleiten", c: "udpWeiter", s: "udp weiterleiten port pc netzwerk broadcast andere programme", lead: "Andere Programme bekommen die Spieldaten von KERS, jedes auf einem eigenen Port. PC: Programme auf diesem PC. Netzwerk: alle Geräte im Heimnetz (Broadcast, belastet das WLAN)." } ] },
   { id: "strecken", name: "Strecken", kacheln: [{ t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
   { id: "system", name: "System", kacheln: [{ t: "Version", c: "version", s: "version" }, { t: "Zurücksetzen", c: "reset", s: "zurücksetzen standard reset" }] },
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
-let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null;
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null;
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
@@ -693,6 +696,35 @@ C.tracks = el => {
       + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
   }).join("") : `<p class="lead">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
 };
+/* ── UDP (ab 0.3.5): Empfangs-Port und Weiterleitungen, gespeichert in data/udp.json ── */
+C.udpEmpfang = el => {
+  once(el, `<div class="set"><div class="lab"><label for="udpPort">Port</label><p id="udpState">–</p></div><div class="ctl inline"><input class="inp n" id="udpPort" type="number" min="1" max="65535"><button type="button" class="mini" data-udpport>Übernehmen</button></div><span></span></div><p class="note" id="udpNote" style="padding:0 14px"></p>`);
+  if (!UDP) return;
+  const p = el.querySelector("#udpPort");
+  if (document.activeElement !== p && !p._dirty) p.value = UDP.port;
+  el.querySelector("#udpState").textContent = !UDP.laeuft ? "Server aus." : UDP.pro_sek ? `Empfängt ${UDP.pro_sek} Pakete pro Sekunde.` : `Keine Daten. Im Spiel als UDP-Port ${UDP.port} eintragen.`;
+};
+C.udpWeiter = el => {
+  once(el, `<div data-uw></div><div class="row"><button type="button" class="mini" data-udpadd>+ Weiterleitung</button><span class="note" id="udpWNote"></span></div>`);
+  if (!UDP) return;
+  const W = UDP.weiter || [];
+  el.querySelector("[data-udpadd]").disabled = W.length >= (UDP.max || 8);
+  setHtml(el.querySelector("[data-uw]"), W.length ? W.map((z, i) => `<div class="set${i % 2 ? " z" : ""}"><div class="lab"><span class="l">Weiterleitung ${i + 1}</span><p>${z.netz ? "An alle Geräte im Netz" : "An Programme auf diesem PC"}, Port ${z.port}</p></div>`
+    + `<div class="ctl inline"><div class="seg small" data-udpnetz="${i}"><button type="button" data-v="0" class="${z.netz ? "" : "on"}">PC</button><button type="button" data-v="1" class="${z.netz ? "on" : ""}">Netzwerk</button></div>`
+    + `<input class="inp n" type="number" min="1" max="65535" value="${z.port}" data-udpw="${i}" aria-label="Port der Weiterleitung ${i + 1}">`
+    + `<button type="button" class="mini" data-udpdel="${i}" aria-label="Weiterleitung ${i + 1} entfernen">✕</button></div><span></span></div>`).join("")
+    : `<p class="lead">Noch keine. Mit + kommt eine dazu.</p>`);
+};
+const udpListe = () => ((UDP && UDP.weiter) || []).map(z => ({ netz: !!z.netz, port: z.port }));
+async function udpSenden(patch, note) {
+  try { UDP = await api("/api/udp", patch); $(note).textContent = ""; flash(); }
+  catch (er) {
+    $(note).textContent = er.message; UDP = await get("/api/udp", UDP);
+    const uw = $("[data-uw]"); if (uw) uw._h = "";   // Felder auf den gespeicherten Stand zuruecksetzen
+    const p = $("#udpPort"); if (p) p._dirty = false;
+  }
+  renderCustom();
+}
 C.version = el => setHtml(el, `<div class="row"><b style="font-weight:900;font-size:30px">${VER ? "v" + esc(VER.app) : "–"}</b><span class="note">KERS Subsystems</span></div>`);
 C.reset = el => once(el, `<p class="lead">Setzt alle Einstellungen zurück. Eigene Presets, Layouts und Strecken bleiben.</p><div class="row"><button type="button" class="key gefahr" data-resetall>Alles auf Standard</button></div>`);
 
@@ -805,6 +837,12 @@ document.addEventListener("click", async e => {
     document.activeElement && document.activeElement.blur();
     return refresh();
   }
+  const un = t.closest("[data-udpnetz] button");
+  if (un) { const L = udpListe(), k = +un.parentElement.dataset.udpnetz; if (L[k]) { L[k].netz = un.dataset.v === "1"; udpSenden({ weiter: L }, "#udpWNote"); } return; }
+  const ud = t.closest("[data-udpdel]");
+  if (ud) { const L = udpListe(); L.splice(+ud.dataset.udpdel, 1); return udpSenden({ weiter: L }, "#udpWNote"); }
+  if (t.closest("[data-udpadd]")) { const L = udpListe(); L.push({ netz: false, port: Math.max(UDP ? UDP.port : 20777, ...L.map(z => z.port)) + 1 }); return udpSenden({ weiter: L }, "#udpWNote"); }
+  if (t.closest("[data-udpport]")) { const p = $("#udpPort"); p._dirty = false; return udpSenden({ port: parseInt(p.value, 10) }, "#udpNote"); }
   if (t.closest("#obsEn")) {
     const an = $("#obsEn").getAttribute("aria-checked") !== "true";
     try { await api("/api/obs/config", { enabled: an }); $("#obsNote").textContent = ""; flash(); } catch (er) { $("#obsNote").textContent = er.message; }
@@ -854,6 +892,8 @@ document.addEventListener("click", async e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") closeSheet();
   if (e.key === "Enter") {
+    if (e.target.id === "udpPort") { e.preventDefault(); $("[data-udpport]").click(); }
+    if (e.target.dataset && e.target.dataset.udpw !== undefined) { e.preventDefault(); e.target.blur(); }   // blur -> change speichert
     if (e.target.id === "presetName") { e.preventDefault(); $("[data-psave]").click(); }
     if (e.target.id === "layoutName") { e.preventDefault(); $("[data-lsave]").click(); }
     const card = e.target.closest && e.target.closest(".card[role=button]");
@@ -866,7 +906,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("input", e => {
   const el = e.target;
   if (el.id === "q") { filter(); return scrollTo(0, 0); }
-  if (el.id === "obsHost" || el.id === "obsPort") { el._dirty = true; return; }
+  if (el.id === "obsHost" || el.id === "obsPort" || el.id === "udpPort") { el._dirty = true; return; }
   if (el.dataset && el.dataset.np !== undefined) {
     const L = npListe(), z = L[+el.dataset.np];
     if (z) { z[el.dataset.f] = el.value; save({ nameplate: L }, 500); }
@@ -885,6 +925,11 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target;
+  if (el.dataset && el.dataset.udpw !== undefined) {
+    const L = udpListe(), k = +el.dataset.udpw;
+    if (L[k]) { L[k].port = parseInt(el.value, 10); udpSenden({ weiter: L }, "#udpWNote"); }
+    return;
+  }
   if (el.id === "designSel") return save({ design: el.value });
   if (el.id === "champSel") { save({ champ_file: el.value }); return loadPoints(); }
   if (el.tagName === "SELECT" && el.dataset.k) save({ [el.dataset.k]: el.hasAttribute("data-num") ? Number(el.value) : el.value });
@@ -894,6 +939,7 @@ addEventListener("hashchange", () => zeigeSec(location.hash.slice(1), true));
 /* ═══ Laden ═══════════════════════════════════════════════════════════════ */
 const get = (url, fallback) => api(url).catch(() => fallback);
 async function loadPoints() { PTS = await get("/api/championship", null); refresh(); }
+async function loadUdp() { UDP = await get("/api/udp", UDP); renderCustom(); }
 async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = await get("/api/obs", null); renderCustom(); }
 (async () => {
   build();
@@ -904,6 +950,7 @@ async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = awa
   S = s; DEF = def; UP = p.presets || {}; UL = l.layouts || {}; LAY = lay; TRK = trk.tracks || []; CHAMPS = ch; PTS = pts; DESIGNS = des; LOGO_INFO = logos; VER = ver;
   refresh();
   loadObs();
+  loadUdp();
 })();
 // Andere Geraete aendern mit: alle 3 s abgleichen - nicht waehrend eigener Aenderungen.
 setInterval(async () => {
@@ -918,6 +965,7 @@ setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Str
   renderCustom();
 }, 15000);
 setInterval(() => { if (!document.hidden) loadObs(); }, 5000);
+setInterval(() => { if (!document.hidden) loadUdp(); }, 2000);
 </script>
 </body>
 </html>

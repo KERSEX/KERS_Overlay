@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.6 — Overlay (Produktion) — Kopie von test.html
+<!-- KERS-VERSION: 0.0.7 — Overlay (Produktion) — Kopie von test.html
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
      ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
 <html lang="de">
@@ -1182,7 +1182,7 @@ body {
   <div id="waiting-overlay">
     <div class="wo-pulse"></div>
     <div class="wo-title">WARTE AUF TELEMETRIE…</div>
-    <div class="wo-sub">F1 starten · UDP-Format „2026" · Port 20777</div>
+    <div class="wo-sub">F1 starten · UDP-Format „2026" · Port <span class="udp-port">20777</span></div>
   </div>
 
 
@@ -1792,6 +1792,7 @@ async function fetchAndRender() {
 
 function render(data) {
   applySettings(data.settings);   // Server-Settings live übernehmen (URL-Parameter gewinnen)
+  if (data.udp_port) document.querySelectorAll(".udp-port").forEach(el => { el.textContent = data.udp_port; });   // ab 0.3.5 einstellbar
   applyBrand();                   // A2: Akzentfarbe + Titel aus den Settings
   data = maybeHoldQuali(data);    // ggf. eingefrorenes Quali-Ergebnis statt Live-Daten
   const indicator = document.getElementById("liveIndicator");

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.5 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.6 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1208,6 +1208,53 @@ mod("mitschnitt", {
 const REC = { active: false };
 async function pullRec() { try { Object.assign(REC, await api("/api/record/status")); schedule(); } catch (e) {} }
 
+/* ── UDP-Empfang (ab 0.3.5): Port und Weiterleitungen - dieselben Daten wie Settings > UDP ── */
+const UDP = { weiter: [] };
+let needUdp = false;
+async function pullUdp() { try { Object.assign(UDP, await api("/api/udp")); schedule(); } catch (e) {} }
+async function udpSenden(patch) {
+  try { Object.assign(UDP, await api("/api/udp", patch)); toast("Gespeichert"); }
+  catch (e) {
+    toast(e.message, true);
+    document.querySelectorAll('.tile[data-type="udp"] .tb').forEach(b => { b._h = ""; });   // Felder zuruecksetzen
+    pullUdp();
+  }
+  schedule();
+}
+const udpListe = () => (UDP.weiter || []).map(z => ({ netz: !!z.netz, port: z.port }));
+mod("udp", {
+  name: "UDP-Empfang", group: "Steuerung", s: [4, 6], m: [3, 6], min: [2, 4],
+  desc: "Port, auf dem KERS das Spiel hört, und Weiterleitung an andere Programme.",
+  mount() { pullUdp(); },
+  render(i) {
+    needUdp = true;
+    const W = UDP.weiter || [];
+    setHtml(i.body, `<div class="lbl">Empfang auf Port</div><div class="row2"><input class="inp" type="number" min="1" max="65535" data-udpport value="${UDP.port || ""}" aria-label="Empfangs-Port"></div>`
+      + `<p class="hint">${!UDP.laeuft ? "Server aus." : UDP.pro_sek ? `${UDP.pro_sek} Pakete pro Sekunde` : `Keine Daten. Im Spiel als UDP-Port ${UDP.port || "–"} eintragen.`}</p>`
+      + `<div class="lbl">Weiterleiten</div>`
+      + W.map((z, k) => `<div class="row2" style="margin-bottom:6px"><div class="seg small"><button type="button" data-act="netz" data-i="${k}" data-v="0" class="${z.netz ? "" : "on"}">PC</button><button type="button" data-act="netz" data-i="${k}" data-v="1" class="${z.netz ? "on" : ""}">Netzwerk</button></div>`
+        + `<input class="inp" type="number" min="1" max="65535" data-udpw="${k}" value="${z.port}" aria-label="Port der Weiterleitung ${k + 1}">`
+        + `<button type="button" class="mini" data-act="del" data-i="${k}" aria-label="Weiterleitung ${k + 1} entfernen">✕</button></div>`).join("")
+      + `<button type="button" class="mini" data-act="add"${W.length >= (UDP.max || 8) ? " disabled" : ""}>+ Weiterleitung</button>`
+      + `<p class="hint">PC: Programme auf diesem PC. Netzwerk: alle Geräte im Heimnetz (belastet das WLAN).</p>`);
+  },
+  act(i, a, el) {
+    const W = udpListe(), k = +el.dataset.i;
+    if (a === "netz" && W[k]) W[k].netz = el.dataset.v === "1";
+    else if (a === "del") W.splice(k, 1);
+    else if (a === "add") W.push({ netz: false, port: Math.max(UDP.port || 20777, ...W.map(z => z.port)) + 1 });
+    else return;
+    udpSenden({ weiter: W });
+  },
+  /** Eingabefeld verlassen oder Enter: speichern. */
+  change(i, el) {
+    const v = parseInt(el.value, 10);
+    if (el.hasAttribute("data-udpport")) return udpSenden({ port: v });
+    const W = udpListe(), k = +el.dataset.udpw;
+    if (W[k]) { W[k].port = v; udpSenden({ weiter: W }); }
+  },
+});
+
 /* ── Info ── */
 mod("session", {
   name: "Session", group: "Info", s: [4, 6], m: [3, 6], min: [2, 4],
@@ -2008,6 +2055,9 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   if (e.target.matches("[data-vziel]")) { regie({ vcam_ziel: parseInt(e.target.value, 10) }); e.target.blur(); }
   if (e.target.matches("[data-obs-vol]")) e.target.blur();     // sonst bliebe das Audio-Modul eingefroren (Fokus-Sperre)
+  // Module mit eigenen Eingabefeldern (UDP-Empfang): danach blur, damit das Modul wieder zeichnet
+  const tile = e.target.closest && e.target.closest(".tile"), sh = tile && live.get(tile.dataset.id), def = sh && MODS[sh.inst.type];
+  if (def && def.change) { def.change(sh.inst, e.target); e.target.blur(); }
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
@@ -2016,6 +2066,7 @@ document.addEventListener("keydown", e => {
   if (e.target.matches && e.target.matches("input.inp") && e.target.closest(".tile")) {
     const sh = live.get(e.target.closest(".tile").dataset.id);
     if (sh && sh.inst.type === "mitschnitt") MODS.mitschnitt.act(sh.inst);
+    else if (sh && MODS[sh.inst.type].change) e.target.blur();   // blur -> change speichert
   }
 });
 
@@ -2023,6 +2074,7 @@ document.addEventListener("keydown", e => {
 setInterval(() => { if (needTrack && !document.hidden) pullTrack(); needTrack = false; }, 2000);
 setInterval(() => { if (needChamp && !document.hidden) pullChamp(); needChamp = false; }, 2500);
 setInterval(() => { if (needRec && !document.hidden) pullRec(); needRec = false; }, 2000);
+setInterval(() => { if (needUdp && !document.hidden) pullUdp(); needUdp = false; }, 2000);
 setInterval(renderConn, 1000);
 // Bildschirm anlassen (Handy neben dem Stream). Braucht eine erste Beruehrung.
 let wl = null;

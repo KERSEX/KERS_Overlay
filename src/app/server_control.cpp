@@ -200,11 +200,13 @@ void LocalServer::start()
         const QStringList weg = alteServerBeenden(m_alteServer);
         if (!weg.isEmpty())
             qInfo().noquote() << "[UPDATE] Server der Python-Fassung beendet:" << weg.join(QStringLiteral(", "));
-        bool ok = m_server.start(m_httpPort, m_udpPort, m_bind);
+        // 0 = kein --udp-port: der in Settings > UDP gespeicherte Port
+        const quint16 udp = m_udpPort ? m_udpPort : m_server.udpPortGespeichert();
+        bool ok = m_server.start(m_httpPort, udp, m_bind);
         // Gerade beendet: Windows gibt die Ports nicht immer im selben Augenblick frei.
         for (int i = 0; !ok && !weg.isEmpty() && i < 4; ++i) {
             QThread::msleep(250);
-            ok = m_server.start(m_httpPort, m_udpPort, m_bind);
+            ok = m_server.start(m_httpPort, udp, m_bind);
         }
         if (!ok)
             emit errorOccurred(m_server.errorString());

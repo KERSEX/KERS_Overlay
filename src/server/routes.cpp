@@ -603,6 +603,17 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
         return HttpResponse::json(m_regie);
     }
     if (p == QLatin1String("/api/cam")) { KERS_METHODS("POST") return apiCam(req); }
+    // UDP-Empfang und Weiterleitung (ab 0.3.5) - Settings > UDP und Regie-Modul UDP-Empfang
+    if (p == QLatin1String("/api/udp")) {
+        KERS_METHODS("GET", "POST")
+        if (istPost(req)) {
+            bool belegt = false;
+            const QString fehler = udpSetzen(req.jsonObject(), &belegt);
+            if (!fehler.isEmpty())
+                return HttpResponse::json({{"error", fehler}, {"udp", udpZustand()}}, belegt ? 409 : 400);
+        }
+        return HttpResponse::json(udpZustand());
+    }
     if (p == QLatin1String("/api/settings")) {
         KERS_METHODS("GET", "POST")
         if (istPost(req))

@@ -82,6 +82,7 @@ struct Args {
     bool noServer = false;
     int port = 5100;
     int udpPort = 20777;
+    bool udpPortGesetzt = false;   // ohne --udp-port gilt der Port aus Settings > UDP (data/udp.json)
 };
 
 Args parseArgs(const QStringList& a)
@@ -107,7 +108,7 @@ Args parseArgs(const QStringList& a)
         else if (s == QLatin1String("--server")) out.server = true;
         else if (s == QLatin1String("--no-server")) out.noServer = true;
         else if (s == QLatin1String("--port")) { QString v; next(v); out.port = v.toInt(); }
-        else if (s == QLatin1String("--udp-port")) { QString v; next(v); out.udpPort = v.toInt(); }
+        else if (s == QLatin1String("--udp-port")) { QString v; next(v); out.udpPort = v.toInt(); out.udpPortGesetzt = true; }
     }
     return out;
 }
@@ -202,7 +203,8 @@ int runServerOnly(QApplication& app, const Args& args)
     const QStringList weg = app::alteServerBeenden(alteServerPfade());
     if (!weg.isEmpty())
         qInfo().noquote() << "[UPDATE] Server der Python-Fassung beendet:" << weg.join(QStringLiteral(", "));
-    if (!srv.start(static_cast<quint16>(args.port), static_cast<quint16>(args.udpPort))) {
+    const quint16 udp = args.udpPortGesetzt ? static_cast<quint16>(args.udpPort) : srv.udpPortGespeichert();
+    if (!srv.start(static_cast<quint16>(args.port), udp)) {
         QMessageBox::critical(nullptr, QStringLiteral("KERS Server"), srv.errorString());
         return 1;
     }
@@ -312,8 +314,9 @@ int main(int argc, char* argv[])
     server::KersServer kersServer(paths::dataDir());
     std::unique_ptr<app::ServerControl> serverCtl;
     if (lokal) {
+        // UDP-Port 0 = der gespeicherte (Settings > UDP), siehe LocalServer::start
         auto local = std::make_unique<app::LocalServer>(kersServer, static_cast<quint16>(args.port),
-                                                        static_cast<quint16>(args.udpPort));
+                                                        static_cast<quint16>(args.udpPortGesetzt ? args.udpPort : 0));
         local->setAlteServer(alteServerPfade());
         serverCtl = std::move(local);
     } else {

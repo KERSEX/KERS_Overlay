@@ -9,7 +9,9 @@
 
 #include <QElapsedTimer>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
+#include <QNetworkDatagram>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -375,6 +377,61 @@ private slots:
         KersServer dritter(m_dir.path(), m_dir.filePath("x.json"));
         QVERIFY(!dritter.start(0, m_srv->udpPort(), QHostAddress::LocalHost));
         QVERIFY(dritter.errorString().contains(QStringLiteral("UDP")));
+    }
+
+    // Settings > UDP und Regie-Modul UDP-Empfang (ab 0.3.5)
+    void udpWeiterleitung()
+    {
+        auto post = [this](const QString& body) { return einmal("POST", "/api/udp", body.toUtf8()); };
+        QUdpSocket ziel;                                     // ein Programm auf diesem PC
+        QVERIFY(ziel.bind(QHostAddress::LocalHost, 0));
+        const quint16 zp = ziel.localPort();
+        Antwort a = post(QStringLiteral(R"({"weiter":[{"netz":false,"port":%1},{"netz":false,"port":%1}]})").arg(zp));
+        QCOMPARE(a.status, 200);
+        QCOMPARE(a.json().value("weiter").toArray().size(), 1);   // doppelt faellt weg
+        QCOMPARE(a.json().value("port").toInt(), m_srv->udpPort());
+
+        QUdpSocket spiel;
+        T::Pkt pkt(4, T::SIZE_PARTICIPANTS);
+        spiel.writeDatagram(pkt, QHostAddress::LocalHost, m_srv->udpPort());
+        QTRY_VERIFY(ziel.hasPendingDatagrams());
+        QCOMPARE(ziel.receiveDatagram().data(), QByteArray(pkt));   // roh, unveraendert
+
+        // Kein Kreis: was vom Ziel-Port kommt (zweites KERS), geht nicht wieder raus
+        ziel.writeDatagram(pkt, QHostAddress::LocalHost, m_srv->udpPort());
+        QTest::qWait(300);
+        QVERIFY(!ziel.hasPendingDatagrams());
+
+        // An den eigenen Empfang weiterleiten geht nicht
+        QCOMPARE(post(QStringLiteral(R"({"weiter":[{"netz":false,"port":%1}]})").arg(m_srv->udpPort())).status, 400);
+        QCOMPARE(post(QStringLiteral(R"({"port":0})")).status, 400);
+
+        // Empfang auf ein Weiterleitungsziel geht auch nicht
+        QCOMPARE(post(QStringLiteral(R"({"port":%1})").arg(zp)).status, 400);
+        // Empfang umziehen: belegter Port -> 409, der alte gilt weiter
+        const quint16 alt = m_srv->udpPort();
+        QUdpSocket besetzt;
+        QVERIFY(besetzt.bind(QHostAddress::LocalHost, 0));
+        QCOMPARE(post(QStringLiteral(R"({"port":%1})").arg(besetzt.localPort())).status, 409);
+        QCOMPARE(m_srv->udpPort(), alt);
+        QUdpSocket frei;
+        QVERIFY(frei.bind(QHostAddress::LocalHost, 0));
+        const quint16 neu = frei.localPort();
+        frei.close();
+        QCOMPARE(post(QStringLiteral(R"({"port":%1})").arg(neu)).status, 200);
+        QCOMPARE(m_srv->udpPort(), neu);
+        QCOMPARE(m_srv->udpPortGespeichert(), neu);
+        QSignalSpy spy(m_srv.get(), &KersServer::packetReceived);
+        spiel.writeDatagram(pkt, QHostAddress::LocalHost, neu);
+        QTRY_COMPARE(spy.count(), 1);
+        QVERIFY(QFile::exists(m_dir.filePath("udp.json")));
+        // Ein neuer Server liest Port und Weiterleitungen aus udp.json
+        KersServer spaeter(m_dir.path(), m_dir.filePath("x.json"));
+        QCOMPARE(spaeter.udpPortGespeichert(), neu);
+        QCOMPARE(spaeter.udpZustand().value("weiter").toArray().size(), 1);
+        // zurueck fuer die anderen Tests
+        QCOMPARE(post(QStringLiteral(R"({"port":%1,"weiter":[]})").arg(alt)).status, 200);
+        QCOMPARE(m_srv->udpPort(), alt);
     }
 
     void recorder()

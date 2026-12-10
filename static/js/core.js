@@ -450,6 +450,7 @@ window.KERS = {
 let lastPayload = null;
 function coreRender(data) {
   applySettings(data.settings);   // Server-Settings live uebernehmen (URL-Parameter gewinnen)
+  if (data.udp_port) document.querySelectorAll(".udp-port").forEach(el => { el.textContent = data.udp_port; });   // ab 0.3.5 einstellbar
   applyBrand();
   data = maybeHoldQuali(data);    // ggf. eingefrorenes Quali-Ergebnis statt Live-Daten
   applyRegie(data.regie);

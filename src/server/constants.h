@@ -14,6 +14,7 @@
 namespace kers::server {
 
 constexpr int UDP_PORT_DEFAULT = 20777;
+constexpr int UDP_WEITER_MAX = 8;            // Weiterleitungen an andere Programme (data\udp.json)
 constexpr int HTTP_PORT_DEFAULT = 5100;
 constexpr int EXPECTED_FORMAT = 2026;
 constexpr int MAX_CARS = 24;                 // F1 26: bis zu 24 Autos in allen Arrays

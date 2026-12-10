@@ -386,8 +386,9 @@ void OverlayBridge::updateSession(const QJsonObject& session, const QJsonObject&
                                   double now, const QList<QJsonObject>& drivers)
 {
     // Die Kopfzeile - Portierung des oberen Teils von renderTower().
-    Q_UNUSED(data);
     SessionState* st = m_session;
+    if (ji(data, "udp_port") > 0)
+        st->set_udpPort(ji(data, "udp_port"));
     const bool isQuali = jb(session, "is_quali");
 
     // Strecke: kommt fertig vom Server (TRACK_INFO) - keine zweite Namensliste hier.

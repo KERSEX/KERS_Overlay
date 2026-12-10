@@ -271,7 +271,7 @@ Item {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: Kers.session.linked ? "UDP 2026 · Port 20777" : "Kein Kontakt zum Server"
+                    text: Kers.session.linked ? "UDP 2026 · Port " + Kers.session.udpPort : "Kein Kontakt zum Server"
                     color: Theme.textMuted
                     font { family: Theme.sans; pixelSize: 12 }
                 }

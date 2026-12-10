@@ -133,6 +133,7 @@ class SessionState : public QObject {
     // Verbindungen
     KERS_PROP(bool, linked, false)               // Kontakt zum Server
     KERS_PROP(bool, connected, false)            // UDP-Daten vom Spiel
+    KERS_PROP(int, udpPort, 20777)               // Port, auf dem der Server das Spiel hoert (ab 0.3.5 einstellbar)
     KERS_PROP(bool, holdResult, false)
     // Titelzeile
     KERS_PROP(QString, title, QString())

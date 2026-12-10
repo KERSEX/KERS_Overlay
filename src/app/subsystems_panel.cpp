@@ -222,7 +222,7 @@ QWidget* SubsystemsPanel::buildHeader()
 
     auto* srv = new QHBoxLayout();
     m_btnServer = new QPushButton(QStringLiteral("Start Server"));
-    m_btnServer->setToolTip(QStringLiteral("Startet den Server (UDP 20777, Web auf %1).").arg(m_server.baseUrl()));
+    m_btnServer->setToolTip(QStringLiteral("Startet den Server (Web auf %1, UDP-Port unter Settings > UDP).").arg(m_server.baseUrl()));
     connect(m_btnServer, &QPushButton::clicked, this, &SubsystemsPanel::startServer);
     m_btnStop = new QPushButton(QStringLiteral("Stop Server"));
     m_btnStop->setEnabled(false);

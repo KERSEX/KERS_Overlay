@@ -639,7 +639,7 @@ Item {
                     // Kein Kontakt zum Server ist etwas anderes als kein Spiel -
                     // im Web-Overlay sah man den Unterschied nur in der Konsole.
                     text: Kers.session.linked
-                          ? "F1 starten · UDP-Format „2026“ · Port 20777"
+                          ? "F1 starten · UDP-Format „2026“ · Port " + Kers.session.udpPort
                           : "Kein Kontakt zum Server – läuft main.py?"
                     color: "#9a9aa8"
                     font { family: Theme.sans; pixelSize: 14 }

@@ -149,6 +149,19 @@ private slots:
         QCOMPARE(nach({{"tower_logo", "Meine Liga.png"}}, "tower_logo", &s), QJsonValue("Meine Liga.png"));
         QCOMPARE(nach({{"tower_logo", "C:\\irgendwo\\Meine Liga.png"}}, "tower_logo", &s), QJsonValue("Meine Liga.png"));
         QCOMPARE(nach({{"tower_logo", "fehlt.png"}}, "tower_logo", &s), QJsonValue(""));
+
+        // 0.3.5: "WTV Cut.png" heisst jetzt WTV.png - gespeichert (load) und aus einem Preset (apply)
+        QFile w(QDir(dir.path()).filePath(QStringLiteral("logos/WTV.png")));
+        QVERIFY(w.open(QIODevice::WriteOnly));
+        w.write("x");
+        w.close();
+        QCOMPARE(nach({{"tower_logo", "WTV Cut.png"}}, "tower_logo", &s), QJsonValue("WTV.png"));
+        QFile alt(QDir(dir.path()).filePath(QStringLiteral("overlay_settings.json")));
+        QVERIFY(alt.open(QIODevice::WriteOnly));
+        alt.write(R"({"tower_logo": "WTV Cut.png"})");
+        alt.close();
+        SettingsStore neu(dir.path());
+        QCOMPARE(neu.settings().value(QLatin1String("tower_logo")), QJsonValue("WTV.png"));
     }
 
     void kameraTaste()

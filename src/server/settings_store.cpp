@@ -47,6 +47,15 @@ const QStringList& camTasten()
 // QJsonValue kennt den Unterschied nicht - deshalb die Liste.
 const QStringList kFloatKeys = {"scale", "opacity", "text_outline", "dotsize", "ltdur", "flbdur", "battlethresh"};
 
+// Ab 0.3.5 heissen die zugeschnittenen Liga-Logos GFL.png/WTV.png - wer "... Cut.png" gewaehlt
+// hatte, behaelt sein Logo (ausser er hat eine eigene Datei dieses Namens in data\logos).
+QString logoUmbenannt(const QString& name, const QStringList& logos)
+{
+    if ((name == QLatin1String("GFL Cut.png") || name == QLatin1String("WTV Cut.png")) && !logos.contains(name))
+        return QString(name).remove(QLatin1String(" Cut"));
+    return name;
+}
+
 }  // namespace
 
 std::optional<QJsonObject> layoutPruefen(const QJsonValue& v)
@@ -200,6 +209,8 @@ void SettingsStore::load()
     // Eine frueher gespeicherte, inzwischen abgeschaffte Trackmap-Position ("tl"/"lc").
     if (!MAP_CORNERS.contains(m_settings.value("mapcorner").toString()))
         m_settings["mapcorner"] = def.value("mapcorner");
+    if (m_settings.value("tower_logo").isString())
+        m_settings["tower_logo"] = logoUmbenannt(m_settings.value("tower_logo").toString(), listLogos());
 
     // Presets: unbekannte Keys verwerfen, "preset" nie mitnehmen
     m_presets = QJsonObject();
@@ -272,8 +283,9 @@ bool SettingsStore::apply(const QJsonObject& patch)
         const QString sv = py::toStr(v);
         // Logo-Name: nur ein Dateiname aus static/logos/ oder data\logos, kein Pfad ("../").
         if (k == QLatin1String("tower_logo")) {
-            const QString name = py::basename(v);
-            m_settings[k] = (!name.isEmpty() && listLogos().contains(name)) ? name : QString();
+            const QStringList logos = listLogos();
+            const QString name = logoUmbenannt(py::basename(v), logos);
+            m_settings[k] = (!name.isEmpty() && logos.contains(name)) ? name : QString();
             continue;
         }
         if (k == QLatin1String("tower_logo_pos")) {

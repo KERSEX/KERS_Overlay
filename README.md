@@ -15,6 +15,13 @@ mehr. Jeder Baustein lässt sich einzeln abschalten und frei platzieren.
 ohne zweiten Prozess. Einstellungen, WM-Stände und Fensterlage aus 0.2.x werden
 unverändert weiterbenutzt — siehe [Neu in 0.3.0](#neu-in-030).
 
+**Neu in 0.3.5:** Das HUD sieht auf 1080p, 1440p und 4K gleich aus; *Layout
+bearbeiten* zeigt jeden Baustein mit Inhalt, hat ein Raster zum Einrasten und den
+Umschalter Rennen/Quali; Best Sectors ist ein eigener Baustein; der UDP-Port ist
+einstellbar, und KERS gibt die Spieldaten an weitere Programme weiter; die Nameplate ist
+ab dem Start an. Siehe
+[Neu in 0.3.5](#neu-in-035).
+
 **Neu in 0.3.4:** F1-TV-Design mit Zielflagge, FINAL LAP, Plätzen seit dem Start
 und den besten Sektoren in der Quali; Kollisionen als Meldung; eine Nameplate, die
 zeigt, wer im Stream dabei ist; die Sprint-Quali zählt als Quali; neue Regie
@@ -37,38 +44,37 @@ stehen. Siehe [Neu in 0.3.1](#neu-in-031).
 
 ## So sieht es aus
 
-![Das HUD im Rennen: Timing Tower, Trackmap und zwei Battle-Boxen](docs/screenshots/hud-rennen.png)
+![Das HUD im Rennen: Timing Tower, Trackmap, VirtualCam und Battle-Boxen](docs/screenshots/hud-rennen.png)
 
-Das HUD im Rennen: Timing Tower mit Strafen-Pillen, Überrundeten und Ausfällen,
-dazu die Trackmap und zwei Battle-Boxen.
+Das HUD im Rennen, hier unter Virtual Safety Car: Timing Tower mit Wettervorhersage,
+Strafen und Plätzen seit dem Start, die Trackmap, unten links die VirtualCam, in der Mitte
+die Battle-Boxen und rechts die Boxenstopp-Karten.
 
-| Quali | WM-Stand |
+Im Standard-Layout liegt manches übereinander: hier die VirtualCam über der letzten
+Tower-Zeile, im Bild *WM-Stand* die Wertung über den Boxenstopp-Karten. Das Layout änderst
+du nach Belieben: jeden Baustein verschieben und vergrößern unter
+[Layout bearbeiten](#layout--bausteine-frei-platzieren).
+
+| Quali | Design F1 TV |
 |:---:|:---:|
-| ![Quali mit Hotlap-Status, Eliminierungszone, Onboard und Hot-Lap-Boxen](docs/screenshots/hud-quali.png) | ![Rennen mit der Fahrerwertung, wie sie stünde, wenn das Rennen jetzt endet](docs/screenshots/hud-wm-stand.png) |
-| Hotlap-/Inlap-Status, Eliminierungszone, Onboard, Hot-Lap-Boxen — und wer in der Gefahrenzone steht | Die Fahrerwertung, wie sie stünde, wenn das Rennen jetzt endet |
+| ![Quali mit Hotlap-Karten, Best Sectors, Gefahrenzone und Ausscheide-Zone](docs/screenshots/hud-quali.png) | ![Das HUD im Design F1 TV: Tower, Trackmap, VirtualCam und Battle-Box](docs/screenshots/hud-f1tv.png) |
+| Hotlap-Karten, Best Sectors, Gefahrenzone und die Ausscheide-Zone im Tower | Der Nachbau der F1-TV-Grafik, umschaltbar unter *Aussehen* |
 
-| Gap-Verlauf | Regie im Browser |
+| WM-Stand | Gap-Verlauf |
 |:---:|:---:|
-| ![Abstand jedes Fahrers zum Führenden über das ganze Rennen](docs/screenshots/hud-chart.png) | ![Die Regie-Seite mit Kamera-Tipp, Live-Tower, Battles und Rennleitung](docs/screenshots/regie.png) |
-| Abstand zum Führenden über das ganze Rennen, eingeblendet aus der Regie | `/regie` — Kamera-Tipp, Live-Tower, Battles, Rennleitung und WM-Projektion |
+| ![Rennen mit der Fahrerwertung, wie sie stünde, wenn das Rennen jetzt endet](docs/screenshots/hud-wm-stand.png) | ![Abstand jedes Fahrers zum Führenden über das ganze Rennen](docs/screenshots/hud-chart.png) |
+| Die Fahrerwertung, wie sie stünde, wenn das Rennen jetzt endet | Abstand zum Führenden über das ganze Rennen, eingeblendet aus der Regie |
 
-<table>
-  <tr>
-    <th>Das Schaltbrett</th>
-    <th>Einstellungen im Browser</th>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/screenshots/schaltbrett.png" width="300" alt="Das Schaltbrett: Server, HUD-Fenster, Layout und OBS"></td>
-    <td align="center"><img src="docs/screenshots/einstellungen.png" width="380" alt="Die Einstellungsseite mit Presets und einem Schalter je Baustein"></td>
-  </tr>
-  <tr>
-    <td align="center">Server starten, HUD an und aus, Layout bearbeiten, OBS</td>
-    <td align="center"><code>/settings</code> — Presets, und jeder Baustein einzeln schaltbar</td>
-  </tr>
-</table>
+| Regie im Browser | Einstellungen im Browser |
+|:---:|:---:|
+| ![Die Regie mit Leaderboard, Wetter, Kamera-Tipp, Battles, WM-Stand und Strecke](docs/screenshots/regie.png) | ![Die Einstellungen mit dem Sendebild zum Anklicken](docs/screenshots/einstellungen.png) |
+| `/regie`: Module frei im Raster, hier Leaderboard, Wetter, Kamera-Tipp, Battles, WM-Stand und Strecke | `/settings`: das Sendebild zum Anklicken, daneben Position und Optionen des gewählten Bausteins |
 
-> Die Overlay-Bilder zeigen das eingebaute Demo-Rennen (`KERS_Subsystems.exe --demo`) —
-> erfundene Daten, keine Aufnahme aus dem Spiel.
+<p align="center"><img src="docs/screenshots/schaltbrett.png" width="320" alt="Das Schaltbrett: Server, HUD-Fenster, OBS und Zugriff"></p>
+<p align="center">Das Schaltbrett: Server, HUD an und aus, Bildschirm, Layout, OBS und Zugriff</p>
+
+> Die HUD-Bilder zeigen das eingebaute Demo-Rennen (`KERS_Subsystems.exe --demo`), Regie und
+> Schaltbrett ein Testrennen — erfundene Daten, keine Aufnahme aus dem Spiel.
 
 ---
 
@@ -79,7 +85,7 @@ dazu die Trackmap und zwei Battle-Boxen.
 2. Im Spiel unter **Einstellungen → Telemetrie** die UDP-Ausgabe einschalten:
    * UDP Telemetry: **On**
    * UDP Format: **2026**
-   * IP: `127.0.0.1`, Port: `20777`
+   * IP: `127.0.0.1`, Port: `20777` (in KERS unter `/settings` › *UDP* änderbar)
    * Fahrer `Spielernamen: AN`
 3. `KERS_Subsystems.exe` starten. Es öffnet sich das Schaltbrett *KERS Subsystems*,
    der Server läuft dabei schon mit.
@@ -228,15 +234,24 @@ Die Browserquelle übernimmt von einem Design nur die Farben.
 
 ## Layout — Bausteine frei platzieren
 
-Seit 0.2.0 bestimmst du selbst, wo jeder der 15 Bausteine sitzt.
+Seit 0.2.0 bestimmst du selbst, wo jeder der 16 Bausteine sitzt.
 
 **Mit der Maus:** im Schaltbrett auf **Layout bearbeiten**. Das HUD entsperrt sich
 dabei selbst, alle Bausteine bekommen einen Rahmen mit Namen, und du ziehst sie an
-ihren Platz. An den Ecken ziehst du sie größer und kleiner. Was gerade nichts
-anzeigt (die Hotlap-Boxen laufen nur in der Quali) bekommt einen beschrifteten
-Platzhalter, damit es trotzdem greifbar ist. Beendet wird oben mit **Fertig** oder
-mit **Esc** — nicht im Schaltbrett, denn das liegt währenddessen unter der
-bildschirmgroßen Klickfläche des HUD.
+ihren Platz. An den Ecken ziehst du sie größer und kleiner. Die Vorschau zeigt jeden
+Baustein mit Inhalt, auch was sonst nur kurz kommt (Meldung, Fastest Lap, Startampel,
+Lower-Third, Onboard, Pit-Projektion, Boxenstopp-Karte, Nameplate).
+
+In der Leiste in der Bildmitte wählst du **Rennen** oder **Quali** (Battle-Boxen gibt
+es nur im einen, Hotlap-Boxen und Gefahrenzone nur im anderen) und schaltest das
+**Raster** an und aus. Mit Raster rasten die Bausteine ein: Abstände zum Rand in
+20er-Schritten, mittige Bausteine genau in der Mitte, Größen in 5-%-Schritten. Mit
+gedrückter **Alt**-Taste ziehst du frei. Liegt ein Baustein unter einem anderen
+(eingebaut das Onboard unter der VirtualCam), holt ihn das Drüberfahren nach vorn,
+und beim Anfassen gewinnt immer der kleinere. Ein Baustein, der in `/settings` aus
+ist, bekommt einen beschrifteten Platzhalter, damit er trotzdem greifbar ist.
+Beendet wird mit **Fertig** in der Leiste oder mit **Esc** — nicht im Schaltbrett,
+denn das liegt währenddessen unter der bildschirmgroßen Klickfläche des HUD.
 
 **Auf den Pixel genau:** in `/settings` unter *Sendebild* gibt es zu jedem Baustein
 Ankerpunkt, Versatz, Ebene und Größe.
@@ -261,9 +276,10 @@ setzt im Sendebild *Position auf Standard* zurück (Anker, Versatz, Größe und 
 
 Ein Baustein hängt dabei nicht an festen Koordinaten, sondern an einem von neun
 Ankerpunkten plus Versatz; beim Ziehen nimmt er den, dem er am nächsten liegt.
-Was du unten rechts platzierst, bleibt unten rechts,
-auch wenn das Fenster eine andere Größe hat — praktisch, weil das HUD meist in
-2560×1440 läuft und OBS in 1920×1080 aufnimmt.
+Gerechnet wird auf einer Bühne von 1440 Einheiten Höhe, die aufs Fenster skaliert
+wird (ab 0.3.5) — das HUD in 2560×1440 und OBS in 1920×1080 zeigen dasselbe Bild.
+Der Ankerpunkt zählt, wenn ein Fenster ein anderes Seitenverhältnis hat (21:9): was
+du unten rechts platzierst, bleibt unten rechts.
 
 ---
 
@@ -271,15 +287,17 @@ auch wenn das Fenster eine andere Größe hat — praktisch, weil das HUD meist 
 
 Zwei Wege:
 
-* **Fensteraufnahme.** Das HUD kann ein zweites, undurchsichtiges Fenster für die
-  Aufnahme öffnen. Damit OBS es überhaupt findet, muss im Schaltbrett *In OBS auffindbar*
-  an sein (ab 0.3.4 ab Werk) — sonst blendet OBS das Fenster aus.
+* **Fensteraufnahme.** Im Schaltbrett *Eigenes OBS-Fenster* einschalten: KERS öffnet ein
+  zweites, undurchsichtiges Fenster „KERS OBS“ in der Größe unter *Canvas* (Vorgabe
+  1920×1080), das du in OBS als Fensteraufnahme holst. Das HUD-Fenster selbst geht auch
+  (*HUD-Fenster für OBS auffindbar machen*, ab 0.3.4 ab Werk an), friert in der
+  Fensteraufnahme aber gern auf einem Standbild ein.
 * **Browserquelle.** `http://localhost:5100/` mit transparentem Hintergrund, oder
   einzelne Bausteine über `/part/<name>`.
 
 **OBS aus der Regie steuern (ab 0.3.1).** In OBS unter *Werkzeuge →
-WebSocket-Server-Einstellungen* den Server einschalten, dann in `/settings` unter
-*OBS-Steuerung* **Verbinden** an (Adresse/Passwort nur nötig, wenn OBS auf einem
+WebSocket-Server-Einstellungen* den Server einschalten, dann in `/settings` im Reiter
+*OBS* **Verbinden** an (Adresse/Passwort nur nötig, wenn OBS auf einem
 anderen PC läuft bzw. eins verlangt). In der Regie gibt es dafür eigene Module
 (Reiter *Sendung*, weitere über *Modul hinzufügen*): Szenen umschalten, Quellen
 ein- und ausblenden, Audio, Übergänge, Stream und Aufnahme starten, Statistik —
@@ -291,10 +309,32 @@ liest den Chat selbst (nur lesen). Das klappt auch in LibreWolf und anderen
 Browsern, die die Twitch-Einbettung sperren. Der Knopf im Kopf der Leiste schaltet
 auf die Einbettung, dort kannst du mitschreiben.
 
-Reicht deine Aufnahmemethode den Alphakanal nicht durch, gibt es die Rückfallebene
-*Chroma*: das Overlay bekommt einen einfarbigen Hintergrund (Magenta, weil die
-Farbe in einem Formel-1-Overlay nicht vorkommt), den du in OBS per Farbschlüssel
-wegfilterst.
+Das eigene OBS-Fenster hat einen einfarbigen Hintergrund, den du in OBS per
+Farbschlüssel wegfilterst — die Farbe wählst du im Schaltbrett unter
+*Schlüsselfarbe* (Magenta empfohlen, weil die Farbe in einem Formel-1-Overlay nicht
+vorkommt). Das HUD-Fenster selbst bleibt durchsichtig; einfarbig wird es nur noch mit
+der Startoption `--chroma` (ab 0.3.5 kein Schalter mehr).
+
+---
+
+## UDP: Empfang und Weiterleiten
+
+KERS hört über einen UDP-Port auf das Spiel, Vorgabe **20777** (im Spiel unter
+*Einstellungen → Telemetrie* derselbe Port). Umstellen lässt er sich in `/settings` unter
+**UDP** oder in der Regie mit dem Modul **UDP-Empfang** (ab 0.3.5), ohne Neustart.
+
+Sollen weitere Programme die Spieldaten bekommen, etwa NXT Client oder SimHub, gibt KERS
+sie weiter: mit **+** eine Weiterleitung anlegen, den Port des anderen Programms eintragen
+und wählen
+
+* **PC**: an Programme auf diesem PC (127.0.0.1),
+* **Netzwerk**: an alle Geräte im Heimnetz, auch an diesen PC. Gesendet wird als Broadcast
+  in das Netz, über das der PC ins Internet geht; VPNs wie Radmin oder Hamachi bleiben
+  außen vor. Das sind rund 3 MBit/s, im WLAN spürbar.
+
+Jedes andere Programm braucht einen eigenen Port, denn den Empfangs-Port belegt KERS
+allein. Die Pakete gehen unverändert weiter, so wie das Spiel sie schickt. Gespeichert
+wird in `data\udp.json`; `--udp-port N` beim Start gilt nur für diesen Lauf.
 
 ---
 
@@ -313,6 +353,47 @@ nach dem Tausch noch weiter — 0.3.0 beendet ihn vor dem eigenen Serverstart vo
 selbst, aber nur genau diesen aus dem eigenen Ordner.
 
 ---
+
+## Neu in 0.3.5
+
+* **Gleiches Bild auf jeder Auflösung:** Das HUD rechnet auf einer Bühne von 1440
+  Einheiten Höhe und skaliert sie aufs Fenster — 1080p, 1440p und 4K sehen gleich aus,
+  Maßstab ist 1440p. Vorher war auf 1080p alles ein Drittel größer, und die vier
+  Battle-Boxen liefen in VirtualCam und WM-Stand. Auf 1080p sind die Bausteine deshalb
+  jetzt ein Viertel kleiner; eigene Layouts schrumpfen gleichmäßig mit. Das Sendebild in
+  `/settings` rechnet in denselben Maßen (2560×1440). Bei 4K mit 100 % Windows-Skalierung
+  werden Logos, Streckenkarte und VirtualCam etwas weicher, mit 150 % ist alles scharf.
+* **Layout bearbeiten:**
+  * Die Vorschau zeigt jeden Baustein mit Inhalt, auch was sonst nur bei einem Ereignis
+    kommt: Meldung, Fastest Lap, Startampel, Lower-Third, Onboard, Pit-Projektion,
+    Boxenstopp-Karte und Nameplate (ohne eigene Zeilen ein Beispiel).
+  * Raster mit Einrasten: Abstände zum Rand in 20er-Schritten, mittige Bausteine genau
+    in der Mitte, Größen in 5-%-Schritten. Mit Alt frei, in der Leiste abschaltbar.
+  * Umschalter **Rennen | Quali** mit stehender Vorschau: vier volle Battle-Boxen im
+    Rennen, vier Hotlap-Boxen und die Gefahrenzone in der Quali. Teile der anderen Phase
+    sind nicht greifbar (vorher fing die leere Gefahrenzone Klicks auf die Battle-Boxen).
+  * Liegt ein Baustein unter einem anderen (eingebaut: Onboard unter der VirtualCam,
+    Boxenstopp-Karten unter dem WM-Stand), holt ihn das Drüberfahren nach vorn, und beim
+    Anfassen gewinnt der kleinere.
+  * Die Leiste mit **Fertig** sitzt in der Bildmitte statt oben auf der Meldung.
+* **Best Sectors als eigener Baustein:** In der Quali stehen die besten Sektoren mit
+  Fahrer und die theoretische Bestzeit in einem eigenen Kasten, ab Werk rechts in der
+  Mitte, in jedem Design. Bis 0.3.4 hingen sie unten am F1-TV-Tower. Abschaltbar in
+  `/settings` unter *Sendebild › Best Sectors*.
+* **Nameplate ab dem Start an:** Der Regie-Schalter steht nach jedem Start auf an (wie
+  Battles und Hotlap), im Banner-Modus kommt sie gleich beim Start. Vorher war er nach
+  jedem Neustart aus, und „dauerhaft“ sah kaputt aus.
+* **Schaltbrett aufgeräumt:** X, Y, Breite und Höhe des HUD-Fensters stehen in einer
+  Zeile. Der Hinweistext im OBS-Kasten und der Schalter „HUD-Fenster einfarbig“ sind
+  weg (auch im Tray-Menü); die Schlüsselfarbe gilt fürs OBS-Fenster.
+* **UDP einstellbar und weiterleiten:** Den Empfangs-Port stellst du in `/settings` unter
+  *UDP* oder im Regie-Modul *UDP-Empfang* um, ohne Neustart. Mit **+** gehen die
+  Spieldaten an weitere Programme, je mit Schalter *PC* oder *Netzwerk* und Port. Siehe
+  [UDP: Empfang und Weiterleiten](#udp-empfang-und-weiterleiten).
+* **Liga-Logos:** `GFL.png` und `WTV.png` sind jetzt die zugeschnittenen Fassungen,
+  `GFL Cut.png` und `WTV Cut.png` gibt es nicht mehr. Wer eins davon im Tower hatte,
+  bekommt von selbst das neue.
+* **Korrektur:** Die Startampel leuchtete nie — die Lampen blieben dunkel bis „LIGHTS OUT“.
 
 ## Neu in 0.3.4
 
@@ -604,7 +685,7 @@ Für eine Veröffentlichung legt `packaging\release.bat` die EXE samt SHA-256 in
 | `--url http://…:5100` | keinen eigenen Server starten, sondern einen anderen beobachten |
 | `--server` | nur der Server, ohne HUD (mit Tray-Icon) |
 | `--no-server` | den eingebauten Server nicht automatisch starten |
-| `--port N`, `--udp-port N` | andere Ports (Vorgabe 5100 und 20777) |
+| `--port N`, `--udp-port N` | andere Ports (Vorgabe 5100 und 20777; den UDP-Port merkt sich sonst `/settings` › *UDP*) |
 | `--obs`, `--chroma`, `--unlocked`, `--no-panel`, `--hz N` | wie bisher |
 | `--qml-dir <Ordner>` | die Szene aus Dateien statt aus der EXE laden — zum Bauen am QML |
 
@@ -623,7 +704,8 @@ src/hud/        Theme, Modelle, Bausteine, Datenstrom, HUD- und OBS-Fenster
                                                               (früher hud/*.py)
 src/app/        main.cpp, Schaltbrett, Tray, Updater, Log-Fenster
 src/common/     Pfade (data\), JSON-Dateien, Log, hud_state.json
-hud/qml/        die Overlay-Szene — dieselben QML-Dateien wie in 0.2.x
+hud/qml/        die Overlay-Szene (QML), in die EXE eingebettet
+designs/        die eingebauten Designs KERS und F1 TV
 templates/, static/   Web-Overlay, Regie und Einstellungen — in die EXE eingebettet
 tests/          Qt-Tests (ctest) und der Golden-Vergleich
 main.py, hud/*.py     die Python-Fassung 0.2.6, nur noch als Vorlage
@@ -648,18 +730,19 @@ manchmal nach vorn. Das HUD meldet sich alle zwei Sekunden von selbst wieder obe
 an; hilft das nicht, ist meist das Spiel im echten Vollbild — dann ist die
 Browserquelle in OBS der bessere Weg.
 
-**OBS findet das Fenster nicht.** *In OBS auffindbar* einschalten. Dafür erscheint
-das HUD dann auch in der Taskleiste.
+**OBS findet das HUD-Fenster nicht.** Im Schaltbrett *HUD-Fenster für OBS auffindbar
+machen* einschalten; dafür erscheint das HUD dann auch in der Taskleiste. Das eigene
+OBS-Fenster „KERS OBS“ findet OBS immer.
 
 **Handy zeigt „KERS Subsystems — Code“.** Das Gerät ist noch nicht freigegeben:
 den Code aus dem Schaltbrett (*Zugriff*) eingeben. Steht dort „gesperrt“, unter
 *Geräte …* freigeben.
 
-**OBS-Karte in der Regie bleibt „getrennt“.** In OBS den WebSocket-Server
+**OBS-Module in der Regie bleiben „getrennt“.** In OBS den WebSocket-Server
 einschalten (*Werkzeuge → WebSocket-Server-Einstellungen*), Port 4455. Verlangt
-OBS ein Passwort, dieses in `/settings` unter *OBS-Steuerung* eintragen.
+OBS ein Passwort, dieses in `/settings` im Reiter *OBS* eintragen.
 
-**„Port belegt" beim Start.** Auf 5100 oder 20777 läuft schon etwas — meist eine
+**„Port belegt" beim Start.** Auf 5100 oder dem UDP-Port (Vorgabe 20777) läuft schon etwas — meist eine
 alte Python-Fassung aus einem anderen Ordner (`main.exe` bzw. `main.py`) oder ein
 zweites KERS. (Den `data\main.exe` aus dem eigenen Ordner beendet 0.3.0 selbst.)
 Das andere Programm beenden, dann im Schaltbrett **Start Server**.

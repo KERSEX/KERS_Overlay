@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.14 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.15 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -294,12 +294,12 @@ const SECTIONS = [
   { id: "udp", name: "UDP", kacheln: [
     { t: "Empfang", c: "udpEmpfang", s: "udp port empfang lauschen spiel telemetrie", lead: "Auf diesem Port hört KERS das Spiel. Im Spiel unter Telemetrie denselben UDP-Port eintragen." },
     { t: "Weiterleiten", c: "udpWeiter", s: "udp weiterleiten port pc netzwerk broadcast andere programme", lead: "Andere Programme bekommen die Spieldaten von KERS, jedes auf einem eigenen Port. PC: Programme auf diesem PC. Netzwerk: alle Geräte im Heimnetz (Broadcast, belastet das WLAN)." } ] },
-  { id: "strecken", name: "Strecken", kacheln: [{ t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
+  { id: "strecken", name: "Strecken", kacheln: [{ t: "Strecke einmessen", c: "einmessen", s: "strecke einmessen rand ränder breite links rechts boxengasse virtualcam asphalt", lead: "Damit die VirtualCam den Asphalt in der richtigen Breite zeigt: mit dem eigenen Auto eine Runde ganz links auf der weißen Linie fahren, eine ganz rechts und einmal durch die Boxengasse. Tempo egal, Track Limits zählen hier nicht. Am besten allein im Training." }, { t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
   { id: "system", name: "System", kacheln: [{ t: "Version", c: "version", s: "version" }, { t: "Zurücksetzen", c: "reset", s: "zurücksetzen standard reset" }] },
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
-let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null;
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, EMS = null, EM_FEHLER = "";
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
@@ -690,12 +690,46 @@ C.tracks = el => {
   setHtml(el.querySelector("[data-tl]"), TRK.length ? TRK.map(t => {
     const f = t.colors || [], own = t.quelle === "eigen";
     const bg = f.length ? `linear-gradient(90deg,${f.map((c, k) => `${c} ${Math.round(k * 100 / f.length)}% ${Math.round((k + 1) * 100 / f.length)}%`).join(",")})` : "";
-    const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : ""].filter(Boolean).join(", ");
+    const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : "", t.raender ? "Ränder gemessen" : ""].filter(Boolean).join(", ");
     return `<div><span class="band" style="${bg ? "background:" + bg : ""}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
       + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${own ? "selbst gelernt" : "mitgeliefert"}</span>`
       + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
   }).join("") : `<p class="lead">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
 };
+/* ── Strecke einmessen (ab 0.3.6): Ränder und Boxengasse für die VirtualCam ── */
+C.einmessen = el => {
+  once(el, `<div data-emliste></div><p class="note" id="emNote" style="padding:0 14px"></p>`);
+  if (!EMS) return;
+  const E = EMS, laeuft = E.schritt || "", kannStarten = E.bekannt && E.eigenes_auto && !laeuft;
+  const zeile = (key, titel, wie, fertig, fertigText) => {
+    const aktiv = laeuft === key;
+    const stand = aktiv ? (key === "box" ? "läuft: einmal durch die Box fahren" : `läuft: ${Math.round((E.fortschritt || 0) * 100)} % der Runde`)
+      : fertig ? fertigText : "fehlt noch";
+    return `<div class="set"><div class="lab"><span class="l">${titel}</span><p>${wie}. <b>${stand}</b></p></div><div class="ctl inline">`
+      + (aktiv ? `<button type="button" class="mini" data-emschritt="abbrechen">Abbrechen</button>`
+        : `<button type="button" class="mini" data-emschritt="${key}"${kannStarten ? "" : " disabled"}>${fertig ? "Neu messen" : "Messen"}</button>`)
+      + `</div><span></span></div>`;
+  };
+  const kopf = !E.strecke ? "Noch keine Strecke: Spiel starten und losfahren."
+    : !E.bekannt ? `${esc(E.strecke)}: erst eine normale Runde fahren, bis die Karte steht.`
+    : !E.eigenes_auto ? `${esc(E.strecke)}: nur mit eigenem Auto, nicht als Zuschauer.`
+    : `Gerade gefahren: <b>${esc(E.strecke)}</b>`;
+  setHtml(el.querySelector("[data-emliste]"), `<p class="lead" style="padding:10px 14px 4px">${kopf}</p>`
+    + (E.strecke ? zeile("links", "Linker Rand", "Eine Runde ganz links auf der weißen Linie", E.rand_l, "✓ gemessen")
+      + zeile("rechts", "Rechter Rand", "Eine Runde ganz rechts auf der weißen Linie", E.rand_r, "✓ gemessen")
+      + zeile("box", "Boxengasse", "Von der Strecke einmal durch die Box und wieder raus", E.pit, "✓ bekannt") : ""));
+  el.querySelector("#emNote").textContent = EM_FEHLER || E.meldung || "";
+};
+async function emSenden(schritt) {
+  try { EMS = await api("/api/track/einmessen", { schritt }); EM_FEHLER = ""; }
+  catch (er) {
+    EM_FEHLER = er.message;
+    setTimeout(() => { EM_FEHLER = ""; renderCustom(); }, 8000);
+    EMS = await get("/api/track/einmessen", EMS);
+  }
+  renderCustom();
+}
+async function loadEinmessen() { EMS = await get("/api/track/einmessen", EMS); renderCustom(); }
 /* ── UDP (ab 0.3.5): Empfangs-Port und Weiterleitungen, gespeichert in data/udp.json ── */
 C.udpEmpfang = el => {
   once(el, `<div class="set"><div class="lab"><label for="udpPort">Port</label><p id="udpState">–</p></div><div class="ctl inline"><input class="inp n" id="udpPort" type="number" min="1" max="65535"><button type="button" class="mini" data-udpport>Übernehmen</button></div><span></span></div><p class="note" id="udpNote" style="padding:0 14px"></p>`);
@@ -837,6 +871,8 @@ document.addEventListener("click", async e => {
     document.activeElement && document.activeElement.blur();
     return refresh();
   }
+  const ems = t.closest("[data-emschritt]");
+  if (ems) { emSenden(ems.dataset.emschritt); return; }
   const un = t.closest("[data-udpnetz] button");
   if (un) { const L = udpListe(), k = +un.parentElement.dataset.udpnetz; if (L[k]) { L[k].netz = un.dataset.v === "1"; udpSenden({ weiter: L }, "#udpWNote"); } return; }
   const ud = t.closest("[data-udpdel]");
@@ -951,6 +987,7 @@ async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = awa
   refresh();
   loadObs();
   loadUdp();
+  loadEinmessen();
 })();
 // Andere Geraete aendern mit: alle 3 s abgleichen - nicht waehrend eigener Aenderungen.
 setInterval(async () => {
@@ -966,6 +1003,7 @@ setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Str
 }, 15000);
 setInterval(() => { if (!document.hidden) loadObs(); }, 5000);
 setInterval(() => { if (!document.hidden) loadUdp(); }, 2000);
+setInterval(() => { if (!document.hidden && aktSec === "strecken") loadEinmessen(); }, 1000);
 </script>
 </body>
 </html>

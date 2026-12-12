@@ -149,6 +149,7 @@ RaceState::RaceState(SettingsStore& settings, TrackStore& tracks)
     , m_clock(&wallSec)
     , m_learner(tracks, m_outline)
     , m_pit(tracks)
+    , m_rand(tracks, m_outline)
 {
     // Ausrichtung je Strecke: einmal zurechtgedreht, ab dann richtig.
     m_tracks.setAusrichtungAnwenden([this](const TrackEntry& e) {
@@ -600,8 +601,55 @@ void RaceState::handleMotion(const QByteArray& d)
     m_motionTime = now();
     const QList<LearnerCar> cars = learnerCars();
     m_learner.learn(m_carPos, cars, m_session.track_length, m_session.track_id);
-    if (m_session.has_track_id)
+    if (m_session.has_track_id) {
+        const bool boxNeu = m_pit.lerntNeu();
         m_pit.learn(m_carPos, cars, m_session.track_id);
+        if (boxNeu && !m_pit.lerntNeu())
+            m_rand.setMeldung(QStringLiteral("Boxengasse gespeichert."));
+        m_rand.learn(m_carPos, cars, m_playerIdx, m_session.track_length, m_session.track_id);
+    }
+}
+
+QString RaceState::einmessen(const QString& schritt)
+{
+    if (schritt == QLatin1String("abbrechen")) {
+        m_rand.abbrechen();
+        m_pit.neuLernen(-1);
+        return {};
+    }
+    if (!m_session.has_track_id)
+        return QStringLiteral("Noch keine Strecke: erst im Spiel losfahren.");
+    if (schritt == QLatin1String("links") || schritt == QLatin1String("rechts")) {
+        m_pit.neuLernen(-1);                                       // immer nur ein Schritt
+        return m_rand.starten(schritt == QLatin1String("links"), m_session.track_id, m_session.track_length,
+                              m_playerIdx);
+    }
+    if (schritt == QLatin1String("box")) {
+        if (m_playerIdx < 0 || m_playerIdx >= MAX_CARS)
+            return QStringLiteral("Kein eigenes Auto: als Zuschauer geht das nicht.");
+        m_rand.abbrechen();
+        m_pit.neuLernen(m_playerIdx);
+        return {};
+    }
+    return QStringLiteral("Unbekannter Schritt.");
+}
+
+QJsonObject RaceState::einmessenStatus() const
+{
+    const TrackEntry* e = m_session.has_track_id ? m_tracks.eintrag(m_session.track_id) : nullptr;
+    const bool bekannt = e && m_session.track_length > 0 && std::abs(e->len - m_session.track_length) <= TRACK_LEN_TOL;
+    const bool box = m_pit.lerntNeu();
+    return QJsonObject{
+        {"strecke", m_session.has_track_id ? m_session.track_name : QString()},
+        {"bekannt", bekannt},
+        {"eigenes_auto", m_playerIdx >= 0 && m_playerIdx < MAX_CARS},
+        {"schritt", box ? QStringLiteral("box") : m_rand.schritt()},
+        {"fortschritt", box ? 0.0 : py::round(m_rand.fortschritt(), 3)},
+        {"meldung", m_rand.meldung()},
+        {"rand_l", bekannt && !e->randL.isEmpty()},
+        {"rand_r", bekannt && !e->randR.isEmpty()},
+        {"pit", !m_pit.punkte().isEmpty()},
+    };
 }
 
 // ── PID 8: Final Classification ──────────────────────────────────────────────

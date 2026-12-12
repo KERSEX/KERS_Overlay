@@ -37,6 +37,9 @@ struct TrackEntry {
     int pitLerner = 0;     // mit welchem Lerner-Stand die Boxengasse gelernt wurde
     std::optional<int> rot;
     std::optional<bool> flip;
+    // Strecke einmessen (ab 0.3.6): je eine Runde ganz links / ganz rechts mit dem eigenen
+    // Auto (x, z, frac). Leer = nicht gemessen - die VirtualCam nimmt dann 12 m um die Kontur.
+    QList<TrackPt> randL, randR;
 };
 
 /// Die geltende Kontur fuer die Trackmap (/api/track).
@@ -75,6 +78,9 @@ public:
     void ausrichtungMerken(int trackId, int rot, bool flip);
     /// Gelernte Boxengasse ablegen. Ohne Kontur wartet sie, bis sichern() eine anlegt.
     void boxengasseMerken(int trackId, const QList<QPointF>& pit);
+    /// Gemessenen Rand ablegen (Strecke einmessen). Nur bei bekannter Strecke; nur
+    /// mitgeliefert -> eigene Kopie. False, wenn es die Strecke nicht gibt.
+    bool randMerken(int trackId, bool links, const QList<TrackPt>& rand);
     /// Eigene Kontur loeschen. True, wenn es eine gab.
     bool loeschen(int trackId);
     void speichern();
@@ -153,6 +159,10 @@ public:
     void streckeGewechselt(int trackId, int trackLength);
     /// Neue Session: laufende Durchfahrten vergessen, die Boxengasse bleibt.
     void sessionNeu();
+    /// Strecke einmessen: die Boxengasse noch einmal lernen, nur aus einer Durchfahrt
+    /// dieses Autos (-1 = aus). Die bisherige bleibt stehen, bis die neue da ist.
+    void neuLernen(int nurAuto) { m_nurAuto = nurAuto; }
+    bool lerntNeu() const { return m_nurAuto >= 0; }
 
     const QList<QPointF>& punkte() const { return m_pit; }
     int ver() const { return m_ver; }
@@ -177,6 +187,43 @@ private:
     QHash<int, Fahrt> m_fahrt;     // laufende Durchfahrten
     QList<QPointF> m_pit;
     int m_ver = 0;
+    int m_nurAuto = -1;            // Strecke einmessen: nur dieses Auto, und es ersetzt die alte
+};
+
+/// Strecke einmessen (ab 0.3.6, Fabian): den linken bzw. rechten Rand aus einer Runde des
+/// EIGENEN Autos lernen, gefahren ganz links bzw. ganz rechts auf der weissen Linie. Die
+/// VirtualCam legt den Asphalt dann zwischen die Raender - bisher lag er 12 m breit um die
+/// gelernte Linie, und die ist die Ideallinie des Fuehrenden, nicht die Streckenmitte.
+/// Tempo egal, Track Limits zaehlen hier nicht (auf der Linie fahren ist der Sinn).
+class EdgeLearner {
+public:
+    EdgeLearner(TrackStore& store, TrackOutline& outline) : m_store(store), m_outline(outline) {}
+
+    /// Messung starten. Leer = laeuft, sonst der Grund, warum nicht.
+    QString starten(bool links, int trackId, int trackLength, int playerIdx);
+    void abbrechen(const QString& warum = {});
+    /// Ein Motion-Takt. Gemessen wird nur das Auto `playerIdx`.
+    void learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int playerIdx, int trackLength,
+               int trackId);
+
+    QString schritt() const;       // "links", "rechts" oder leer
+    double fortschritt() const { return m_fortschritt; }
+    const QString& meldung() const { return m_meldung; }
+    void setMeldung(const QString& m) { m_meldung = m; }
+
+private:
+    void neuAnsetzen();
+
+    TrackStore& m_store;
+    TrackOutline& m_outline;
+    int m_seite = 0;               // 1 = links, -1 = rechts, 0 = keine Messung
+    int m_trackId = -1;
+    std::optional<double> m_startProg;
+    QPointF m_last;
+    double m_dist = 0.0;
+    double m_fortschritt = 0.0;
+    QList<TrackPt> m_buf;
+    QString m_meldung;
 };
 
 }  // namespace kers::server

@@ -573,6 +573,15 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     if (p == QLatin1String("/api/status")) { KERS_METHODS("GET") return HttpResponse::json(status()); }
     if (p == QLatin1String("/api/track")) { KERS_METHODS("GET") return HttpResponse::json(trackJson()); }
     if (p == QLatin1String("/api/tracks")) { KERS_METHODS("GET", "POST") return apiTracks(req); }
+    if (p == QLatin1String("/api/track/einmessen")) {   // Strecke einmessen (ab 0.3.6)
+        KERS_METHODS("GET", "POST")
+        if (istPost(req)) {
+            const QString fehler = m_state->einmessen(req.jsonObject().value(QLatin1String("schritt")).toString());
+            if (!fehler.isEmpty())
+                return HttpResponse::json({{"error", fehler}, {"status", m_state->einmessenStatus()}}, 400);
+        }
+        return HttpResponse::json(m_state->einmessenStatus());
+    }
     if (p == QLatin1String("/api/track/relearn")) {
         KERS_METHODS("POST")                     // bis 0.3.0 auch GET - ein <img src> reichte zum Ausloesen
         relearn();

@@ -165,6 +165,21 @@ QHash<int, TrackEntry> tracksPruefen(const QJsonObject& roh)
             }
             neu.pitLerner = e.value(QLatin1String("pit_v")).toInt();
         }
+        // Gemessene Raender (ab 0.3.6): freiwillig. Kaputt -> nur diesen Rand weglassen.
+        for (const auto& [key, ziel] : {std::pair<const char*, QList<TrackPt>*>{"rand_l", &neu.randL},
+                                        std::pair<const char*, QList<TrackPt>*>{"rand_r", &neu.randR}}) {
+            const QJsonArray r = e.value(QLatin1String(key)).toArray();
+            if (r.size() < 60 || r.size() > TRACK_PTS_MAX)
+                continue;
+            for (const QJsonValue& v : r) {
+                const QJsonArray q = v.toArray();
+                if (q.size() != 3 || !q.at(0).isDouble() || !q.at(1).isDouble() || !q.at(2).isDouble()) {
+                    ziel->clear();
+                    break;
+                }
+                ziel->append(TrackPt{q.at(0).toDouble(), q.at(1).toDouble(), q.at(2).toDouble(), 0});
+            }
+        }
         raus.insert(tid, neu);
     }
     return raus;
@@ -231,6 +246,11 @@ void TrackStore::sichern(int trackId, int trackLength, const TrackOutline& outli
         e.pit = m_pitOffen.take(trackId);
         e.pitLerner = PIT_LERNER;
     }
+    // Gemessene Raender behalten wie die Boxengasse.
+    if (const TrackEntry* alt = eintrag(trackId); alt && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL) {
+        e.randL = alt->randL;
+        e.randR = alt->randR;
+    }
     m_user.insert(trackId, e);
     speichern();
     qInfo() << QStringLiteral("[TRACKS] %1 gelernt und gespeichert (%2 Punkte, %3 m)").arg(trackInfo(trackId).name).arg(outline.pts.size()).arg(trackLength);
@@ -245,12 +265,7 @@ void TrackStore::ausrichtungMerken(int trackId, int rot, bool flip)
         const auto vorlage = m_builtin.constFind(trackId);
         if (vorlage == m_builtin.cend())
             return;
-        TrackEntry kopie;
-        kopie.len = vorlage->len;
-        kopie.pts = vorlage->pts;
-        kopie.pit = vorlage->pit;
-        kopie.pitLerner = vorlage->pitLerner;
-        it = m_user.insert(trackId, kopie);
+        it = m_user.insert(trackId, *vorlage);   // samt Boxengasse und Raendern
     }
     if (it->rot && *it->rot == rot && it->flip && *it->flip == flip)
         return;
@@ -278,6 +293,23 @@ void TrackStore::boxengasseMerken(int trackId, const QList<QPointF>& pit)
     it->pitLerner = PIT_LERNER;
     speichern();
     qInfo() << QStringLiteral("[TRACKS] Boxengasse %1 gelernt (%2 Punkte)").arg(trackInfo(trackId).name).arg(pit.size());
+}
+
+bool TrackStore::randMerken(int trackId, bool links, const QList<TrackPt>& rand)
+{
+    auto it = m_user.find(trackId);
+    if (it == m_user.end()) {
+        const auto vorlage = m_builtin.constFind(trackId);
+        if (vorlage == m_builtin.cend())
+            return false;
+        it = m_user.insert(trackId, *vorlage);
+    }
+    (links ? it->randL : it->randR) = rand;
+    speichern();
+    qInfo() << QStringLiteral("[TRACKS] %1: %2 Rand eingemessen (%3 Punkte)")
+                   .arg(trackInfo(trackId).name, links ? QStringLiteral("linker") : QStringLiteral("rechter"))
+                   .arg(rand.size());
+    return true;
 }
 
 bool TrackStore::loeschen(int trackId)
@@ -312,6 +344,15 @@ void TrackStore::speichern()
                 pit.append(QJsonArray{round1(p.x()), round1(p.y())});
             e["pit"] = pit;
             e["pit_v"] = it->pitLerner;
+        }
+        for (const auto& [key, rand] : {std::pair<const char*, const QList<TrackPt>*>{"rand_l", &it->randL},
+                                        std::pair<const char*, const QList<TrackPt>*>{"rand_r", &it->randR}}) {
+            if (rand->isEmpty())
+                continue;
+            QJsonArray a;
+            for (const TrackPt& p : *rand)
+                a.append(QJsonArray{round1(p.x), round1(p.z), round4(p.frac)});
+            e[QLatin1String(key)] = a;
         }
         raus[QString::number(it.key())] = e;
     }
@@ -488,6 +529,7 @@ void PitLaneLearner::sessionNeu()
 {
     m_auto.clear();
     m_fahrt.clear();
+    m_nurAuto = -1;
 }
 
 void PitLaneLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int trackId)
@@ -573,15 +615,16 @@ void PitLaneLearner::learn(const QHash<int, QPointF>& carPos, const QList<Learne
             if (f->zurueck >= 3)
                 f->pts.resize(f->pts.size() - (f->zurueck - 1));   // endet am ersten Punkt auf der Strecke
         }
-        abschliessen(*f, trackId);
+        if (m_nurAuto < 0 || c.index == m_nurAuto)           // Einmessen: nur das eigene Auto
+            abschliessen(*f, trackId);
         m_fahrt.erase(f);
     }
 }
 
 void PitLaneLearner::abschliessen(Fahrt f, int trackId)
 {
-    // Die erste brauchbare Durchfahrt gilt.
-    if (!m_pit.isEmpty() || f.pts.size() < 2)
+    // Die erste brauchbare Durchfahrt gilt - beim Einmessen ersetzt sie die alte.
+    if ((!m_pit.isEmpty() && m_nurAuto < 0) || f.pts.size() < 2)
         return;
     // Boxenstopp: der Schlenker in die Box und wieder raus gehoert nicht zur Gasse.
     if (!f.stopps.isEmpty()) {
@@ -604,8 +647,115 @@ void PitLaneLearner::abschliessen(Fahrt f, int trackId)
     if (f.laenge >= 150.0 && f.laenge <= 2500.0 && f.pts.size() >= 20 && f.laenge <= luft * 1.8 + 100.0) {
         m_pit = f.pts;
         ++m_ver;
+        m_nurAuto = -1;
         m_store.boxengasseMerken(trackId, m_pit);
     }
+}
+
+// ── EdgeLearner ──────────────────────────────────────────────────────────────
+QString EdgeLearner::starten(bool links, int trackId, int trackLength, int playerIdx)
+{
+    if (playerIdx < 0 || playerIdx >= MAX_CARS)
+        return QStringLiteral("Kein eigenes Auto: als Zuschauer geht das nicht.");
+    const TrackEntry* e = m_store.eintrag(trackId);
+    if (trackId < 0 || trackLength <= 0 || !e || std::abs(e->len - trackLength) > TRACK_LEN_TOL)
+        return QStringLiteral("Die Strecke ist noch nicht gelernt: erst eine normale Runde fahren, bis die Karte steht.");
+    m_seite = links ? 1 : -1;
+    m_trackId = trackId;
+    m_meldung.clear();
+    neuAnsetzen();
+    return {};
+}
+
+void EdgeLearner::abbrechen(const QString& warum)
+{
+    m_seite = 0;
+    neuAnsetzen();
+    m_meldung = warum;
+}
+
+QString EdgeLearner::schritt() const
+{
+    return m_seite > 0 ? QStringLiteral("links") : m_seite < 0 ? QStringLiteral("rechts") : QString();
+}
+
+void EdgeLearner::neuAnsetzen()
+{
+    m_startProg.reset();
+    m_buf.clear();
+    m_dist = 0.0;
+    m_fortschritt = 0.0;
+}
+
+void EdgeLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerCar>& cars, int playerIdx, int tl,
+                        int trackId)
+{
+    if (!m_seite)
+        return;
+    if (trackId != m_trackId) {
+        abbrechen(QStringLiteral("Strecke gewechselt, Messung abgebrochen."));
+        return;
+    }
+    if (playerIdx < 0 || playerIdx >= MAX_CARS) {
+        abbrechen(QStringLiteral("Kein eigenes Auto mehr (Zuschauer), Messung abgebrochen."));
+        return;
+    }
+    const LearnerCar* ich = nullptr;
+    for (const LearnerCar& c : cars)
+        if (c.index == playerIdx) {
+            ich = &c;
+            break;
+        }
+    const auto pos = carPos.constFind(playerIdx);
+    if (!ich || pos == carPos.cend() || tl <= 0)
+        return;
+    // In der Box oder vor der Linie (Ausfahrt, Start): die Runde beginnt danach neu.
+    if (ich->inPit || ich->lapDistance < 0) {
+        if (m_startProg)
+            neuAnsetzen();
+        return;
+    }
+    const QPointF p = pos.value();
+    const double prog = ich->lapNum + ich->lapDistance / tl;
+    const TrackPt punkt{p.x(), p.y(), round4(ich->lapDistance / tl), ich->sector};
+    if (!m_startProg) {
+        m_startProg = prog;
+        m_buf = {punkt};
+        m_last = p;
+        return;
+    }
+    const double schritt = QLineF(m_last, p).length();
+    if (schritt > 300.0 || prog < *m_startProg) {        // Rueckblende, Runde neu gestartet
+        neuAnsetzen();
+        return;
+    }
+    if (schritt >= 5.0) {
+        m_buf.append(punkt);
+        m_dist += schritt;
+        m_last = p;
+    }
+    m_fortschritt = std::clamp(prog - *m_startProg, 0.0, 1.0);
+    if (prog - *m_startProg < 1.0 || m_buf.size() <= 60) {
+        if (m_dist > tl * 1.3 || m_buf.size() > TRACK_PTS_MAX) {
+            m_meldung = QStringLiteral("Runde viel zu lang, neu angesetzt.");
+            neuAnsetzen();
+        }
+        return;
+    }
+    if (!rundeTaugt(m_buf, tl, false)) {
+        m_meldung = QStringLiteral("Die Runde passt nicht zur Streckenlaenge. Einfach weiterfahren, die naechste zaehlt.");
+        neuAnsetzen();
+        return;
+    }
+    const bool links = m_seite > 0;
+    if (m_store.randMerken(trackId, links, m_buf)) {
+        ++m_outline.ver;                                  // HUD laedt Kontur samt Raendern neu
+        m_meldung = links ? QStringLiteral("Linker Rand gespeichert.") : QStringLiteral("Rechter Rand gespeichert.");
+    } else {
+        m_meldung = QStringLiteral("Speichern ging nicht: die Strecke ist nicht bekannt.");
+    }
+    m_seite = 0;
+    neuAnsetzen();
 }
 
 }  // namespace kers::server

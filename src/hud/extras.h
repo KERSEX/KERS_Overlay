@@ -73,6 +73,10 @@ public:
     /// Boxengasse (x, z) in Fahrtrichtung, an die Kontur angeschlossen - leer = unbekannt.
     const QList<QPointF>& pitPoints() const { return m_pit; }
     int pitVersion() const { return m_pitVer; }
+    /// Gemessene Raender (Strecke einmessen, ab 0.3.6): x, z, frac - leer = nicht gemessen.
+    /// Kommen mit der Kontur (gleiche Version).
+    const QList<Pt>& randLinks() const { return m_randL; }
+    const QList<Pt>& randRechts() const { return m_randR; }
     /// Welche Weltrichtung (x, z) auf der Minimap "oben" ist (Drehung maprot) -
     /// die Uebersicht der VirtualCam richtet sich danach. Leer ohne Strecke.
     std::optional<QPointF> mapOben() const;
@@ -106,6 +110,7 @@ private:
     QTimer m_timer;
     QList<Pt> m_pts;
     QList<QPointF> m_pit;
+    QList<Pt> m_randL, m_randR;
     std::optional<Bounds> m_bounds;
     int m_ver = -1;
     int m_pitVer = -1;

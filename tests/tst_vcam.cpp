@@ -422,6 +422,45 @@ private slots:
         QCOMPARE(vcRundenMeter(L + 0.5, QVector3D(-200, 7, 200), L, p, f), L);
         QCOMPARE(vcRundenMeter(-25, QVector3D(-200, 7, -60), L, {}, {}), 0.0);
     }
+
+    // Strecke einmessen (ab 0.3.6): Abstand der gemessenen Raender je Konturpunkt.
+    void randAbstaendeAusDerMessung()
+    {
+        // Kreis gegen den Uhrzeigersinn: links() zeigt dort nach aussen.
+        constexpr int n = 400;
+        constexpr float r = 100.f;
+        QList<QVector3D> kontur;
+        QList<double> frac;
+        QList<VcRandPt> innen, aussen;
+        for (int i = 0; i < n; ++i) {
+            const double a = 2 * M_PI * i / n;
+            kontur.append(QVector3D(float(r * std::cos(a)), 0, float(r * std::sin(a))));
+            frac.append(double(i) / n);
+            const double b = 2 * M_PI * (i + 0.5) / n;   // andere Stuetzstellen als die Kontur
+            innen.append(VcRandPt{float((r - 6) * std::cos(b)), float((r - 6) * std::sin(b)), (i + 0.5) / n});
+            aussen.append(VcRandPt{float((r + 7) * std::cos(b)), float((r + 7) * std::sin(b)), (i + 0.5) / n});
+        }
+        // Welcher Rand "links" heisst, ist egal - die Seite ergibt sich aus der Lage.
+        for (const auto& [a, b] : {std::pair{innen, aussen}, std::pair{aussen, innen}}) {
+            const QList<QVector2D> d = vcRandAbstaende(kontur, frac, a, b);
+            QCOMPARE(d.size(), n);
+            for (const QVector2D& v : d) {
+                QVERIFY2(std::abs(v.x() - 7.f) < 0.2f && std::abs(v.y() - 6.f) < 0.2f,
+                         qPrintable(QStringLiteral("%1 / %2").arg(v.x()).arg(v.y())));
+            }
+        }
+        // Ohne Messung: halbe Standardbreite.
+        for (const QVector2D& v : vcRandAbstaende(kontur, frac, {}, {}))
+            QCOMPARE(v, QVector2D(6.f, 6.f));
+        // Rundenanteil passt nicht (Rand um eine Viertelrunde versetzt): lieber Standard.
+        QList<VcRandPt> versetzt = aussen;
+        for (VcRandPt& q : versetzt)
+            q.frac = std::fmod(q.frac + 0.25, 1.0);
+        for (const QVector2D& v : vcRandAbstaende(kontur, frac, innen, versetzt))
+            QCOMPARE(v, QVector2D(6.f, 6.f));
+        // Mit Raendern baut das Netz.
+        QVERIFY(vcStreckenNetz(kontur, 0, {}, {}, 12.f, vcRandAbstaende(kontur, frac, innen, aussen)) != nullptr);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestVcam)

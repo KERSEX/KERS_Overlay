@@ -340,8 +340,76 @@ QVector3D links(QVector3D t)
 
 }  // namespace
 
+QList<QVector2D> vcRandAbstaende(const QList<QVector3D>& p, const QList<double>& frac,
+                                 const QList<VcRandPt>& randA, const QList<VcRandPt>& randB, float breite)
+{
+    const int n = int(p.size());
+    const float h = breite / 2.f;
+    QList<QVector2D> raus(n, QVector2D(h, h));
+    if (n < 10 || frac.size() != n)
+        return raus;
+    auto sortiert = [](QList<VcRandPt> r) {
+        r.removeIf([](const VcRandPt& q) { return q.frac < 0 || q.frac > 1; });
+        std::sort(r.begin(), r.end(), [](const VcRandPt& a, const VcRandPt& b) { return a.frac < b.frac; });
+        return r;
+    };
+    const QList<VcRandPt> a = sortiert(randA), b = sortiert(randB);
+    if (a.size() < 20 || b.size() < 20)
+        return raus;
+    // Randpunkt beim Rundenanteil f: zwischen den Nachbarn, ueber die Ziellinie hinweg.
+    auto bei = [](const QList<VcRandPt>& r, double f) {
+        const auto it = std::lower_bound(r.begin(), r.end(), f, [](const VcRandPt& q, double v) { return q.frac < v; });
+        const VcRandPt& hi = it == r.end() ? r.first() : *it;
+        const VcRandPt& lo = it == r.begin() ? r.last() : *(it - 1);
+        const double fh = hi.frac < lo.frac ? hi.frac + 1.0 : hi.frac;
+        const double ff = f < lo.frac ? f + 1.0 : f;
+        const double t = fh > lo.frac ? std::clamp((ff - lo.frac) / (fh - lo.frac), 0.0, 1.0) : 0.0;
+        return QVector2D(float(lo.x + (hi.x - lo.x) * t), float(lo.z + (hi.z - lo.z) * t));
+    };
+    // Je Konturpunkt: seitlicher Abstand beider Raender entlang links(). Liegt ein Randpunkt
+    // weit vor oder hinter dem Konturpunkt, passt der Rundenanteil dort nicht.
+    QList<float> da(n), db(n);
+    QList<bool> ok(n, false);
+    for (int i = 0; i < n; ++i) {
+        if (frac[i] < 0 || frac[i] > 1)
+            continue;
+        const QVector3D t3 = (p[(i + 1) % n] - p[(i - 1 + n) % n]).normalized(), l3 = links(t3);
+        const QVector2D c(p[i].x(), p[i].z()), t(t3.x(), t3.z()), l(l3.x(), l3.z());
+        const QVector2D qa = bei(a, frac[i]) - c, qb = bei(b, frac[i]) - c;
+        da[i] = QVector2D::dotProduct(qa, l);
+        db[i] = QVector2D::dotProduct(qb, l);
+        ok[i] = std::abs(QVector2D::dotProduct(qa, t)) < 25.f && std::abs(QVector2D::dotProduct(qb, t)) < 25.f;
+    }
+    // Welcher Rand auf der links()-Seite liegt, entscheidet die Mehrheit - nicht die Achsen.
+    int mehr = 0;
+    for (int i = 0; i < n; ++i)
+        if (ok[i])
+            mehr += da[i] > db[i] ? 1 : -1;
+    QList<float> plus(n, h), minus(n, h);
+    for (int i = 0; i < n; ++i) {
+        const float l = mehr >= 0 ? da[i] : db[i], r = mehr >= 0 ? -db[i] : -da[i];
+        // 4 bis 40 m breit, die Kontur hoechstens 3 m neben dem Asphalt (Ideallinie ueber den Randstein)
+        if (ok[i] && l + r >= 4.f && l + r <= 40.f && l >= -3.f && r >= -3.f) {
+            plus[i] = l;
+            minus[i] = r;
+        }
+    }
+    // Glaetten: gleitender Mittelwert ueber 9 Punkte (~45 m), im Kreis - die Messfahrt
+    // schlingert, die Strecke nicht.
+    for (int i = 0; i < n; ++i) {
+        float sp = 0, sm = 0;
+        for (int k = -4; k <= 4; ++k) {
+            sp += plus[(i + k + n) % n];
+            sm += minus[(i + k + n) % n];
+        }
+        raus[i] = QVector2D(sp / 9.f, sm / 9.f);
+    }
+    return raus;
+}
+
 std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int startIdx, const QList<VcKurve>& kurven,
-                                             const QList<QVector3D>& gasse, float breite)
+                                             const QList<QVector3D>& gasse, float breite,
+                                             const QList<QVector2D>& raender)
 {
     auto m = std::make_shared<VcMesh>();
     const int n = int(p.size());
@@ -364,24 +432,30 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
             {minX - r, y0, maxZ + r}, boden);
 
     auto tangente = [&](int i) { return (p[(i + 1) % n] - p[(i - 1 + n) % n]).normalized(); };
+    // Rand bei Punkt i auf Seite s (+1 = links(), -1 = andere), e Meter weiter nach aussen:
+    // gemessen (Strecke einmessen) oder halbe Breite um die Kontur.
+    const bool gemessen = raender.size() == n;
+    auto kante = [&](int i, float s, float e) {
+        const float d = gemessen ? (s > 0 ? raender[i].x() : raender[i].y()) : h;
+        return p[i] + links(tangente(i)) * (s * (d + e));
+    };
     for (int i = 0; i < n; ++i) {
         const int j = (i + 1) % n;
-        const QVector3D li = links(tangente(i)), lj = links(tangente(j));
         // Band
-        viereck(*m, p[i] + li * h, p[i] - li * h, p[j] - lj * h, p[j] + lj * h, asphalt);
+        viereck(*m, kante(i, 1, 0), kante(i, -1, 0), kante(j, -1, 0), kante(j, 1, 0), asphalt);
         // Randlinien (0,5 m breit, knapp ueber dem Band)
         const QVector3D hoch(0, 0.05f, 0);
         for (const float s : {1.f, -1.f}) {
-            viereck(*m, p[i] + li * (s * h) + hoch, p[i] + li * (s * (h - 0.5f)) + hoch,
-                    p[j] + lj * (s * (h - 0.5f)) + hoch, p[j] + lj * (s * h) + hoch, linie);
+            viereck(*m, kante(i, s, 0) + hoch, kante(i, s, -0.5f) + hoch, kante(j, s, -0.5f) + hoch,
+                    kante(j, s, 0) + hoch, linie);
         }
         // Daneben 1,4 m Rand (fuer die Randsteine) und darunter eine Wand bis zum Boden:
         // die Strecke steht auf "Gelaende". Ohne sah man hoeher gelegene Stuecke von unten
         // als schwebendes Band (Fabian 28.11.: "man sieht die Strecke durch").
         const QVector3D tiefer(0, -0.15f, 0);   // unter der Boxengasse (-0,08): wo sie dicht daneben liegt, bleibt sie sichtbar
         for (const float s : {1.f, -1.f}) {
-            const QVector3D ai = p[i] + li * (s * h) + tiefer, aj = p[j] + lj * (s * h) + tiefer;
-            const QVector3D bi = p[i] + li * (s * (h + 1.4f)) + tiefer, bj = p[j] + lj * (s * (h + 1.4f)) + tiefer;
+            const QVector3D ai = kante(i, s, 0) + tiefer, aj = kante(j, s, 0) + tiefer;
+            const QVector3D bi = kante(i, s, 1.4f) + tiefer, bj = kante(j, s, 1.4f) + tiefer;
             viereck(*m, ai, bi, bj, aj, boden);
             viereck(*m, bi, QVector3D(bi.x(), y0, bi.z()), QVector3D(bj.x(), y0, bj.z()), bj, boden);
         }
@@ -391,10 +465,9 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
     const QColor rot(205, 38, 38), weiss(226, 228, 232);
     auto randstein = [&](int i, float seite) {
         const int j = (i + 1) % n;
-        const QVector3D li = links(tangente(i)) * seite, lj = links(tangente(j)) * seite;
         const QVector3D hoch(0, 0.04f, 0);
-        const QVector3D a0 = p[i] + li * h + hoch, a1 = p[i] + li * (h + 1.4f) + hoch;
-        const QVector3D b0 = p[j] + lj * h + hoch, b1 = p[j] + lj * (h + 1.4f) + hoch;
+        const QVector3D a0 = kante(i, seite, 0) + hoch, a1 = kante(i, seite, 1.4f) + hoch;
+        const QVector3D b0 = kante(j, seite, 0) + hoch, b1 = kante(j, seite, 1.4f) + hoch;
         const QVector3D m0 = (a0 + b0) / 2.f, m1 = (a1 + b1) / 2.f;
         viereck(*m, a0, a1, m1, m0, rot);
         viereck(*m, m0, m1, b1, b0, weiss);
@@ -434,9 +507,9 @@ std::shared_ptr<const VcMesh> vcStreckenNetz(const QList<QVector3D>& p, int star
 
     // Start/Ziel: weisser Strich quer, 2 m lang
     const int s = ((startIdx % n) + n) % n;
-    const QVector3D t = tangente(s), l = links(t), hoch(0, 0.08f, 0);
-    viereck(*m, p[s] + l * h + hoch, p[s] - l * h + hoch, p[s] - l * h + t * 2.f + hoch,
-            p[s] + l * h + t * 2.f + hoch, QColor(240, 240, 240));
+    const QVector3D t = tangente(s), hoch(0, 0.08f, 0);
+    viereck(*m, kante(s, 1, 0) + hoch, kante(s, -1, 0) + hoch, kante(s, -1, 0) + t * 2.f + hoch,
+            kante(s, 1, 0) + t * 2.f + hoch, QColor(240, 240, 240));
     return m;
 }
 

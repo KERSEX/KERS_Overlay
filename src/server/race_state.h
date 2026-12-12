@@ -152,6 +152,10 @@ public:
     TrackLearner& learner() { return m_learner; }
     /// Boxengasse (ab 0.3.3, VirtualCam + Trackmap).
     const PitLaneLearner& boxengasse() const { return m_pit; }
+    /// Strecke einmessen (ab 0.3.6): "links", "rechts", "box" oder "abbrechen".
+    /// Leer = gestartet, sonst der Grund, warum nicht.
+    QString einmessen(const QString& schritt);
+    QJsonObject einmessenStatus() const;
     TrackStore& tracks() { return m_tracks; }
     const TrackStore& tracks() const { return m_tracks; }
 
@@ -204,6 +208,7 @@ private:
     TrackOutline m_outline;
     TrackLearner m_learner;
     PitLaneLearner m_pit;
+    EdgeLearner m_rand;
 };
 
 }  // namespace kers::server

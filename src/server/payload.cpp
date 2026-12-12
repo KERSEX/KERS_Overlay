@@ -322,8 +322,23 @@ QJsonObject trackJson(RaceState& st)
     dbg["cur_prog"] = curProg;
     dbg["dist_m"] = static_cast<int>(std::lround(l.dist()));
     dbg["tl"] = tl;
-    return QJsonObject{{"pts", pts}, {"done", o.done}, {"ver", o.ver}, {"lernt", lernt},
-                       {"punkte", o.pts.size()}, {"pit", pit}, {"pit_ver", st.boxengasse().ver()}, {"_dbg", dbg}};
+    QJsonObject raus{{"pts", pts}, {"done", o.done}, {"ver", o.ver}, {"lernt", lernt},
+                     {"punkte", o.pts.size()}, {"pit", pit}, {"pit_ver", st.boxengasse().ver()}, {"_dbg", dbg}};
+    // Gemessene Raender (Strecke einmessen, ab 0.3.6) - die VirtualCam legt den Asphalt dazwischen.
+    const SessionInfo& s = st.session();
+    const TrackEntry* e = s.has_track_id ? st.tracks().eintrag(s.track_id) : nullptr;
+    if (e && (tl <= 0 || std::abs(e->len - tl) <= TRACK_LEN_TOL)) {
+        for (const auto& [key, rand] : {std::pair<const char*, const QList<TrackPt>*>{"rand_l", &e->randL},
+                                        std::pair<const char*, const QList<TrackPt>*>{"rand_r", &e->randR}}) {
+            if (rand->isEmpty())
+                continue;
+            QJsonArray a;
+            for (const TrackPt& p : *rand)
+                a.append(QJsonArray{p.x, p.z, p.frac});
+            raus[QLatin1String(key)] = a;
+        }
+    }
+    return raus;
 }
 
 QJsonObject tracksJson(const RaceState& st)
@@ -348,6 +363,7 @@ QJsonObject tracksJson(const RaceState& st)
         r["land"] = info.land;
         r["colors"] = QJsonArray::fromStringList(info.colors);
         r["len"] = e->len;
+        r["raender"] = !e->randL.isEmpty() && !e->randR.isEmpty();
         r["pts"] = e->pts.size();
         r["rot"] = e->rot ? QJsonValue(*e->rot) : QJsonValue::Null;
         r["flip"] = e->flip ? QJsonValue(*e->flip) : QJsonValue::Null;

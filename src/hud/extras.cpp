@@ -118,6 +118,23 @@ void Trackmap::onTrack(const QJsonObject& t)
         raw.append(p);
     }
     m_pts = smoothLoop(raw);
+    // Gemessene Raender (ab 0.3.6) - der Server erhoeht die Version, wenn einer dazukommt.
+    auto rand = [&t](const char* key) {
+        QList<Pt> r;
+        for (const QJsonValue& v : t.value(QLatin1String(key)).toArray()) {
+            const QJsonArray a = v.toArray();
+            if (a.size() < 3)
+                continue;
+            Pt q;
+            q.x = a.at(0).toDouble();
+            q.z = a.at(1).toDouble();
+            q.frac = a.at(2).toDouble(-1);
+            r.append(q);
+        }
+        return r;
+    };
+    m_randL = rand("rand_l");
+    m_randR = rand("rand_r");
 
     double minX = std::numeric_limits<double>::infinity(), maxX = -minX;
     double minZ = minX, maxZ = -minX;

@@ -1108,7 +1108,16 @@ void VirtualCam::baueStrecke()
         }
     }
     m_kurven = vcKurven(m_kontur);
-    m_streckenNetz = vcStreckenNetz(m_kontur, start, m_kurven, gasse);
+    // Gemessene Raender (Strecke einmessen, ab 0.3.6): Asphalt dazwischen statt 12 m um die Kontur
+    QList<VcRandPt> randA, randB;
+    if (m_track) {
+        for (const Trackmap::Pt& q : m_track->randLinks())
+            randA.append(VcRandPt{float(q.x), float(q.z), q.frac});
+        for (const Trackmap::Pt& q : m_track->randRechts())
+            randB.append(VcRandPt{float(q.x), float(q.z), q.frac});
+    }
+    m_streckenNetz = vcStreckenNetz(m_kontur, start, m_kurven, gasse, 12.f,
+                                    vcRandAbstaende(m_kontur, m_konturFrac, randA, randB));
     const auto alt = m_tv.size();
     m_tv = vcTvKameras(m_kontur, m_konturFrac, m_kurven, 2 * TV_WEIT_M);
     if (m_tv.size() != alt)

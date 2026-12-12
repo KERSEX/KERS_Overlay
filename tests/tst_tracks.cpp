@@ -397,6 +397,112 @@ private slots:
         pit.streckeGewechselt(7, 3000);
         QVERIFY(pit.punkte().isEmpty());
     }
+
+    // Strecke einmessen (ab 0.3.6): eine Runde des EIGENEN Autos ganz links wird der linke Rand.
+    void einmessenRandAusEinerRunde()
+    {
+        QTemporaryDir dir;
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline outline;
+        const int tl = static_cast<int>(std::lround(UMFANG));
+        EdgeLearner rand(store, outline);
+        // Ohne eigenes Auto (Zuschauer = 255) und ohne bekannte Strecke geht es nicht.
+        QVERIFY(!rand.starten(true, 7, tl, 255).isEmpty());
+        QVERIFY(!rand.starten(true, 7, tl, 0).isEmpty());
+        TrackOutline o;
+        o.pts = kreis(600);
+        store.sichern(7, tl, o);
+        QVERIFY(rand.starten(true, 7, tl, 0).isEmpty());
+        QCOMPARE(rand.schritt(), QStringLiteral("links"));
+
+        // Auto 0 (eigenes) faehrt 6 m weiter aussen, Auto 1 woanders - gemessen wird nur Auto 0.
+        // Erst in der Box: zaehlt nicht, die Runde beginnt danach.
+        const double r = R + 6.0;
+        LearnerCar ich{0, 5, true, false, false, false, 1, 0.0, 0};
+        LearnerCar anderer{1, 1, false, false, false, false, 1, 0.0, 0};
+        double weg = 0.0;
+        const int verVorher = outline.ver;
+        bool fertig = false;
+        for (int takt = 0; takt < 3000 && !fertig; ++takt) {
+            ich.inPit = takt < 20;
+            const double a = weg / R;
+            QHash<int, QPointF> pos{{0, QPointF(r * std::cos(a), r * std::sin(a))}, {1, QPointF(0, 0)}};
+            ich.lapNum = 1 + static_cast<int>(weg / tl);
+            ich.lapDistance = std::fmod(weg, tl);
+            ich.lapInvalid = takt > 100;                   // Track Limits zaehlen beim Einmessen nicht
+            rand.learn(pos, {ich, anderer}, 0, tl, 7);
+            fertig = rand.schritt().isEmpty();
+            if (takt >= 20)
+                weg += 2.0;
+        }
+        QVERIFY2(fertig, "Rand wurde nicht fertig");
+        QCOMPARE(rand.meldung(), QStringLiteral("Linker Rand gespeichert."));
+        QCOMPARE(outline.ver, verVorher + 1);              // HUD laedt neu
+        const QList<TrackPt> links = store.eintrag(7)->randL;
+        QVERIFY(links.size() > 500);
+        QVERIFY(store.eintrag(7)->randR.isEmpty());
+        for (const TrackPt& p : links)
+            QVERIFY(std::abs(std::hypot(p.x, p.z) - r) < 0.5);   // nur das eigene Auto
+
+        // Gespeichert und wieder gelesen; neu gelernte Kontur behaelt den Rand.
+        TrackStore neu(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        QCOMPARE(neu.eintrag(7)->randL.size(), links.size());
+        neu.sichern(7, tl, o);
+        QCOMPARE(neu.eintrag(7)->randL.size(), links.size());
+
+        // Strecke gewechselt -> Messung bricht ab.
+        QVERIFY(rand.starten(false, 7, tl, 0).isEmpty());
+        rand.learn({{0, QPointF(r, 0)}}, {ich}, 0, tl, 8);
+        QVERIFY(rand.schritt().isEmpty());
+        QVERIFY(!rand.meldung().isEmpty());
+    }
+
+    // Einmessen der Boxengasse: nur die Durchfahrt des eigenen Autos, und sie ersetzt die alte.
+    void einmessenBoxengasseNurEigenesAuto()
+    {
+        QTemporaryDir dir;
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline o;
+        for (int i = 0; i < 100; ++i)
+            o.pts.append(TrackPt{i * 30.0, 0, i / 100.0, 0});
+        store.sichern(7, 3000, o);
+        PitLaneLearner pit(store);
+        pit.streckeGewechselt(7, 3000);
+        auto fahren = [&pit](int idx, double gz) {
+            // Einfahrt schraeg (100-160), in_pit 160-460 auf z = gz, Ausfahrt zurueck (460-540)
+            auto z = [gz](double x) {
+                if (x < 100 || x > 540)
+                    return 0.0;
+                if (x < 160)
+                    return gz * (x - 100) / 60;
+                if (x > 460)
+                    return gz * (540 - x) / 80;
+                return gz;
+            };
+            LearnerCar car{idx, 1, false, false, false, false, 1, 0.0, 0};
+            for (double x = 0; x <= 700; x += 2) {
+                car.inPit = x >= 160 && x <= 460;
+                pit.learn({{idx, QPointF(x, z(x))}}, {car}, 7);
+            }
+        };
+        fahren(0, 20.0);
+        QVERIFY(!pit.punkte().isEmpty());
+        const QList<QPointF> erste = pit.punkte();
+
+        pit.neuLernen(1);                                  // eigenes Auto = 1
+        QVERIFY(pit.lerntNeu());
+        fahren(0, 25.0);                                   // ein anderes Auto: zaehlt nicht
+        QCOMPARE(pit.punkte(), erste);
+        QVERIFY(pit.lerntNeu());
+        fahren(1, 25.0);                                   // das eigene: ersetzt die alte
+        QVERIFY(!pit.lerntNeu());
+        QVERIFY(pit.punkte() != erste);
+        QCOMPARE(store.eintrag(7)->pit, pit.punkte());
+        bool weiter = false;
+        for (const QPointF& q : pit.punkte())
+            weiter = weiter || q.y() > 22;
+        QVERIFY(weiter);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstTracks)

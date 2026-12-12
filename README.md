@@ -338,6 +338,32 @@ wird in `data\udp.json`; `--udp-port N` beim Start gilt nur für diesen Lauf.
 
 ---
 
+## Strecke einmessen
+
+Die VirtualCam zeichnet die Strecke als Asphaltband. Ohne Messung liegt es 12 m breit um die
+gelernte Linie, und die ist die Ideallinie des Führenden, nicht die Streckenmitte: In Kurven
+reicht das Band dann ins Gras, außen fehlt Asphalt, und Autos auf einer anderen Linie fahren
+daneben. Das Spiel schickt keine Streckenränder mit, deshalb misst man sie einmal ein.
+
+In `/settings` › *Strecken* › **Strecke einmessen**, für die gerade gefahrene Strecke:
+
+1. **Linker Rand:** an den linken Rand fahren, *Messen* drücken und eine volle Runde ganz links
+   auf der weißen Linie fahren.
+2. **Rechter Rand:** dasselbe ganz rechts.
+3. **Boxengasse:** *Messen*, dann von der Strecke einmal durch die Box und wieder raus. Ohne
+   diesen Schritt lernt KERS die Boxengasse beim ersten Boxenstopp irgendeines Autos selbst.
+
+Gemessen wird das eigene Auto, als Zuschauer geht es nicht; am besten allein im Training. Tempo
+ist egal, Track Limits zählen hier nicht. In der Box oder nach einem Rückspulen beginnt die
+Runde neu, und jeder Schritt lässt sich wiederholen. Die Strecke muss vorher gelernt sein
+(eine normale Runde).
+
+Die Ränder liegen mit der Strecke in `data\tracks.json`, die Liste *Gelernte Strecken* zeigt
+„Ränder gemessen“. Danach liegt der Asphalt in der VirtualCam zwischen den Rändern, und
+Randlinien und Randsteine sitzen am echten Rand.
+
+---
+
 ## Selbst-Update
 
 Beim Start sieht das Programm still nach, ob es eine neuere Fassung gibt, und

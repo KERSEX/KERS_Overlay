@@ -118,6 +118,24 @@ QJsonObject SessionInfo::toJson() const
 }
 
 // ── Namen ────────────────────────────────────────────────────────────────────
+QString cleanName(const QString& name)
+{
+    QString n;
+    n.reserve(name.size());
+    for (const QChar c : name) {
+        const char16_t u = c.unicode();
+        if (u == '<' || u == '>' || c.category() == QChar::Other_Control)
+            continue;
+        // Bidi-Steuerung (drehte den Namen um und riss die Zeile mit), Nullbreite, BOM.
+        // ZWJ/ZWNJ bleiben: Emoji-Ketten und Persisch brauchen sie.
+        if (u == 0x200B || u == 0x200E || u == 0x200F || u == 0x061C || u == 0xFEFF || (u >= 0x202A && u <= 0x202E)
+            || (u >= 0x2066 && u <= 0x2069))
+            continue;
+        n.append(c);
+    }
+    return n.trimmed();
+}
+
 bool isPlaceholderName(const QString& name)
 {
     QString n = name.trimmed().toLower();
@@ -386,7 +404,7 @@ void RaceState::handleParticipants(const QByteArray& d)
         const int nul = nameBytes.indexOf('\0');
         if (nul >= 0)
             nameBytes.truncate(nul);
-        QString name = QString::fromUtf8(nameBytes).trimmed();
+        QString name = cleanName(QString::fromUtf8(nameBytes));
         const QString tName = teamName(teamId);
         const QString display = tName.isEmpty() ? QStringLiteral("T%1").arg(teamId) : tName;
         const bool hidden = isPlaceholderName(name);

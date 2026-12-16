@@ -227,6 +227,31 @@ private slots:
         QVERIFY(!f.st->drivers().contains(2));
     }
 
+    // Online-Namen von fremden Spielern: kein HTML, keine Steuer-/Richtungszeichen.
+    void onlineNamenGesaeubert()
+    {
+        QCOMPARE(cleanName(QStringLiteral("<img src=x>")), QStringLiteral("img src=x"));
+        QCOMPARE(cleanName(QStringLiteral(" KERS_EX ")), QStringLiteral("KERS_EX"));
+        QCOMPARE(cleanName(QStringLiteral("‮xam‬​")), QStringLiteral("xam"));
+        QCOMPARE(cleanName(QStringLiteral("a\tb\nc")), QStringLiteral("abc"));
+        const QString emoji = QString::fromUtf8("Max 👨‍👩‍👧");
+        QCOMPARE(cleanName(emoji), emoji);                          // Emoji-Ketten bleiben
+
+        // Und im Paket: so kommt er ins HUD, in den Browser und in die Regie
+        Pkt p = participants();
+        p.str(HDR + 1 + 10, "<b>Max</b>");
+        Fixture f;
+        f.st->feed(session());
+        f.st->feed(p);
+        QCOMPARE(f.st->drivers()[0].name, QStringLiteral("bMax/b"));
+        // Nur unsichtbare Zeichen: gilt als verdeckt, Ersatzname
+        Pkt q = participants();
+        q.fill(HDR + 1 + 10, 32, 0).str(HDR + 1 + 10, "\xE2\x80\xAE\xE2\x80\xAC");
+        f.st->feed(q);
+        QCOMPARE(f.st->drivers()[0].name, QStringLiteral("Ferrari #16"));
+        QVERIFY(f.st->drivers()[0].name_hidden);
+    }
+
     void placeholderNames()
     {
         QVERIFY(isPlaceholderName(""));

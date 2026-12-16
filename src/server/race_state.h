@@ -107,6 +107,9 @@ struct StartLights {
     double t = 0.0;
 };
 
+/// Online-Namen kommen von fremden Spielern: ohne < und > (Qt-Textfelder lesen <...> als
+/// Formatierung, samt <img>) und ohne Steuer- und Schreibrichtungs-Zeichen.
+QString cleanName(const QString& name);
 /// Platzhalter-Namen verdeckter Spieler ("Player", "Spieler:in 2" ...).
 bool isPlaceholderName(const QString& name);
 /// Anzeigename ohne freigegebenen Online-Namen -> z.B. "Ferrari #11".

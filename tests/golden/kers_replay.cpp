@@ -1,13 +1,10 @@
 // kers_replay - eine .f1rec-Aufnahme durch den C++-Server schicken und den
 // Zustand in festen Abstaenden als JSON-Zeilen ausgeben.
 //
-// Gegenstueck: golden_dump.py macht dasselbe mit den handle_*-Funktionen aus
-// main.py. vergleich.py legt beide Ausgaben nebeneinander.
-//
 //   kers_replay <aufnahme.f1rec> <ausgabe.jsonl> [--every 5] [--builtin static/tracks.json]
 //
 // Die Uhr laeuft mit der Aufnahme (Startzeit + Zeitstempel des Pakets), damit
-// connected / start_lights.age / race_control.t auf beiden Seiten gleich sind.
+// connected / start_lights.age / race_control.t bei jedem Lauf gleich sind.
 #include "payload.h"
 #include "race_state.h"
 #include "settings_store.h"
@@ -88,7 +85,7 @@ int main(int argc, char* argv[])
     SettingsStore settings(dir.path());
     TrackStore tracks(builtin, dir.filePath(QStringLiteral("tracks.json")));
     RaceState st(settings, tracks);
-    const double t0 = 1.8e9;                         // feste Startzeit, wie in golden_dump.py
+    const double t0 = 1.8e9;                         // feste Startzeit
     double clock = t0;
     st.setClock([&clock] { return clock; });
     const QJsonObject regie{{"chart", "none"}, {"strat", false}, {"champ", false}, {"battles", true}, {"hotlap", true}};

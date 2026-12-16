@@ -1,25 +1,8 @@
-# Virtuelle Umgebung - wird per requirements.txt neu erzeugt (run.bat)
-venv/
-.venv/
-
-# Python-Bytecode
-__pycache__/
-*.py[cod]
-
-# Laufzeit-Zustand, kein Quelltext:
-# Fensterposition, Bildschirmgroesse und Renderer-Wahl des HUD.
-hud/hud_state.json
-
-# Diagnose-Mitschrift zur Vordergrund-Lage (qml_overlay._diagnose_lage)
+# Diagnose-Mitschrift zur Vordergrund-Lage des HUD
 hud_topmost.log
-hud/hud_topmost.log
-# Absturz-Mitschrift des HUD. Entstand beim Testen und waere um ein Haar
-# mitgewandert - sie enthaelt lokale Pfade und gehoert nicht ins Repo.
-hud_error.log
-hud/hud_error.log
 
 # Persoenliche Einstellungen - seit 0.1.1 bewusst weder in der EXE noch im Repo:
-# Branding, Logo, Skalierung. main.py legt fehlende beim ersten Lauf selbst an.
+# Branding, Logo, Skalierung. Der Server legt fehlende beim ersten Lauf selbst an.
 overlay_settings.json
 presets.json
 # Gespeicherte Layouts (Stufe 4). Gleiche Begruendung wie presets.json daneben:

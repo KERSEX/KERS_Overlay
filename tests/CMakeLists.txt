@@ -51,8 +51,7 @@ qt_add_resources(tst_server "testassets" PREFIX "/" BASE ${CMAKE_SOURCE_DIR}
           ${CMAKE_SOURCE_DIR}/templates/regie_old.html ${CMAKE_SOURCE_DIR}/templates/settings_old.html
           ${CMAKE_SOURCE_DIR}/designs/f1tv/fonts/TitilliumWeb-Bold.ttf)
 
-# Golden-Vergleich mit main.py: kers_replay (C++) + golden\golden_dump.py (Python)
-# + golden\vergleich.py. Kein CTest - braucht eine .f1rec und Flask.
+# Eine .f1rec durch den Server schicken (docs/BAUEN.md). Kein CTest - braucht eine Aufnahme.
 qt_add_executable(kers_replay golden/kers_replay.cpp)
 target_link_libraries(kers_replay PRIVATE kers_server kers_common Qt6::ZlibPrivate)
 target_link_options(kers_replay PRIVATE -static)

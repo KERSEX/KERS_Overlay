@@ -9,7 +9,6 @@
 #include <QDialogButtonBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -92,6 +91,14 @@ AccessDialog::AccessDialog(server::AccessGuard& guard, quint16 httpPort, QWidget
         if (!id.isEmpty())
             m_guard.setDeviceBlocked(id, !m_guard.isDeviceBlocked(id));
     });
+    m_btnRechte = new QPushButton(QStringLiteral("Nur ansehen"));
+    m_btnRechte->setToolTip(QStringLiteral("Das Gerät sieht Overlay, Regie und Einstellungen, löst aber nichts aus\n"
+                                           "(Kamera-Tasten, Einstellungen, OBS, Aufnahme)."));
+    connect(m_btnRechte, &QPushButton::clicked, this, [this] {
+        const QString id = gewaehltesGeraet();
+        if (!id.isEmpty())
+            m_guard.setDeviceNurAnsehen(id, !m_guard.isDeviceNurAnsehen(id));
+    });
     m_btnEntfernen = new QPushButton(QStringLiteral("Entfernen"));
     m_btnEntfernen->setToolTip(QStringLiteral("Das Gerät muss danach den Code neu eingeben."));
     connect(m_btnEntfernen, &QPushButton::clicked, this, [this] {
@@ -104,6 +111,7 @@ AccessDialog::AccessDialog(server::AccessGuard& guard, quint16 httpPort, QWidget
                                        "für eine OBS-Browserquelle, die keinen Code eintippen kann."));
     connect(btnLink, &QPushButton::clicked, this, &AccessDialog::linkErstellen);
     zeile1->addWidget(m_btnSperren);
+    zeile1->addWidget(m_btnRechte);
     zeile1->addWidget(m_btnEntfernen);
     zeile1->addStretch(1);
     zeile1->addWidget(btnLink);
@@ -185,7 +193,9 @@ void AccessDialog::refresh()
     m_devices->clear();
     for (const auto& d : m_guard.devices()) {
         auto* it = new QTreeWidgetItem({d.name, d.ip.isEmpty() ? QStringLiteral("–") : d.ip, zeit(d.lastSeen),
-                                        d.blocked ? QStringLiteral("gesperrt") : QStringLiteral("frei")});
+                                        d.blocked      ? QStringLiteral("gesperrt")
+                                        : d.nurAnsehen ? QStringLiteral("nur ansehen")
+                                                       : QStringLiteral("darf alles")});
         it->setData(0, Qt::UserRole, d.id);
         if (d.blocked)
             it->setForeground(3, QColor(0xff, 0x5f, 0x5a));
@@ -226,6 +236,9 @@ void AccessDialog::refresh()
     m_btnSperren->setEnabled(!id.isEmpty());
     m_btnSperren->setText(!id.isEmpty() && m_guard.isDeviceBlocked(id) ? QStringLiteral("Freigeben")
                                                                        : QStringLiteral("Sperren"));
+    m_btnRechte->setEnabled(!id.isEmpty() && !m_guard.isDeviceBlocked(id));
+    m_btnRechte->setText(!id.isEmpty() && m_guard.isDeviceNurAnsehen(id) ? QStringLiteral("Darf bedienen")
+                                                                         : QStringLiteral("Nur ansehen"));
     m_btnEntfernen->setEnabled(!id.isEmpty());
     m_btnIpSperren->setEnabled(m_attempts->currentItem() && m_attempts->currentItem()->isSelected());
     m_btnEntsperren->setEnabled(m_blocked->currentItem() && m_blocked->currentItem()->isSelected());
@@ -255,13 +268,26 @@ QString AccessDialog::lanAddress()
 
 void AccessDialog::linkErstellen()
 {
-    bool ok = false;
-    const QString name = QInputDialog::getText(this, QStringLiteral("Link für OBS / zweiten PC"),
-                                               QStringLiteral("Name des Geräts (steht dann in der Liste):"),
-                                               QLineEdit::Normal, QStringLiteral("OBS zweiter PC"), &ok);
-    if (!ok)
+    QDialog frage(this);
+    frage.setWindowTitle(QStringLiteral("Link für OBS / zweiten PC"));
+    auto* flay = new QVBoxLayout(&frage);
+    flay->addWidget(new QLabel(QStringLiteral("Name des Geräts (steht dann in der Liste):")));
+    auto* nameFeld = new QLineEdit(QStringLiteral("OBS zweiter PC"));
+    nameFeld->selectAll();
+    flay->addWidget(nameFeld);
+    auto* bedienen = new QCheckBox(QStringLiteral("Auch bedienen (Regie, Einstellungen, Kamera-Tasten)"));
+    flay->addWidget(bedienen);
+    flay->addWidget(hinweis(QStringLiteral(
+        "Für eine OBS-Quelle reicht ansehen. Der Schlüssel steht offen in der Adresse - wer sie hat, "
+        "könnte sonst auch Tasten ins Spiel schicken. Zum Bedienen am besten dort den Code eingeben.")));
+    auto* fk = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    connect(fk, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
+    connect(fk, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
+    flay->addWidget(fk);
+    if (frage.exec() != QDialog::Accepted)
         return;
-    const QByteArray key = m_guard.createDevice(name);
+    const bool darfBedienen = bedienen->isChecked();
+    const QByteArray key = m_guard.createDevice(nameFeld->text(), nullptr, !darfBedienen);
     const QString url = QStringLiteral("http://%1:%2/?key=%3").arg(lanAddress()).arg(m_port).arg(QString::fromLatin1(key));
     QApplication::clipboard()->setText(url);
 
@@ -274,10 +300,13 @@ void AccessDialog::linkErstellen()
     feld->setMinimumWidth(480);
     feld->selectAll();
     lay->addWidget(feld);
-    lay->addWidget(hinweis(QStringLiteral(
-        "Für einzelne Bausteine den Pfad tauschen und ?key=… behalten, z. B. /part/tower?key=… oder "
-        "/regie?key=…. Der Schlüssel ist ein Passwort – nicht öffentlich zeigen. Weg damit: in der "
-        "Geräteliste entfernen.")));
+    lay->addWidget(hinweis(darfBedienen
+        ? QStringLiteral("Für einzelne Bausteine den Pfad tauschen und ?key=… behalten, z. B. /part/tower?key=… "
+                         "oder /regie?key=…. Der Link darf alles: der Schlüssel ist ein Passwort – nicht "
+                         "öffentlich zeigen. Weg damit: in der Geräteliste entfernen.")
+        : QStringLiteral("Für einzelne Bausteine den Pfad tauschen und ?key=… behalten, z. B. "
+                         "/part/tower?key=…. Der Link darf nur ansehen (umstellbar in der Geräteliste). "
+                         "Weg damit: in der Geräteliste entfernen.")));
     auto* knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok);
     auto* kopieren = knoepfe->addButton(QStringLiteral("Kopieren"), QDialogButtonBox::ActionRole);
     connect(kopieren, &QPushButton::clicked, &d, [url] { QApplication::clipboard()->setText(url); });

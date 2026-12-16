@@ -46,6 +46,7 @@ public:
         qint64 firstSeen = 0;                         // ms seit Epoche
         qint64 lastSeen = 0;
         bool blocked = false;
+        bool nurAnsehen = false;                      // darf nur GET (Link fuer OBS, ab 0.3.6)
     };
     struct Attempt {
         QString ip;
@@ -65,6 +66,7 @@ public:
         QString deviceId;                             // bei Allowed mit Schluessel
         bool keyFromQuery = false;                    // ?key= -> Cookie setzen
         QByteArray token;                             // der vorgezeigte Schluessel (fuer das Cookie)
+        bool nurAnsehen = false;                      // bei Allowed: nichts ausloesen
     };
 
     enum class Login { Ok, Wrong, Locked, Blocked };
@@ -99,8 +101,11 @@ public:
     QList<Attempt> attempts() const { return m_attempts; }
     QStringList blockedIps() const;
     /// Geraet ohne Code anlegen (Link fuer OBS / zweiten PC). Rueckgabe: Schluessel.
-    QByteArray createDevice(const QString& name, QString* deviceId = nullptr);
+    /// nurAnsehen: der Link steht im Klartext in der OBS-Quelle - er darf dann nichts ausloesen.
+    QByteArray createDevice(const QString& name, QString* deviceId = nullptr, bool nurAnsehen = false);
     void setDeviceBlocked(const QString& id, bool blocked);
+    void setDeviceNurAnsehen(const QString& id, bool nurAnsehen);
+    bool isDeviceNurAnsehen(const QString& id) const;
     void removeDevice(const QString& id);
     void setIpBlocked(const QString& ip, bool blocked);
     void clearAttempts();

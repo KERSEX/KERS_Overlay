@@ -177,6 +177,47 @@ private slots:
         QVERIFY(srv.access().devices().isEmpty());
     }
 
+    // Link fuer die OBS-Quelle (ab 0.3.6): ansehen ja, ausloesen nein - bis man es umstellt.
+    void linkDarfNurAnsehen()
+    {
+        QTemporaryDir dir;
+        QByteArray key;
+        QString id;
+        {
+            KersServer srv(dir.path(), dir.filePath("x.json"));
+            key = srv.access().createDevice("OBS PC2", &id, true);
+            // Wie die OBS-Quelle: erster Aufruf mit ?key=, danach mit dem Cookie. (Seiten gibt es
+            // hier nicht - die Vorlagen stecken nur in der EXE -, deshalb ein Abruf.)
+            const HttpResponse erster = srv.handle(anfrage("GET", "/api/live?key=" + QString::fromLatin1(key), FREMD));
+            QCOMPARE(erster.status, 200);
+            const QByteArray cookie = kopf(erster, "set-cookie").split(';').first();
+            auto mit = [&](HttpRequest r) {
+                r.headers.insert("cookie", cookie);
+                return srv.handle(r);
+            };
+            QCOMPARE(mit(anfrage("GET", "/api/live", FREMD)).status, 200);
+            QCOMPARE(mit(anfrage("GET", "/api/settings", FREMD)).status, 200);
+            const HttpResponse cam = mit(post("/api/cam", FREMD, {{"pos", 1}}));
+            QCOMPARE(cam.status, 403);
+            QVERIFY(jsonAus(cam).value("error").toString().contains(QStringLiteral("nur ansehen")));
+            QCOMPARE(mit(post("/api/settings", FREMD, {{"rows", 5}})).status, 403);
+            QCOMPARE(mit(anfrage("POST", "/api/settings/reset", FREMD)).status, 403);
+        }
+        // Neustart: steht in access.json. Umgestellt darf er bedienen.
+        KersServer srv(dir.path(), dir.filePath("x.json"));
+        QVERIFY(srv.access().isDeviceNurAnsehen(id));
+        HttpRequest r = post("/api/settings", FREMD, {{"rows", 5}});
+        r.headers.insert("x-kers-key", key);
+        QCOMPARE(srv.handle(r).status, 403);
+        srv.access().setDeviceNurAnsehen(id, false);
+        QCOMPARE(srv.handle(r).status, 200);
+        // Mit dem Code angemeldet: wie bisher voller Zugriff
+        const HttpResponse login = srv.handle(post("/api/login", FREMD, {{"code", srv.access().code()}}));
+        HttpRequest s = post("/api/settings", FREMD, {{"rows", 5}});
+        s.headers.insert("x-kers-key", jsonAus(login).value("key").toString().toLatin1());
+        QCOMPARE(srv.handle(s).status, 200);
+    }
+
     void codeUndGeraeteBleiben()
     {
         QTemporaryDir dir;

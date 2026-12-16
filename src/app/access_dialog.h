@@ -41,6 +41,7 @@ private:
     QTreeWidget* m_attempts = nullptr;
     QListWidget* m_blocked = nullptr;
     QPushButton* m_btnSperren = nullptr;
+    QPushButton* m_btnRechte = nullptr;       // nur ansehen <-> darf bedienen
     QPushButton* m_btnEntfernen = nullptr;
     QPushButton* m_btnIpSperren = nullptr;
     QPushButton* m_btnEntsperren = nullptr;

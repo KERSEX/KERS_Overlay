@@ -167,6 +167,7 @@ AccessGuard::Result AccessGuard::check(const HttpRequest& req)
         r.deviceId = d->id;
         r.keyFromQuery = ausQuery;
         r.token = token;
+        r.nurAnsehen = d->nurAnsehen;
         return r;
     }
     if (!m_enabled) {
@@ -289,7 +290,7 @@ QStringList AccessGuard::blockedIps() const
     return l;
 }
 
-QByteArray AccessGuard::createDevice(const QString& name, QString* deviceId)
+QByteArray AccessGuard::createDevice(const QString& name, QString* deviceId, bool nurAnsehen)
 {
     Device d;
     d.id = QString::fromLatin1(QByteArray::number(QRandomGenerator::system()->generate(), 16).rightJustified(8, '0'));
@@ -299,6 +300,7 @@ QByteArray AccessGuard::createDevice(const QString& name, QString* deviceId)
     if (d.name.isEmpty())
         d.name = QStringLiteral("Link");
     d.firstSeen = d.lastSeen = m_clock();
+    d.nurAnsehen = nurAnsehen;
     m_devices.append(d);
     save();
     emit changed();
@@ -325,6 +327,27 @@ void AccessGuard::setDeviceBlocked(const QString& id, bool blocked)
         qInfo().noquote() << "[ZUGRIFF] Geraet" << d.name << (blocked ? "gesperrt" : "freigegeben");
         if (blocked)
             emit accessRevoked(QString(), id);
+        emit changed();
+        return;
+    }
+}
+
+bool AccessGuard::isDeviceNurAnsehen(const QString& id) const
+{
+    for (const Device& d : m_devices)
+        if (d.id == id)
+            return d.nurAnsehen;
+    return false;
+}
+
+void AccessGuard::setDeviceNurAnsehen(const QString& id, bool nurAnsehen)
+{
+    for (Device& d : m_devices) {
+        if (d.id != id || d.nurAnsehen == nurAnsehen)
+            continue;
+        d.nurAnsehen = nurAnsehen;
+        save();
+        qInfo().noquote() << "[ZUGRIFF] Geraet" << d.name << (nurAnsehen ? "darf nur ansehen" : "darf bedienen");
         emit changed();
         return;
     }
@@ -452,6 +475,7 @@ void AccessGuard::load()
         d.firstSeen = static_cast<qint64>(j.value(QLatin1String("first_seen")).toDouble());
         d.lastSeen = static_cast<qint64>(j.value(QLatin1String("last_seen")).toDouble());
         d.blocked = j.value(QLatin1String("blocked")).toBool();
+        d.nurAnsehen = j.value(QLatin1String("nur_ansehen")).toBool();   // alte Eintraege: voller Zugriff wie bisher
         if (!d.id.isEmpty() && d.tokenHash.size() == 64)
             m_devices.append(d);
     }
@@ -490,7 +514,8 @@ void AccessGuard::save()
                                 {"ip", d.ip},
                                 {"first_seen", static_cast<double>(d.firstSeen)},
                                 {"last_seen", static_cast<double>(d.lastSeen)},
-                                {"blocked", d.blocked}});
+                                {"blocked", d.blocked},
+                                {"nur_ansehen", d.nurAnsehen}});
     QJsonArray att;
     for (const Attempt& a : std::as_const(m_attempts))
         att.append(QJsonObject{{"ip", a.ip}, {"agent", a.agent}, {"last", static_cast<double>(a.last)}, {"count", a.count}});

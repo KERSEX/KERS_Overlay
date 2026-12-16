@@ -152,7 +152,10 @@ Danach bleibt es freigegeben.
 * **Link für OBS / zweiten PC:** Eine OBS-Browserquelle kann keinen Code
   eintippen. Der Knopf legt ein Gerät an und gibt eine Adresse mit Schlüssel aus
   (`http://<PC>:5100/?key=…`) — die kommt als URL in die Browserquelle.
-  Für einzelne Bausteine den Pfad tauschen und `?key=…` behalten.
+  Für einzelne Bausteine den Pfad tauschen und `?key=…` behalten. Neue Links dürfen
+  **nur ansehen**: Der Schlüssel steht offen in der Adresse, und wer sie hat, soll keine
+  Tasten ins Spiel schicken können. Umstellen je Gerät unter *Geräte …* („Nur ansehen“ /
+  „Darf bedienen“). Links aus älteren Fassungen dürfen weiter alles, bis du sie umstellst.
 * **HUD auf einem zweiten PC** (`--url`): Im Schaltbrett dort steht unter
   *Zugriff* ein Feld für den Code des Servers.
 * Abschalten lässt sich der Code im Schaltbrett — dann kann jedes Gerät im Netz

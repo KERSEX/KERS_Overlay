@@ -453,6 +453,12 @@ std::optional<HttpResponse> KersServer::wache(const HttpRequest& req, const Acce
         // Spielwiesen nur auf diesem PC
         if (zugang.verdict != V::Local && (p == QLatin1String("/test") || p == QLatin1String("/opti")))
             return HttpResponse::error(404, "The requested URL was not found on the server.");
+        // Link aus dem Schaltbrett (ab 0.3.6): der Schluessel steht im Klartext in der OBS-Quelle
+        // und im Verlauf des Browsers - er darf ansehen, aber nichts ausloesen (Kamera-Tasten,
+        // Einstellungen, OBS). Anmelden mit dem Code geht weiter.
+        if (zugang.nurAnsehen && req.method != "GET" && req.method != "HEAD" && req.method != "OPTIONS"
+            && p != QLatin1String("/api/login"))
+            return HttpResponse::json({{"error", "Dieser Link darf nur ansehen. Zum Bedienen /login öffnen und den Code aus KERS Subsystems eingeben."}}, 403);
         return std::nullopt;
     }
 

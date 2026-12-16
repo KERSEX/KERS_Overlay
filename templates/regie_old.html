@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.15 — Regie-Panel (OBS-Steuerung mit Docks, Twitch-Chat direkt oder eingebettet)
+<!-- KERS-VERSION: 0.0.16 — Regie-Panel (OBS-Steuerung mit Docks, Twitch-Chat direkt oder eingebettet)
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
-     ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
+     -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -590,10 +590,9 @@ const TEAM_LOGOS = { "Red Bull":"Red_Bull_Half","Ferrari":"Ferrari","McLaren":"M
   "Sauber":"Audi","Audi":"Audi","Cadillac":"Cadillac" };
 const TYRE_COLOR = { S:"#E8002D", M:"#FFC906", H:"#EBEBEB", I:"#39B54A", W:"#0067FF", E:"#00CFFF" };
 const logoSrc = t => TEAM_LOGOS[t] ? "/static/teams/" + TEAM_LOGOS[t] + ".png" : "";
-const esc = s => (s || "").replace(/</g, "&lt;");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // Fuer Attribute (title="…", data-…="…"): auch Anfuehrungszeichen - Szenen- und
 // Fahrernamen kommen von aussen (OBS, Spiel).
-const escA = s => String(s ?? "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const wearColor = w => `hsl(${Math.round(130 - 130 * Math.max(0, Math.min(100, w)) / 100)}, 80%, 60%)`;   // grün (frisch) -> rot (verbraucht)
 // Schriftfarbe auf farbigem Grund: dunkel auf hellen Flächen, sonst weiß. Fest dunkel war
 // auf Soft (Rot) und Wet (Blau) kaum lesbar. Maß ist die wahrgenommene Helligkeit (YIQ).
@@ -767,7 +766,7 @@ function rBuildTrack() {   // Kontur nach Sektoren einfärben (falls Sektor-Info
 // kleben, weil das Spiel die letzte Weltposition weiter sendet.
 const RMAP_DNF = {};              // idx -> {t, x, z} (eingefrorene Unfallstelle)
 const RMAP_DNF_DONE = new Set();  // idx: Geist schon durchgelaufen -> nicht neu anlegen
-// 16 s — bewusst laenger als im Overlay (dort 12 s, DNF_LINGER in test.html): das TV-Bild
+// 16 s — bewusst laenger als im Overlay (dort 12 s, DNF_LINGER in index.html): das TV-Bild
 // soll schneller aufgeraeumt sein, die Regie ist ein Arbeitspanel und darf die Unfallstelle
 // laenger zeigen. Die Werte sind absichtlich verschieden, also nicht "angleichen".
 const DNF_LINGER = 16000;         // ms
@@ -1222,7 +1221,7 @@ function renderPace(drivers, quali, topTip) {
 }
 
 // Stint-Laengen clientseitig mitschreiben — gleiches Verfahren wie trackStints() im Overlay
-// (test.html): beim Compound-Wechsel die zuletzt gesehene Reifenrunde als Laenge sichern.
+// (index.html): beim Compound-Wechsel die zuletzt gesehene Reifenrunde als Laenge sichern.
 // Das Backend liefert in d.stints nur die Compounds ohne Rundenzahl, deshalb geht das nicht
 // aus dem Payload allein. Folge: nach einem Reload mitten im Rennen fehlen die Laengen der
 // vorherigen Stints — die zeigen dann den Buchstaben statt einer Zahl.
@@ -1706,7 +1705,7 @@ function renderLive(d) {
     + (logoSrc(dr.team) ? `<img class="tl" src="${logoSrc(dr.team)}" alt="" onerror="this.style.visibility='hidden'">` : `<span class="tl"></span>`)
     // title: die Zeile ist voll, lange Namen werden per Ellipse gekürzt — so kommt man
     // per Hover/Langdruck trotzdem an den vollen Namen.
-    + `<span class="tn" title="${escA(dr.name)}">${esc(dr.name)}</span>`
+    + `<span class="tn" title="${esc(dr.name)}">${esc(dr.name)}</span>`
     // Direkt rechts vom Namen: Landeposition mit Zeitstrafe (die Strafe selbst steht links)
     + (quali ? "" : penProjection(dr, drivers))
     + (quali ? "" : boxPill(dr))               // Rennen: BOX + laufende Standzeit
@@ -1893,7 +1892,7 @@ function tcText(text, emotes) {
   for (const [a, b, id] of repl) {
     if (a < i || !(b >= a)) continue;
     out += esc(chars.slice(i, a).join(""));
-    out += `<img alt="${escA(chars.slice(a, b + 1).join(""))}" src="https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0">`;
+    out += `<img alt="${esc(chars.slice(a, b + 1).join(""))}" src="https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/1.0">`;
     i = b + 1;
   }
   return out + esc(chars.slice(i).join(""));
@@ -2127,7 +2126,7 @@ function obsPicker() {
   // Nur neu zeichnen, wenn sich etwas geaendert hat - der OBS-Zustand kommt im
   // Sekundentakt, die Haekchen sollen dabei nicht unter dem Finger springen.
   const html = obsAlleDocks().map(([k, n]) =>
-      `<label><input type="checkbox" data-obsdock="${escA(k)}"${obsSel.includes(k) ? " checked" : ""}> ${esc(n)}</label>`).join("")
+      `<label><input type="checkbox" data-obsdock="${esc(k)}"${obsSel.includes(k) ? " checked" : ""}> ${esc(n)}</label>`).join("")
     + (OBS && OBS.connected && !OBS.docks_local
         ? `<div class="empty" style="width:100%">Eigene OBS-Docks gibt es nur, wenn OBS auf dem PC mit KERS läuft.</div>` : "");
   if (html !== obsPickerHtml) { p.innerHTML = html; obsPickerHtml = html; }
@@ -2137,7 +2136,7 @@ function obsDockHtml(key) {
   const o = OBS;
   if (key === "scenes")
     return `<div class="btns-lbl">Szenen${o.studio ? " · Studio-Modus: Klick = Vorschau" : ""}</div><div class="btns obs-scenes">`
-      + o.scenes.map(n => `<button data-obsscene="${escA(n)}" class="${n === o.program ? "on" : ""}${o.studio && n === o.preview ? " pv" : ""}">${esc(n)}</button>`).join("")
+      + o.scenes.map(n => `<button data-obsscene="${esc(n)}" class="${n === o.program ? "on" : ""}${o.studio && n === o.preview ? " pv" : ""}">${esc(n)}</button>`).join("")
       + (o.studio ? `<button class="off-btn" data-obsact="studio_transition">Übergang ausführen</button>` : "") + `</div>`;
   if (key === "sources")
     return `<div class="btns-lbl">Quellen · ${esc(o.program)}</div>` + (o.items.length ? o.items.map(it =>
@@ -2147,13 +2146,13 @@ function obsDockHtml(key) {
   if (key === "audio")
     return `<div class="btns-lbl">Audio</div>` + (o.inputs.length ? o.inputs.map(a =>
         `<div class="obs-aud"><span class="an">${esc(a.name)}</span>`
-      + `<input type="range" min="-60" max="6" step="0.5" value="${Math.max(-60, a.db)}" data-obsvol="${escA(a.name)}">`
+      + `<input type="range" min="-60" max="6" step="0.5" value="${Math.max(-60, a.db)}" data-obsvol="${esc(a.name)}">`
       + `<span class="adb">${obsDb(a.db)}</span>`
-      + `<button data-obsmute="${escA(a.name)}" data-m="${a.muted ? 0 : 1}" class="${a.muted ? "muted" : ""}">${a.muted ? "stumm" : "an"}</button></div>`).join("")
+      + `<button data-obsmute="${esc(a.name)}" data-m="${a.muted ? 0 : 1}" class="${a.muted ? "muted" : ""}">${a.muted ? "stumm" : "an"}</button></div>`).join("")
       : `<div class="empty">keine Audioquellen</div>`);
   if (key === "transitions")
     return `<div class="btns-lbl">Übergang</div><div class="btns">`
-      + o.transitions.map(n => `<button data-obstrans="${escA(n)}" class="${n === o.transition ? "on" : ""}">${esc(n)}</button>`).join("") + `</div>`;
+      + o.transitions.map(n => `<button data-obstrans="${esc(n)}" class="${n === o.transition ? "on" : ""}">${esc(n)}</button>`).join("") + `</div>`;
   if (key === "controls") {
     const st = o.stream || {}, rc = o.record || {};
     return `<div class="btns-lbl">Stream / Aufnahme</div><div class="obs-ctl">`
@@ -2209,8 +2208,8 @@ function renderObs() {
         obsChats[k] = new TwitchDirect(el.querySelector(".tchat"));
         obsChats[k].open(dock.twitch);
       } else {
-        el.innerHTML = `<div class="btns-lbl">${esc(titel)}</div><iframe class="obs-frame" src="${escA(dock.url)}"></iframe>`
-          + `<div class="obs-link"><a href="${escA(dock.url)}" target="_blank" rel="noopener">in neuem Tab öffnen ↗</a> – falls die Seite das Einbetten verbietet</div>`;
+        el.innerHTML = `<div class="btns-lbl">${esc(titel)}</div><iframe class="obs-frame" src="${esc(dock.url)}"></iframe>`
+          + `<div class="obs-link"><a href="${esc(dock.url)}" target="_blank" rel="noopener">in neuem Tab öffnen ↗</a> – falls die Seite das Einbetten verbietet</div>`;
       }
       continue;
     }

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════════
    KERS F1 Overlay — gemeinsame Basis für die einzelnen Bausteinseiten (/part/<name>)
-   1:1 aus templates/test.html übernommen (Kopf-<style>, Z. 9–58).
+   1:1 aus templates/index.html übernommen (Kopf-<style>).
 
    ⚠ Pfade sind hier ABSOLUT (/static/...). Diese Datei liegt unter /static/css/,
      relative url() würden sonst zu /static/css/static/fonts/... auflösen (404).
@@ -13,12 +13,12 @@
 :root {
     /* Deckkraft-Faktor aus den Settings (`opacity`). 1 = wie bisher, kleiner = durchsichtiger.
        Wird von applyBrand() in core.js gesetzt. Browser klemmen Alpha bei 1 -> ab ~1.25
-       ist alles komplett deckend. Muss identisch zu templates/test.html bleiben. */
+       ist alles komplett deckend. Muss identisch zu templates/index.html bleiben. */
     --ui-alpha: 1;
 
     --bg-color: rgba(14, 14, 19, calc(0.94 * var(--ui-alpha)));       /* dichter -> Text bleibt über unruhigem Gameplay klar */
     /* Enthaelt den frueher darunterliegenden Container-Hintergrund mit — sieht identisch
-       aus wie vorher, reagiert aber voll auf den Regler. Siehe templates/test.html. */
+       aus wie vorher, reagiert aber voll auf den Regler. Siehe templates/index.html. */
     --row-bg: rgba(24, 24, 33, calc(0.988 * var(--ui-alpha)));
     --row-bg-alt: rgba(16, 16, 23, calc(0.988 * var(--ui-alpha)));
     --text-main: #ffffff;
@@ -70,7 +70,7 @@ body {
 }
 
 /* ═══ Einzelseiten-Modus ════════════════════════════════════════════════════════
-   Im Gesamt-Overlay (test.html) sitzt jeder Baustein per `position: fixed` an einem
+   Im Gesamt-Overlay (index.html) sitzt jeder Baustein per `position: fixed` an einem
    festen Bildschirmplatz. Auf einer Einzelseite soll er stattdessen oben-links in der
    Ecke kleben, damit die OBS-Browserquelle klein sein und frei geschoben werden kann.
 

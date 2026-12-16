@@ -12,7 +12,7 @@
 .leaderboard-container {
     position: relative;
     width: 628px;
-    /* ⚠ BEWUSST ohne eigenen Hintergrund — identisch zu templates/test.html.
+    /* ⚠ BEWUSST ohne eigenen Hintergrund — identisch zu templates/index.html.
        Jede sichtbare Flaeche bringt ihren eigenen mit (.leaderboard-header, .header-row,
        .driver-row). Mit --panel-bg hier stapelten sich zwei halbtransparente Schichten
        und der Deckkraft-Regler haette kaum Wirkung (bei 0.8: Zeilen 0.91 statt 0.64).

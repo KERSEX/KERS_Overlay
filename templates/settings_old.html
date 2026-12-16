@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.12 — Einstellungen
+<!-- KERS-VERSION: 0.0.13 — Einstellungen
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
-     ⚠ Der Marker wandert beim Kopieren test.html -> index.html mit. -->
+     -->
 <html lang="de">
 <head>
 <meta charset="UTF-8">
@@ -1424,7 +1424,7 @@ function renderLogoGrid(){
         + `<div class="tn" title="${esc(f)}">${esc(f)}</div></div>`).join("")
     + `</div>`;
 }
-const esc = s => String(s).split("&").join("&amp;").split("<").join("&lt;").split('"').join("&quot;");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 function openLogoPicker(){ renderLogoGrid(); document.getElementById("logoModal").classList.add("open"); }
 function closeLogoPicker(){ document.getElementById("logoModal").classList.remove("open"); }
 

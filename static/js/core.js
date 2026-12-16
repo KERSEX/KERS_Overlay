@@ -5,10 +5,8 @@
    Zeitformate, Branding, Regie, die SSE-Anbindung — und `deriveShared()`.
 
    ⚠ Warum `deriveShared()` existiert:
-   Im Gesamt-Overlay (test.html) pflegt die grosse Tower-Schleife in `render()`
-   nebenbei Zustand, den ANDERE Bausteine nur noch LESEN. Der Kommentar in
-   test.html Z. 2572 sagt es direkt: "Nur lesend: secBest/drvSecBest werden vorher
-   in der Tower-Schleife gepflegt." Laeuft onboard.html/hotlap.html/lowerthird.html
+   Im Gesamt-Overlay (index.html) pflegt die grosse Tower-Schleife in `render()`
+   nebenbei Zustand, den ANDERE Bausteine nur noch LESEN. Laeuft onboard.html/hotlap.html/lowerthird.html
    allein, gibt es diese Schleife nicht — die Buchhaltung muss also hierher.
 
    Betrifft: secBest, drvSecBest, bestLapSecs, prevLastLap, lastQualiSecs, curS3
@@ -17,8 +15,9 @@
              scOnboardActive/scRestartUntilLap (Onboard-Fenster bei Safety Car)
              gapHist/lapHist (Gap-/Rundenzeiten-Chart)
 
-   Die Funktionen selbst sind 1:1 aus test.html uebernommen. test.html bleibt
-   unveraendert — dort laeuft weiterhin der Originalcode.
+   Die Funktionen selbst sind 1:1 aus dem Gesamt-Overlay uebernommen, dort laeuft
+   weiterhin der Originalcode. "test.html Z. …" in den Bausteinen meint dessen
+   Spielwiese /test, die es bis 0.3.5 gab (Zeilennummern von damals).
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 /* ── Konfiguration ───────────────────────────────────────────────────────────────
@@ -36,12 +35,6 @@ const DEFAULT_CFG = {
   holds: 300, ltdur: 4.0, flbdur: 4.5, dmgcrit: 60, battlethresh: 1.5, preset: "voll",
   champ_view: "drivers",
 
-  // ⚠ Diese beiden stehen in main.py DEFAULT_SETTINGS und in overlay_settings.json,
-  //   fehlen aber im DEFAULT_CFG von test.html. Da applySettings() nur ueber die Keys
-  //   von DEFAULT_CFG laeuft, sind `ampel` und `mapcorner` im Gesamt-Overlay
-  //   WIRKUNGSLOS: CFG.ampel ist dort immer undefined -> die Pruefung
-  //   `CFG.ampel !== false` (test.html Z. 2801) ist immer wahr, die Sektor-Ampel laesst
-  //   sich also gar nicht abschalten. Hier sind die Settings korrekt verdrahtet.
   ampel: true,
   mapcorner: "tr",
 
@@ -121,7 +114,7 @@ const tyreIconHTML = comp => TYRE_ICONS[comp]
   : `<img class="bd-tyre" alt="" style="visibility:hidden">`;
 const pitTyreImg = (c, cls = "") => TYRE_ICONS[c] ? `<img class="${cls}" src="static/tyres/${c}.png" alt="${c}">` : "";
 
-const esc = s => (s || "").replace(/</g, "&lt;");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 function fmtTime(s) {
   if (!s || s <= 0) return null;
@@ -173,7 +166,7 @@ function updateRaceBest(idx, secs) {
   secs.forEach((v, i) => { if (v > 0 && v < pb[i]) pb[i] = v; });
 }
 
-// Das, was `colorSectors()` in test.html NEBEN dem Einfaerben tut (Z. 1584/1585):
+// Das, was `colorSectors()` in index.html NEBEN dem Einfaerben tut:
 // live gefahrene Sektoren in Session- und Fahrer-Bestzeit einrechnen. Ohne DOM.
 function absorbSectors(idx, secs) {
   const pb = drvSecBest[idx] || (drvSecBest[idx] = [Infinity, Infinity, Infinity]);
@@ -295,7 +288,7 @@ function applyBrand() {
   const hexOk = v => v && /^#[0-9a-fA-F]{3,8}$/.test(v), root = document.documentElement.style;
   if (hexOk(CFG.brand_accent)) root.setProperty("--accent-red", CFG.brand_accent);
   // Deckkraft: Faktor auf die Alpha-Werte aller Panel-Flaechen (--ui-alpha in core.css).
-  // Untergrenze 0.2, damit man sich das Overlay nicht komplett wegdreht. Identisch zu test.html.
+  // Untergrenze 0.2, damit man sich das Overlay nicht komplett wegdreht. Identisch zu index.html.
   const op = (CFG.opacity > 0 ? CFG.opacity : 1);
   root.setProperty("--ui-alpha", String(Math.max(0.2, Math.min(1.25, op))));
   if (hexOk(CFG.header_color)) root.setProperty("--header-accent", CFG.header_color); else root.removeProperty("--header-accent");
@@ -320,7 +313,7 @@ function applyBrand() {
 }
 
 /* ── Regie (/regie steuert manuelle Panels, kommt im Payload mit) ─────────────────
-   Anders als in test.html schaltet das hier NICHT direkt das Chart — die Charts-Seite
+   Anders als in index.html schaltet das hier NICHT direkt das Chart — die Charts-Seite
    liest REGIE.chart in ihrem eigenen Hook. So braucht core.js kein Chart-DOM. */
 const REGIE = { chart: null, champ: false, battles: true, hotlap: true };
 let lastRegie = { chart: "none" };

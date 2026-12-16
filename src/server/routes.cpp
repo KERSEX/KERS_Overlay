@@ -38,9 +38,7 @@ struct VersionedTemplate {
     const char* label;
 };
 const VersionedTemplate VERSIONED_TEMPLATES[] = {
-    {"index.html", "Overlay (Produktion)"},
-    {"test.html", "Overlay (Spielwiese)"},
-    {"testopti.html", "Overlay (Sparfassung)"},
+    {"index.html", "Overlay (Browserquelle)"},
     {"regie.html", "Regie"},
     {"settings.html", "Einstellungen"},
     {"regie_old.html", "Regie (alt)"},
@@ -450,9 +448,6 @@ std::optional<HttpResponse> KersServer::wache(const HttpRequest& req, const Acce
     }
 
     if (zugang.verdict == V::Local || zugang.verdict == V::Allowed) {
-        // Spielwiesen nur auf diesem PC
-        if (zugang.verdict != V::Local && (p == QLatin1String("/test") || p == QLatin1String("/opti")))
-            return HttpResponse::error(404, "The requested URL was not found on the server.");
         // Link aus dem Schaltbrett (ab 0.3.6): der Schluessel steht im Klartext in der OBS-Quelle
         // und im Verlauf des Browsers - er darf ansehen, aber nichts ausloesen (Kamera-Tasten,
         // Einstellungen, OBS). Anmelden mit dem Code geht weiter.
@@ -543,8 +538,6 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
 
     // ── Seiten ───────────────────────────────────────────────────────────────
     if (p == QLatin1String("/")) { KERS_METHODS("GET") return page("index.html"); }
-    if (p == QLatin1String("/test")) { KERS_METHODS("GET") return page("test.html"); }
-    if (p == QLatin1String("/opti")) { KERS_METHODS("GET") return page("testopti.html"); }
     if (p == QLatin1String("/regie")) { KERS_METHODS("GET") return page("regie.html"); }
     if (p == QLatin1String("/settings")) { KERS_METHODS("GET") return page("settings.html"); }
     // Die Seiten bis 0.3.3 bleiben erreichbar (Fabian, 0.3.4)

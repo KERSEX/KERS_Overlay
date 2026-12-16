@@ -630,7 +630,7 @@ function renderTower(data, drivers) {
     const autoFit  = TOWER_BASE * Math.min(1, want);        // genau das, was "Auto" liefert
 
     // CFG.scale ist ein Faktor RELATIV zum eingepassten Wert, kein absoluter Zoom
-    // (Änderung 04.08.2026, identisch in templates/test.html):
+    // (Änderung 04.08.2026, identisch in templates/index.html):
     //   0 (oder leer) = Auto        1.00 = exakt wie Auto
     //   1.20 = 20 % größer          0.80 = 20 % kleiner
     // ⚠ Auf DIESER Seite hängt der eingepasste Wert an der Höhe der OBS-Quelle, nicht

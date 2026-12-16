@@ -257,18 +257,6 @@ private slots:
         QCOMPARE(srv.handle(anfrage("GET", "/api/track/relearn", LOKAL)).status, 405);
     }
 
-    void spielwiesenNurLokal()
-    {
-        QTemporaryDir dir;
-        KersServer srv(dir.path(), dir.filePath("x.json"));
-        const QByteArray key = srv.access().createDevice("Handy");
-        HttpRequest r = anfrage("GET", "/test", FREMD);
-        r.headers.insert("x-kers-key", key);
-        const HttpResponse a = srv.handle(r);
-        QCOMPARE(a.status, 404);
-        QVERIFY(a.body.contains("not found"));                    // die Wache, nicht das fehlende Template
-    }
-
     void liveStromWirdGekappt()
     {
         // Echte Verbindung: ueber Loopback, aber mit fremdem Host-Namen - so ist es

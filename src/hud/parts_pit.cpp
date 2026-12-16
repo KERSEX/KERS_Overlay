@@ -1,7 +1,7 @@
 // Boxenstopp-Karten: Live-Boxenstopp-Timer (pit.js). Hoechstens drei Karten.
 //
 // ⚠ Im Gesamt-Overlay steckt die Boxen-Erkennung mitten in der Tower-Schleife
-// (test.html). Hier laeuft sie wie in pit.js als eigene Schleife.
+// (index.html). Hier laeuft sie wie in pit.js als eigene Schleife.
 #include "parts.h"
 
 #include "models.h"

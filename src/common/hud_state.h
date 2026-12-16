@@ -18,7 +18,7 @@ struct HudState {
     bool visible = true;
     int opacity = 100;          // Fenster-Deckkraft in Prozent
     int hz = 30;                // Overlay-Renderrate
-    // OBS - siehe hud/README.md "Overlay in OBS holen"
+    // OBS - siehe docs/BAUEN.md "Zwei Fenster fuer OBS"
     bool obsWindow = false;
     int obsW = 1920, obsH = 1080;
     bool obsFindable = true;    // ab 0.3.4 ab Werk an (Fabian); kostet den Taskleisten-Eintrag

@@ -13,10 +13,8 @@ Row {
 
     spacing: 16
 
-    // Die grosse Zeit zaehlt zwischen den Datenupdates fluessig weiter. Im Web macht
-    // das eine rAF-Dauerschleife (tickHotlapTimes) - die war laut hud/README.md
-    // mitverantwortlich fuer das Speicherwachstum. Hier laeuft ein Timer, und zwar
-    // nur solange ueberhaupt eine Box steht.
+    // Die grosse Zeit zaehlt zwischen den Datenupdates fluessig weiter. Der Timer
+    // laeuft nur, solange ueberhaupt eine Box steht.
     property real clock: 0
     Timer {
         running: Kers.hotlaps.boxes.count > 0

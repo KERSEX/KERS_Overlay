@@ -9,10 +9,9 @@ Column {
 
     spacing: 10
 
-    // Die laufende Zeit zaehlt in QML weiter - Python liefert nur den Startzeitpunkt.
-    // Der Timer laeuft nur, solange ueberhaupt eine Karte steht; im Web war das eine
-    // rAF-Dauerschleife, und genau die hat laut hud/README.md den Speicher wachsen
-    // lassen. Fertige Karten verschwinden nach 5 s, laenger laeuft er also nie nach.
+    // Die laufende Zeit zaehlt in QML weiter - die Bruecke liefert nur den Startzeitpunkt.
+    // Der Timer laeuft nur, solange ueberhaupt eine Karte steht. Fertige Karten
+    // verschwinden nach 5 s, laenger laeuft er also nie nach.
     property real clock: Date.now()
     Timer {
         running: Kers.pit.cards.count > 0

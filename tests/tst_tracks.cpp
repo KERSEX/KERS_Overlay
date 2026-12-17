@@ -542,6 +542,10 @@ private slots:
             r.bis(45);                                                 // alle noch vor der Einfahrt
             QCOMPARE(r.p.sek(), PitLoss::VORGABE);
             QCOMPARE(r.p.stopps(), 0);
+            // Kaputte Werte aus dem Netz duerfen die Messung nicht dauerhaft lahmlegen
+            r.p.feed(2, 1, std::nan(""), false, 0, true, r.t);
+            r.p.feed(3, 1, 4000, false, 0, false, 1e30);
+            r.p.feed(4, 1, 4000, false, 0, false, std::nan(""));
             r.stand[2] = 2.5;
             r.bis(100, {2});
             QCOMPARE(r.p.stopps(), 1);

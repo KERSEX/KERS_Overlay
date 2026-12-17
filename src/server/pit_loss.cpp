@@ -58,10 +58,10 @@ double PitLoss::sek() const
 
 void PitLoss::feed(int idx, int runde, double dist, bool inBox, double stand, bool gruen, double t)
 {
-    if (m_laenge < 1000 || runde < 1 || dist < 0 || dist > m_laenge + MARKE)
+    // ⚠ So herum gefragt, weil NaN bei jedem Vergleich "falsch" ergibt - sonst bliebe es haengen
+    if (m_laenge < 1000 || runde < 1 || !(dist >= 0 && dist <= m_laenge + MARKE) || !(t >= 0 && t < 1e6))
         return;
-    if (!gruen)
-        m_gelb = t;
+    m_gelb = gruen ? std::min(m_gelb, t) : t;                   // min: nach einer Rueckblende nicht in der Zukunft
     const double l = m_laenge;
     const auto marke = [l](double weg) { return static_cast<int>(std::fmod(weg, l) / MARKE); };
     // Die naechste Marke hinter `weg`; jede Runde beginnt wieder bei 0.

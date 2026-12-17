@@ -6,6 +6,9 @@
 #include "packet_builder.h"
 
 #include "constants.h"
+#include "ergebnisse.h"
+#include "highlights.h"
+#include "jsonfile.h"
 #include "payload.h"
 #include "race_state.h"
 #include "settings_store.h"
@@ -31,12 +34,12 @@ QList<QByteArray> rennen(uint64_t uid)
 {
     QList<QByteArray> l;
     const int b = HDR;
-    Pkt s(1, T::SIZE_SESSION_MIN + 3 * 8, uid);
+    Pkt s(1, HDR + 897, uid);
     s.u8(b, 1).u8(b + 1, 30).u8(b + 2, 22).u8(b + 3, 44).u16(b + 4, 7004).u8(b + 6, 15).i8(b + 7, 10);
     s.u8(b + 8, 13).u16(b + 9, 1800).u8(b + 18, 4);
     for (int i = 0; i < 4; ++i)
         s.f32(b + 19 + i * 5, i * 0.25f);
-    s.u8(b + 126, 3);
+    s.u8(b + 126, 3).u8(b + 703, 4).u8(b + 704, 13).u8(b + 705, 15).u8(b + 706, 8).u8(b + 707, 16);
     l << s;
     Pkt t(4, T::SIZE_PARTICIPANTS, uid);
     t.u8(HDR, 22);
@@ -67,6 +70,23 @@ QList<QByteArray> rennen(uint64_t uid)
                           "RDFL", "OVTK", "SCAR", "COLL", "XXXX"})
         l << QByteArray(T::event(e, {}, uid));
     return l;
+}
+
+/// Rundendaten eines laufenden Rennens: alle fahren 70 m/s, zwei stehen jede Runde 20 s in der
+/// Box - sonst kaeme die Messung des Boxenverlusts hier nie dran.
+QByteArray unterwegs(uint64_t uid, int schritt)
+{
+    Pkt p(2, T::SIZE_LAPDATA, uid);
+    p.f32(15, schritt * 0.5f);
+    for (int i = 0; i < 22; ++i) {
+        const bool stopper = i == 5 || i == 9;
+        const double weg = stopper ? (schritt / 240) * 7004.0 + std::min((schritt % 240) * 35.0, 7003.0) : 3000 + schritt * 35.0 - i * 60;
+        const double d = std::fmod(weg, 7004.0);
+        const int o = HDR + i * 57;
+        p.f32(o + 20, static_cast<float>(d)).u8(o + 32, i + 1).u8(o + 33, static_cast<int>(weg / 7004) + 1);
+        p.u8(o + 34, stopper && (d > 6800 || d < 300) ? 1 : 0).u8(o + 44, 4).u8(o + 45, 2).u16(o + 49, 2500);
+    }
+    return p;
 }
 
 QByteArray zufall(int n, QRandomGenerator& z)
@@ -118,6 +138,7 @@ private slots:
     void verfaelschtePakete()
     {
         const int runden = std::max(3000, qEnvironmentVariableIntValue("KERS_FUZZ_RUNDEN"));
+        int stopps = 0;
         for (const quint32 saat : {1u, 2u, 3u, 4u}) {
             QTemporaryDir dir;
             QFile champ(dir.filePath("championship.json"));
@@ -130,6 +151,8 @@ private slots:
             RaceState st(settings, tracks);
             double uhr = 1000.0;
             st.setClock([&uhr] { return uhr; });
+            Highlights hl;
+            Ergebnisse erg(dir.path());
 
             QRandomGenerator z(saat);
             uint64_t uid = 42;
@@ -138,17 +161,37 @@ private slots:
                 st.feed(p);                                    // erst ein normales Rennen
             for (int i = 0; i < runden; ++i) {
                 uhr += 0.02;
-                if (z.bounded(500) == 0)
+                // Dazwischen ein ruhiges Stueck (gut drei Runden): nach dem Muell muss alles wieder laufen
+                const bool ruhe = i % 1500 >= 800;
+                if (!ruhe && z.bounded(500) == 0)
                     echt = rennen(++uid);                      // neue Session
-                const QByteArray& p = echt.at(z.bounded(int(echt.size())));
-                st.feed(z.bounded(3) == 0 ? p : verfaelschen(p, z));
+                if (i % 1500 == 800)
+                    for (const QByteArray& g : {echt.at(0), echt.at(1)})   // Session und Teilnehmer wieder gueltig
+                        st.feed(g);
+                const QByteArray p = ruhe || z.bounded(3) ? unterwegs(uid, i) : echt.at(z.bounded(int(echt.size())));
+                const QByteArray d = ruhe || z.bounded(3) == 0 ? p : verfaelschen(p, z);
+                const int art = st.feed(d);
+                hl.feed(art, d, st, uhr);
+                hl.faellig(uhr);
+                if (art == 8)
+                    erg.aufnehmen(st, champ.fileName());
                 if (z.bounded(300) == 0)
                     st.einmessen(QStringList{"links", "rechts", "box", "abbrechen"}.at(z.bounded(4)));
                 if (i % 50 == 0)
                     allePayloads(st, champ.fileName());
             }
             allePayloads(st, champ.fileName());
+            stopps += st.boxenverlust().stopps();
+            // Was in den Dateien landete, muss sich auch weiterverarbeiten lassen
+            for (const QString& id : erg.liste()) {
+                QJsonObject wm = kers::json::readObject(champ.fileName());
+                const QJsonObject e = erg.lesen(id), v = wmVorschau(e, wm);
+                QVERIFY(!e.isEmpty() && v.value("fahrer").toArray().size() == 2);
+                wmEintragen(wm, e.value("uid").toString(), {{"A", 3}});
+                QVERIFY(discordEmbed(id, e, wm).value("description").toString().size() <= 4096);
+            }
         }
+        QVERIFY2(stopps >= 16, qPrintable(QString::number(stopps)));   // 4 Laeufe x 2 ruhige Stuecke x 2 Autos
     }
 
     // Chat-Zeilen schreiben fremde Leute: nur die beiden Befehle duerfen herauskommen.

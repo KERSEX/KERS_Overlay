@@ -116,7 +116,7 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     visible: !logo.visible
                     text: Kers.settings.brandTitle !== "" ? Kers.settings.brandTitle
-                                                          : (tower.quali ? "QUALIFYING" : "GRAND PRIX")
+                                                          : (tower.quali ? "QUALIFYING" : Kers.session.sessionName === "Sprint" ? "SPRINT" : "GRAND PRIX")
                     elide: Text.ElideRight
                     color: Theme.textMain
                     font { family: Theme.display; pixelSize: 21; weight: Font.Black; italic: true

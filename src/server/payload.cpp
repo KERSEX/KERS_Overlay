@@ -122,19 +122,38 @@ QMap<int, double> pointsSystem(const QJsonObject& cfg)
     return t;
 }
 
+QString wmName(const QJsonObject& fahrer, const QStringList& namen)
+{
+    const QString name = fahrer.value("name").toString();
+    const QString ign = fahrer.value("in_game_name").toString();
+    if (!ign.isEmpty() && namen.contains(ign))
+        return ign;
+    if (name.isEmpty() || namen.contains(name))
+        return name;
+    for (const QString& n : namen)
+        if (n.contains(name, Qt::CaseInsensitive))
+            return n;
+    return QString();
+}
+
 QJsonObject calculateChampionship(const RaceState& st, const QString& champPath)
 {
     // Gesamtpunkte = base_points + Punkte fuer die aktuelle Rennposition.
-    // Namensabgleich: in_game_name -> name -> Teilstring.
     bool ok = false;
     const QJsonObject cfg = json::readObject(champPath, &ok);
     if (!ok)
         return QJsonObject{{"title", ""}, {"standings", QJsonArray()}, {"teams", QJsonArray()}};
     // Eigene Punkteliste der Liga (ab 0.3.1) - ohne bleibt es bei 25-18-15-...
     const QMap<int, double> eigene = pointsSystem(cfg);
-    auto punkte = [&eigene](int pos) -> double {
-        if (eigene.isEmpty())
-            return championshipPoints(pos);
+    // Die Liste gilt fuer ein ganzes Rennen; im Sprint zaehlt 8-7-6-... (ab 0.3.6)
+    const bool sprint = st.session().is_sprint;
+    // Dieses Rennen steckt schon in base_points ("Rennen uebernehmen"): nicht noch einmal zaehlen
+    const bool gewertet = cfg.value("gewertet").toArray().contains(QString::number(st.sessionUid()));
+    auto punkte = [&](int pos) -> double {
+        if (gewertet)
+            return 0.0;
+        if (eigene.isEmpty() || sprint)
+            return championshipPoints(pos, sprint);
         return eigene.value(pos, 0.0);
     };
     // Nach Auto-Index geordnet, damit der Teilstring-Abgleich immer denselben
@@ -142,13 +161,13 @@ QJsonObject calculateChampionship(const RaceState& st, const QString& champPath)
     QList<int> idx = st.drivers().keys();
     std::sort(idx.begin(), idx.end());
     QMap<QString, int> live;
-    QList<QPair<QString, int>> liveOrdered;
+    QStringList namen;
     for (int i : idx) {
         const Driver& d = st.drivers()[i];
         const QString nm = d.name.trimmed();
         if (!nm.isEmpty() && d.position > 0) {
             if (!live.contains(nm))
-                liveOrdered.append({nm, d.position});
+                namen << nm;
             live[nm] = d.position;
         }
     }
@@ -157,18 +176,7 @@ QJsonObject calculateChampionship(const RaceState& st, const QString& champPath)
         const QJsonObject drv = v.toObject();
         const QString name = drv.value("name").toString();
         const double base = drv.value("base_points").toDouble();
-        const QString ign = drv.value("in_game_name").toString().isEmpty() ? name : drv.value("in_game_name").toString();
-        int pos = live.value(ign, 0);
-        if (pos == 0)
-            pos = live.value(name, 0);
-        if (pos == 0 && !name.isEmpty()) {
-            for (const auto& [teleName, telePos] : liveOrdered) {
-                if (teleName.toLower().contains(name.toLower())) {
-                    pos = live.value(teleName);
-                    break;
-                }
-            }
-        }
+        const int pos = live.value(wmName(drv, namen), 0);
         const double livePts = pos > 0 ? punkte(pos) : 0.0;
         QJsonObject sRow;
         sRow["name"] = name;

@@ -84,7 +84,7 @@ bool isLayoutTeil(const QString& key);
 // Trackmap darf nicht nach tl/lc - dort steht der Tower.
 extern const QStringList MAP_CORNERS;
 
-int championshipPoints(int position);        // 25/18/15/... fuer P1-P10, sonst 0
+int championshipPoints(int position, bool sprint = false);   // 25/18/15/... fuer P1-P10, im Sprint 8/7/6/... fuer P1-P8
 constexpr int POINTS_MAX_POS = 30;           // eigene Punktelisten (points_system) bis P30
 
 }  // namespace kers::server

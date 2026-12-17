@@ -308,6 +308,50 @@ HttpResponse KersServer::apiChampPoints(const HttpRequest& req)
     return HttpResponse::json({{"ok", true}, {"file", name}, {"championship", championship()}});
 }
 
+HttpResponse KersServer::apiErgebnis(const HttpRequest& req)
+{
+    // GET  ?id=...  -> alle Rennen, dieses im Einzelnen (ohne id das neueste) und seine WM-Punkte
+    // POST {"id", "datei": "GFL_SL.json", "punkte": {"KERS": 25, ...}} -> Punkte in die WM-Datei
+    const QJsonObject d = req.jsonObject();
+    const QStringList ids = m_ergebnisse.liste();
+    QString id = istPost(req) ? d.value("id").toString() : req.arg(QStringLiteral("id"));
+    if (id.isEmpty())
+        id = ids.value(0);
+    const QJsonObject ergebnis = m_ergebnisse.lesen(id);
+    if (ergebnis.isEmpty() && !id.isEmpty())
+        return HttpResponse::json({{"error", "dieses Rennen gibt es nicht (mehr)"}}, 404);
+
+    // Gibt es noch keine championship.json, liest KERS die eingebettete Vorlage; geschrieben
+    // wird dann eine Kopie in den Datenordner (wie apiChampPoints).
+    const QString name = QFileInfo(m_settings.champPath()).fileName();
+    bool ok = false;
+    QJsonObject wm = json::readObject(m_settings.champPath(), &ok);
+    if (istPost(req)) {
+        if (!ok || ergebnis.isEmpty())
+            return HttpResponse::json({{"error", ok ? "noch kein Rennen gefahren" : "WM-Datei nicht lesbar"}}, 400);
+        // Datei in einem anderen Fenster gewechselt: die Vorschau galt einer anderen Wertung
+        if (d.value("datei").toString() != name)
+            return HttpResponse::json({{"error", QStringLiteral("Inzwischen ist %1 ausgewählt, bitte noch einmal prüfen").arg(name)}}, 409);
+        const QString fehler = wmEintragen(wm, ergebnis.value("uid").toString(), d.value("punkte").toObject());
+        if (!fehler.isEmpty())
+            return HttpResponse::json({{"error", fehler}}, 400);
+        const QString ziel = QDir(m_dataDir).filePath(name), sicherung = ziel + QStringLiteral(".bak");
+        if (QFileInfo::exists(ziel)) {
+            QFile::remove(sicherung);
+            if (!QFile::copy(ziel, sicherung))
+                return HttpResponse::json({{"error", "Sicherung nicht schreibbar, nichts geändert"}}, 500);
+        }
+        if (!json::writeObject(ziel, wm))
+            return HttpResponse::json({{"error", "WM-Datei nicht schreibbar"}}, 500);
+        qInfo().noquote() << "[WM]" << id << "in" << name << "eingetragen";
+        emit settingsChanged();
+    }
+    QJsonObject vorschau = ergebnis.isEmpty() ? QJsonObject() : wmVorschau(ergebnis, wm);
+    vorschau["datei"] = name;
+    return HttpResponse::json({{"liste", QJsonArray::fromStringList(ids)}, {"id", id}, {"ergebnis", ergebnis},
+                               {"bild", QFileInfo::exists(m_ergebnisse.bildPfad(id))}, {"wm", vorschau}});
+}
+
 QByteArray KersServer::designCss() const
 {
     const QString id = m_settings.settings().value("design").toString();
@@ -700,6 +744,20 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
                                    {"default_exists", m_settings.defaultChampExists()}});
     }
     if (p == QLatin1String("/api/champfile/points")) { KERS_METHODS("POST") return apiChampPoints(req); }
+    if (p == QLatin1String("/api/ergebnis")) { KERS_METHODS("GET", "POST") return apiErgebnis(req); }
+    if (p.startsWith(QLatin1String("/ergebnis/")) && p.endsWith(QLatin1String(".png"))) {   // Ergebnis-Karte (ab 0.3.6)
+        KERS_METHODS("GET")
+        const QString id = p.mid(10, p.size() - 14);
+        bool ok = false;
+        HttpResponse r;
+        if (m_ergebnisse.liste().contains(id))
+            r.body = lesen(m_ergebnisse.bildPfad(id), &ok);
+        if (!ok)
+            return HttpResponse::error(404);
+        r.contentType = "image/png";
+        r.addHeader("Cache-Control", "no-cache");
+        return r;
+    }
     if (p == QLatin1String("/api/obs") || p == QLatin1String("/api/obs/config")) {
         KERS_METHODS("GET", "POST")
         return apiObs(req, zugang);

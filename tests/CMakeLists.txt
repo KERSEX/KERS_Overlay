@@ -28,10 +28,12 @@ kers_test(tst_fuzz)
 kers_test(tst_twitch)
 kers_test(tst_highlights)
 kers_test(tst_autokamera)
-# tst_design braucht eine GUI-Anwendung (Schriftdatenbank im Theme). Im statischen Qt
+kers_test(tst_ergebnis)
+# tst_design und tst_ergebnis brauchen eine GUI-Anwendung (Schriften). Im statischen Qt
 # muss das offscreen-Plugin ausdruecklich hinein - sonst zeigt Windows eine Fehlermeldung
 # als Fenster, und der Test wartet ewig darauf.
 qt_import_plugins(tst_design INCLUDE Qt::QOffscreenIntegrationPlugin)
+qt_import_plugins(tst_ergebnis INCLUDE Qt::QOffscreenIntegrationPlugin)
 target_link_libraries(tst_obs PRIVATE Qt6::WebSockets)
 target_link_libraries(tst_twitch PRIVATE Qt6::WebSockets)
 # LocalServer, LocalFeed, LocalDataSource gehoeren zur App - Quellen direkt mitbauen
@@ -41,6 +43,8 @@ target_sources(tst_local PRIVATE
 target_include_directories(tst_local PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 target_sources(tst_autokamera PRIVATE ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.cpp ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.h)
 target_include_directories(tst_autokamera PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_sources(tst_ergebnis PRIVATE ${CMAKE_SOURCE_DIR}/src/app/ergebnis_karte.cpp)
+target_include_directories(tst_ergebnis PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 # Spielt in tst_local den Server der Python-Fassung (data\main.exe) - siehe schlaefer.cpp
 add_executable(kers_schlaefer schlaefer.cpp)
 target_link_libraries(kers_schlaefer PRIVATE ws2_32)

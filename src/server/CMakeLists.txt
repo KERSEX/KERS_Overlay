@@ -11,6 +11,7 @@ qt_add_library(kers_server STATIC
     obs_link.cpp
     twitch_chat.cpp
     highlights.cpp
+    ergebnisse.cpp
     sse_hub.cpp
     recorder.cpp
     cam_keys.cpp

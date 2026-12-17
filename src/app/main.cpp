@@ -26,6 +26,7 @@
 #include "bridge.h"
 #include "data_source.h"
 #include "auto_kamera.h"
+#include "ergebnis_karte.h"
 #include "hud_state.h"
 #include "hud_window.h"
 #include "vcam_item.h"
@@ -202,6 +203,7 @@ int runServerOnly(QApplication& app, const Args& args)
 {
     server::KersServer srv(paths::dataDir());
     app::AutoKamera autoKamera(srv);
+    app::ergebnisKartenAnlegen(srv);
     const QStringList weg = app::alteServerBeenden(alteServerPfade());
     if (!weg.isEmpty())
         qInfo().noquote() << "[UPDATE] Server der Python-Fassung beendet:" << weg.join(QStringLiteral(", "));
@@ -315,6 +317,7 @@ int main(int argc, char* argv[])
         hud::setAccessKey(state.remoteKey.toLatin1());
     server::KersServer kersServer(paths::dataDir());
     app::AutoKamera autoKamera(kersServer);     // schaltet nur, wenn der eingebaute Server laeuft
+    app::ergebnisKartenAnlegen(kersServer);
     std::unique_ptr<app::ServerControl> serverCtl;
     if (lokal) {
         // UDP-Port 0 = der gespeicherte (Settings > UDP), siehe LocalServer::start

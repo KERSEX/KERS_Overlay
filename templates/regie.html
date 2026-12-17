@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.9 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.10 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -131,6 +131,7 @@ body.edit .th .tools { display: none; }
        clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .key:hover { background: #454652; }
 .key.on { background: #fff; color: #0b0c10; }
+a.key { display: inline-flex; align-items: center; text-decoration: none; }
 .key.live { background: var(--red); color: #fff; }
 .key.pv { box-shadow: inset 0 -4px 0 var(--green); }
 .key.arm, .mini.arm { background: var(--yellow) !important; color: #0b0c10 !important; }
@@ -1347,6 +1348,22 @@ mod("wm", {
   },
 });
 
+let ERG = null, needErg = false;
+async function pullErg() { try { ERG = await api("/api/ergebnis"); schedule(); } catch (e) {} }
+mod("ergebnis", {
+  name: "Ergebnis", group: "Info", s: [4, 12], m: [3, 10], min: [2, 5], voll: true,
+  desc: "Das letzte Rennen mit den Punkten, dazu ein Bild zum Teilen.",
+  mount() { pullErg(); },
+  render(i) {
+    needErg = true;
+    const e = (ERG && ERG.ergebnis) || {}, L = e.fahrer || [];
+    if (!L.length) return setHtml(i.body, `<div class="leer" style="padding:12px">${ERG ? "Nach der Zielflagge steht hier das Ergebnis." : "Lade …"}</div>`);
+    setHtml(i.body, `<div class="keys" style="padding:10px 12px">${ERG.bild ? `<a class="key" href="/ergebnis/${encodeURIComponent(ERG.id)}.png" target="_blank" rel="noopener">Bild öffnen</a>` : ""}<a class="key" href="/settings#wm">In die WM</a></div>`
+      + `<p class="hint" style="margin:0 12px 8px">${esc(e.strecke)}, ${esc(e.typ)}, ${ERG.id.slice(0, 10).split("-").reverse().join(".")}${ERG.wm && ERG.wm.gewertet ? ", in der WM eingetragen" : ""}</p>`
+      + L.map(f => `<div class="li" style="--t:${teamColor(f.team)}"><span class="p">${f.position}</span><span class="n">${esc(f.name)}</span><span class="v">${f.status === 3 ? `<b>${f.wertung}</b>` : f.status === 5 ? "DSQ" : "DNF"}</span></div>`).join(""));
+  },
+});
+
 mod("wetter", {
   name: "Wetter", group: "Info", s: [4, 8], m: [3, 6], min: [2, 4],
   desc: "Wetter jetzt, Temperaturen und wann Regen kommt.",
@@ -2087,6 +2104,7 @@ setInterval(() => { if (needTrack && !document.hidden) pullTrack(); needTrack = 
 setInterval(() => { if (needChamp && !document.hidden) pullChamp(); needChamp = false; }, 2500);
 setInterval(() => { if (needRec && !document.hidden) pullRec(); needRec = false; }, 2000);
 setInterval(() => { if (needUdp && !document.hidden) pullUdp(); needUdp = false; }, 2000);
+setInterval(() => { if (needErg && !document.hidden) pullErg(); needErg = false; }, 5000);
 setInterval(renderConn, 1000);
 // Bildschirm anlassen (Handy neben dem Stream). Braucht eine erste Beruehrung.
 let wl = null;

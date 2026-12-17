@@ -13,6 +13,7 @@
 #include "access_guard.h"
 #include "cam_keys.h"
 #include "constants.h"
+#include "ergebnisse.h"
 #include "highlights.h"
 #include "http_server.h"
 #include "obs_link.h"
@@ -109,11 +110,14 @@ public:
     ObsLink& obs() { return m_obs; }
     /// Befehle aus dem Twitch-Chat, ab 0.3.6.
     TwitchChat& twitch() { return m_twitch; }
+    const Ergebnisse& ergebnisse() const { return m_ergebnisse; }
     static constexpr double CHAT_ANZEIGE_SEK = 15.0;
     int streamClients() const { return m_sse.clientCount(); }
 
 signals:
     void runningChanged(bool running);
+    /// Ein Rennen ist zu Ende und liegt in data\ergebnisse (das Bild dazu: app/ergebnis_karte.h).
+    void ergebnisDa(const QString& id);
     /// Nach jedem eingearbeiteten UDP-Paket (fuer den Takt des HUD).
     void packetReceived();
     /// Settings oder Regie wurden geaendert (HTTP oder direkt).
@@ -143,6 +147,7 @@ private:
     HttpResponse apiPresets(const HttpRequest& req);
     HttpResponse apiLayouts(const HttpRequest& req);
     HttpResponse apiChampPoints(const HttpRequest& req);
+    HttpResponse apiErgebnis(const HttpRequest& req);
     HttpResponse apiObs(const HttpRequest& req, const AccessGuard::Result& zugang);
     HttpResponse apiDesigns(const HttpRequest& req, const AccessGuard::Result& zugang);
     /// Farben des aktiven Designs als CSS-Variablen (haengt an /static/css/core.css).
@@ -173,6 +178,7 @@ private:
     ObsLink m_obs;
     EventChannel m_obsChannel;
     TwitchChat m_twitch;
+    Ergebnisse m_ergebnisse;
     QString m_autokamText;
     QString m_chatWas;                       // "wm" | "reifen"
     double m_chatBis = 0.0;

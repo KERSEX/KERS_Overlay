@@ -87,6 +87,7 @@ KersServer::KersServer(const QString& dataDir, const QString& builtinTracks, QOb
     , m_sse([this] { return livePayload(); }, [this] { return m_state->lastPacketTime(); }, [this] { return now(); })
     , m_obs(QDir(dataDir).filePath(QStringLiteral("obs.json")))
     , m_twitch(QDir(dataDir).filePath(QStringLiteral("twitch.json")))
+    , m_ergebnisse(dataDir)
 {
     m_state = std::make_unique<RaceState>(m_settings, m_tracks);
     m_state->setClock(m_clock);
@@ -351,6 +352,9 @@ void KersServer::feedPacket(const QByteArray& data)
         if (const QList<Highlights::Ereignis> clip = m_highlights.faellig(now()); !clip.isEmpty())
             clipSichern(clip);
     }
+    if (h.packetId == 8)
+        if (const QString id = m_ergebnisse.aufnehmen(*m_state, m_settings.champPath()); !id.isEmpty())
+            emit ergebnisDa(id);
     emit packetReceived();
 }
 

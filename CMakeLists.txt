@@ -42,6 +42,7 @@ qt_add_executable(KERS_Subsystems WIN32
     src/app/server_control.cpp
     src/app/local_link.cpp
     src/app/auto_kamera.cpp
+    src/app/ergebnis_karte.cpp
     src/app/log_view.cpp
     src/app/updater.cpp
     src/app/subsystems_panel.cpp

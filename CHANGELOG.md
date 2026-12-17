@@ -12,6 +12,12 @@
   Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
   Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter
   *OBS › Highlights*. Siehe [OBS](README.md#obs).
+* **Rennergebnis als Bild:** liegt nach der Zielflagge in `data\ergebnisse`, in der Regie gibt es
+  dazu das Modul *Ergebnis*.
+* **WM-Punkte mit einem Klick:** In `/settings` unter *WM-Stand › Rennen übernehmen* Punkte prüfen,
+  bei Bedarf ändern und in die WM-Datei eintragen, mit Sicherung und ohne doppeltes Zählen.
+* **Sprint erkannt:** Im Kopf steht „Sprint“, und der WM-Stand rechnet mit 8 bis 1 statt 25 bis 1
+  Punkten. Das Hauptrennen heißt „Rennen“ statt „Rennen 2“.
 * **Automatische Kamera:** Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die
   spannendste Szene. Einschalten in der Regie im Modul *Kamera-Tipp*. Siehe
   [Bedienung im Browser](README.md#bedienung-im-browser).

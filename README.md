@@ -112,6 +112,12 @@ Läuft der Server, erreichst du diese Seiten unter `http://localhost:5100`
 | `/regie_old` | Alte Regie bis 0.3.3: Charts, WM-Stand, Battle- und Hotlap-Boxen von Hand ein- und ausblenden |
 | `/settings_old` | Alte Einstellungen bis 0.3.3: Design, Branding, Farben, Deckkraft, Bausteine, Layout, WM-Punkte, OBS |
 
+**Ergebnis und WM-Punkte (ab 0.3.6).** Nach der Zielflagge legt KERS das Rennergebnis als Bild in
+`data\ergebnisse` ab, in den Farben und mit dem Logo deines HUD. Du findest es auch in der Regie im
+Modul *Ergebnis* und kannst es von dort teilen. Die Punkte trägst du in `/settings` unter
+*WM-Stand › Rennen übernehmen* in deine WM-Datei ein: Rennen wählen, Zahlen prüfen oder ändern,
+**Punkte übernehmen**. Vorher sichert KERS die Datei als `.bak`, und jedes Rennen zählt nur einmal.
+
 **Kamera im Spiel umschalten.** Als Zuschauer wechselst du die Kamera mit einem Tipp auf einen
 Fahrer in der Regie: KERS drückt dafür am PC die Taste des Spiels. Im Modul *Kamera-Tipp* gibt es
 dazu **Automatik** (ab 0.3.6): KERS schaltet von selbst auf die spannendste Szene, also Kämpfe und

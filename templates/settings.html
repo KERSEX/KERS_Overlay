@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.17 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.18 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -107,6 +107,7 @@ input[type="color"] { width: 50px; height: 32px; padding: 2px; background: var(-
 .lst > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--void); } .lst > div:nth-child(even) { background: var(--alt); } .lst .nm { flex: 1; min-width: 0; font-weight: 700; } .lst small { display: block; color: var(--dim); font-weight: 400; }
 .band { flex: none; width: 40px; height: 24px; background: var(--key); } .tag { font-weight: 700; font-size: 13px; color: var(--dim); background: var(--key); padding: 1px 9px; white-space: nowrap; } .tag.own { color: #0b0c10; background: #fff; } .tag.run { color: #0b0c10; background: var(--green); }
 .np { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; } .np-z { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; } .np-z .inp { width: 100%; }
+.wmp label { display: grid; grid-template-columns: 34px minmax(0, 1fr) 56px 76px 56px; gap: 10px; align-items: center; padding: 6px 14px; border-top: 1px solid var(--void); } .wmp label:nth-child(even) { background: var(--alt); } .wmp .pl, .wmp .alt { color: var(--dim); text-align: right; } .wmp .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wmp .neu { font-weight: 700; text-align: right; } .wmp input { width: 100%; min-height: 34px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; } .wmp input:disabled { opacity: .4; }
 .pts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; padding: 10px 14px 0; } .pts label { display: flex; align-items: center; gap: 6px; color: var(--dim); } .pts input { width: 100%; min-height: 34px; padding: 2px 8px; text-align: right; background: var(--void); border: 1px solid #454652; }
 .logobtn { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 14px 4px 8px; background: var(--void); border: 1px solid #454652; max-width: 300px; } .logobtn img { height: 28px; max-width: 90px; object-fit: contain; }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; } .lgrid button { background: var(--pos); overflow: hidden; text-align: center; padding-bottom: 8px; } .lgrid button.on { outline: 3px solid #fff; outline-offset: -3px; } .lgrid .tw { height: 72px; display: grid; place-items: center; background: linear-gradient(90deg, #16161e, #2a2a34); margin-bottom: 6px; } .lgrid .tw img { max-height: 52px; max-width: 90%; } .lgrid small { color: var(--dim); display: block; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -283,7 +284,8 @@ const SECTIONS = [
     { t: "Datei und Anzeige", items: [
       { t: "custom", c: "champfile", k: "champ_file", l: "Datei", s: "wm datei json championship" },
       { k: "champ_view", t: "seg", o: [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "im Wechsel"]], l: "Anzeige", h: "Im Wechsel: alle acht Sekunden." } ] },
-    { t: "Punkte pro Platz", c: "points", s: "punkte points system", lead: "Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1." } ] },
+    { t: "Punkte pro Platz", c: "points", s: "punkte points system", lead: "Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Im Sprint zählen 8 bis 1 Punkt." },
+    { t: "Rennen übernehmen", c: "rennen", s: "ergebnis rennen punkte übernehmen eintragen wm karte bild", lead: "Punkte eines Rennens in die gewählte Datei eintragen. Die Zahlen lassen sich vorher ändern, zum Beispiel nach einer Strafe." } ] },
   { id: "kamera", name: "Kamera-Tasten", kacheln: [
     { t: "Kamera per Tipp", lead: "Ein Tipp in der Regie drückt im Spiel die Taste für diesen Fahrer: 1 bis 0 für P1 bis P10, Shift dazu für P11 bis P20. Gedrückt wird am PC mit KERS, im Fenster, das vorne ist.", items: [
       { k: "camkeys", t: "bool", l: "Kamera per Tipp erlauben", h: "Aus: niemand kann über die Regie die Kamera wechseln." },
@@ -308,7 +310,7 @@ const SECTIONS = [
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
-let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, TW = null, EMS = null, EM_FEHLER = "";
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, TW = null, RENN = null, EMS = null, EM_FEHLER = "";
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
@@ -362,6 +364,7 @@ function save(patch, delay, keepPreset) {
     } catch (e) { flash("Nicht gespeichert: " + e.message, true); }
     saveTimer = 0;
     refresh();
+    if ("champ_file" in body) loadPoints();               // erst jetzt liest der Server die neue Datei
   }, delay ?? 250);
   refresh();
 }
@@ -660,6 +663,27 @@ C.points = el => {
   const n = el.querySelector("#ptsNote");
   if (!n._fix) n.textContent = eigen ? "Eigene Punkte aktiv." : "Es gelten die Standard-Punkte.";
 };
+/* ── Rennen uebernehmen: Punkte pruefen, dann in die WM-Datei ── */
+/** "2026-12-03_210512_Imola_Rennen" -> "Imola, Rennen, 03.12.2026 21:05" */
+const rennName = id => { const [d, u, ort, typ] = id.split("_"); return typ ? `${ort}, ${typ}, ${d.split("-").reverse().join(".")} ${u.slice(0, 2)}:${u.slice(2, 4)}` : id; };
+C.rennen = el => {
+  once(el, `<div class="row" style="padding-bottom:10px"><select class="inp" id="rennSel" aria-label="Rennen" style="flex:1"></select><a class="key" id="rennBild" target="_blank" rel="noopener" hidden>Bild</a></div>`
+    + `<div class="wmp" data-wmp></div><p class="note" id="rennFehlt" style="padding:8px 14px 0"></p><div class="row"><button type="button" class="key on" data-rennsave>Punkte übernehmen</button><span class="note" id="rennNote"></span></div>`);
+  if (!RENN) return;
+  const W = RENN.wm || {}, L = W.fahrer || [], fuer = [RENN.id, W.datei, W.gewertet].join();
+  if (el._fuer === fuer && document.activeElement.matches("[data-wm]")) return;   // beim Tippen nicht neu bauen
+  el._fuer = fuer;
+  const sel = el.querySelector("#rennSel"), bild = el.querySelector("#rennBild"), btn = el.querySelector("[data-rennsave]"), note = el.querySelector("#rennNote");
+  setHtml(sel, RENN.liste.length ? RENN.liste.map(id => `<option value="${esc(id)}">${esc(rennName(id))}</option>`).join("") : `<option value="">Noch kein Rennen gefahren</option>`);
+  if (document.activeElement !== sel) sel.value = RENN.id;
+  bild.hidden = !RENN.bild; bild.href = `/ergebnis/${encodeURIComponent(RENN.id)}.png`;
+  setHtml(el.querySelector("[data-wmp]"), L.map((f, i) => `<label><span class="pl">${f.platz || "–"}</span><span class="nm">${esc(f.name)}</span><span class="alt">${f.bisher}</span>`
+    + `<input type="number" min="-100" max="100" step="1" inputmode="numeric" data-wm="${i}" value="${W.gewertet ? 0 : f.punkte}"${W.gewertet ? " disabled" : ""} aria-label="Punkte für ${esc(f.name)}"><span class="neu" data-neu>${f.bisher + (W.gewertet ? 0 : f.punkte)}</span></label>`).join(""));
+  const fehlt = (W.fehlt || []).filter(f => f.punkte > 0);
+  el.querySelector("#rennFehlt").textContent = fehlt.length ? `Nicht in ${W.datei}, also ohne Punkte: ${fehlt.map(f => `P${f.platz} ${f.name}`).join(", ")}. Passt der Name nicht, in der Datei „in_game_name“ eintragen.` : "";
+  btn.hidden = !L.length; btn.disabled = !!W.gewertet;
+  if (!note._fix) note.textContent = W.gewertet ? `Steht schon in ${W.datei}.` : L.length ? `Schreibt in ${W.datei}, vorher Kopie als .bak.` : RENN.id ? `In ${W.datei} stehen keine Fahrer.` : "Nach der Zielflagge steht das Rennen hier.";
+};
 /* ── Nameplate: freie Zeilen Rolle / Name ── */
 C.nameplate = el => {
   const L = Array.isArray(S.nameplate) ? S.nameplate : [];
@@ -895,6 +919,13 @@ document.addEventListener("click", async e => {
     } catch (er) { note.textContent = er.message; }
     return;
   }
+  if (t.closest("[data-rennsave]")) {
+    const n = $("#rennNote"), punkte = {};
+    document.querySelectorAll("[data-wm]").forEach(inp => { punkte[RENN.wm.fahrer[+inp.dataset.wm].name] = Number(inp.value); });
+    try { RENN = await api("/api/ergebnis", { id: RENN.id, datei: RENN.wm.datei, punkte }); n._fix = false; flash(); }
+    catch (er) { n.textContent = er.message; n._fix = true; }
+    return loadPoints();
+  }
   if (t.closest("[data-ptsave]") || t.closest("[data-ptstd]")) {
     let ps = null;
     if (t.closest("[data-ptsave]")) {
@@ -993,6 +1024,7 @@ document.addEventListener("input", e => {
     if (!Number.isNaN(v)) laySetze(aktTeil, { [lay]: v }, 120);
     return;
   }
+  if (el.dataset && el.dataset.wm !== undefined) { el.parentNode.querySelector("[data-neu]").textContent = RENN.wm.fahrer[+el.dataset.wm].bisher + (Number(el.value) || 0); return; }
   const k = el.dataset && el.dataset.k;
   if (!k || el.tagName === "SELECT") return;
   if (el.type === "range" || el.type === "number") { const v = parseFloat(el.value); if (!Number.isNaN(v)) save({ [k]: v }, el.type === "range" ? 60 : 400); return; }
@@ -1007,14 +1039,16 @@ document.addEventListener("change", e => {
   }
   if (el.id === "twPause") return twSenden({ pause: parseInt(el.value, 10) || 0 });
   if (el.id === "designSel") return save({ design: el.value });
-  if (el.id === "champSel") { save({ champ_file: el.value }); return loadPoints(); }
+  if (el.id === "champSel") return save({ champ_file: el.value }, 0);
+  if (el.id === "rennSel") { $("#rennNote")._fix = false; return loadRennen(el.value); }
   if (el.tagName === "SELECT" && el.dataset.k) save({ [el.dataset.k]: el.hasAttribute("data-num") ? Number(el.value) : el.value });
 });
 addEventListener("hashchange", () => zeigeSec(location.hash.slice(1), true));
 
 /* ═══ Laden ═══════════════════════════════════════════════════════════════ */
 const get = (url, fallback) => api(url).catch(() => fallback);
-async function loadPoints() { PTS = await get("/api/championship", null); refresh(); }
+async function loadPoints() { PTS = await get("/api/championship", null); refresh(); loadRennen(); }
+async function loadRennen(id) { RENN = await get("/api/ergebnis?id=" + encodeURIComponent(id === undefined ? (RENN && RENN.id) || "" : id), RENN); renderCustom(); }
 async function loadUdp() { UDP = await get("/api/udp", UDP); renderCustom(); }
 async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = await get("/api/obs", null); renderCustom(); }
 (async () => {
@@ -1029,12 +1063,13 @@ async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = awa
   loadUdp();
   loadTwitch();
   loadEinmessen();
+  loadRennen();
 })();
 // Andere Geraete aendern mit: alle 3 s abgleichen - nicht waehrend eigener Aenderungen.
 setInterval(async () => {
   if (saveTimer || teilZug || Date.now() - lastEdit < 2000 || document.hidden) return;
   const s = await get("/api/settings", null);
-  if (s && !saveTimer && !teilZug && !same(s, S)) { S = s; refresh(); }
+  if (s && !saveTimer && !teilZug && !same(s, S)) { const wm = s.champ_file !== S.champ_file; S = s; refresh(); if (wm) loadPoints(); }
 }, 3000);
 setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Strecken, Logos, WM-Dateien
   if (document.hidden) return;
@@ -1043,6 +1078,7 @@ setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Str
   renderCustom();
 }, 15000);
 setInterval(() => { if (!document.hidden) loadObs(); }, 5000);
+setInterval(() => { if (!document.hidden && aktSec === "wm") loadRennen(); }, 5000);
 setInterval(() => { if (!document.hidden) loadUdp(); }, 2000);
 setInterval(() => { if (!document.hidden && aktSec === "twitch") loadTwitch(); }, 2000);
 setInterval(() => { if (!document.hidden && aktSec === "strecken") loadEinmessen(); }, 1000);

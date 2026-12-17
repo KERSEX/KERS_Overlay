@@ -83,6 +83,7 @@ struct SessionInfo {
     double fastest_lap_time = 0;
     QString fastest_lap_driver;
     bool is_quali = false;
+    bool is_sprint = false;
     int time_left = 0;
     int formula = 0;
     QString formula_name = QStringLiteral("F1");
@@ -93,6 +94,7 @@ struct SessionInfo {
     QJsonArray marshal_zones;
     QJsonArray forecast;
 
+    bool isRace() const { return type >= 15 && type <= 17; }
     QJsonObject toJson() const;
 };
 
@@ -149,6 +151,7 @@ public:
     const QHash<QString, double>& lastQuali() const { return m_lastQuali; }
     const QSet<int>& validParticipants() const { return m_valid; }
     int playerIndex() const { return m_playerIdx; }
+    uint64_t sessionUid() const { return m_lastUid; }
     int rxFormat() const { return m_rxFormat; }
     double lastPacketTime() const { return m_lastPacketTime; }
     bool connected() const;

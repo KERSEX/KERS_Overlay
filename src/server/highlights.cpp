@@ -19,7 +19,7 @@ constexpr double STEHT_KMH = 40.0;        // ... und so langsam danach (keine Ku
 constexpr double EBENBUERTIG = 0.6;       // langsamer war der Ueberholte: Dreher oder Havarist, kein Duell
 constexpr double UNFALL_SEK = 15.0;       // so lange erklaert ein Unfall, was danach passiert
 
-bool rennen(const RaceState& st) { return st.session().type >= 15 && st.session().type <= 17; }
+bool rennen(const RaceState& st) { return st.session().isRace(); }
 
 }  // namespace
 

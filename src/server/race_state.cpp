@@ -364,7 +364,12 @@ void RaceState::handleSession(const QByteArray& d)
     m_session.track_known = m_tracks.eintrag(trackId) != nullptr;
     m_session.track_length = trackLength;
     m_session.type = sessionType;
-    m_session.type_name = sessionTypeName(sessionType);
+    // Ablauf des Wochenendes: 12 Session-Typen ab +704. Folgt auf ein Rennen (15) noch das
+    // Hauptrennen (16), ist es der Sprint (Imola 3.12.: [13, 15, 8, 16]).
+    m_session.is_sprint = false;
+    for (int k = 0; k < 12 && sessionType == 15; ++k)
+        m_session.is_sprint = m_session.is_sprint || u8(d, base + 704 + k) == 16;
+    m_session.type_name = m_session.is_sprint ? QStringLiteral("Sprint") : sessionTypeName(sessionType);
     m_session.weather = weather;
     m_session.weather_name = weatherName(weather);
     m_session.weather_emoji = weatherEmoji(weather);

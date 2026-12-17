@@ -49,7 +49,8 @@ die EXE samt SHA-256 in `dist\` ab.
 src/server/     UDP-Parser, Rennzustand, HTTP/SSE-Server, Routen, Recorder,
                 Kamera-Tasten, Streckenkonturen, Settings
 src/hud/        Theme, Modelle, Bausteine, Datenstrom, HUD- und OBS-Fenster
-src/app/        main.cpp, Schaltbrett, Tray, Updater, Log-Fenster, automatische Kamera
+src/app/        main.cpp, Schaltbrett, Tray, Updater, Log-Fenster, automatische Kamera,
+                Ergebnis-Karte
 src/common/     Pfade (data\), JSON-Dateien, Log, hud_state.json
 hud/qml/        die Overlay-Szene (QML), in die EXE eingebettet
 designs/        die eingebauten Designs KERS und F1 TV

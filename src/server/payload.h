@@ -17,6 +17,10 @@ QJsonObject buildLivePayload(const RaceState& st, const QJsonObject& settings, c
 /// ("teams") und eigener Punkteliste ("points_system" in der Datei).
 QJsonObject calculateChampionship(const RaceState& st, const QString& champPath);
 
+/// Welcher Name aus dem Spiel gehoert zu einem Fahrer der WM-Datei? Erst in_game_name, dann
+/// name, dann Teilstring. Leer = keiner davon.
+QString wmName(const QJsonObject& fahrer, const QStringList& namen);
+
 /// "points_system" einer WM-Datei lesen: Position -> Punkte. Leer = Standard.
 QMap<int, double> pointsSystem(const QJsonObject& cfg);
 

@@ -151,7 +151,7 @@ QString sessionTypeName(int t)
     case 13: return QStringLiteral("Short SQ");
     case 14: return QStringLiteral("OSSQ");
     case 15: return QStringLiteral("Rennen");
-    case 16: return QStringLiteral("Rennen 2");
+    case 16: return QStringLiteral("Rennen");        // das Hauptrennen am Sprint-Wochenende
     case 17: return QStringLiteral("Rennen 3");
     case 18: return QStringLiteral("Zeitrennen");
     default: return QStringLiteral("Unbekannt");
@@ -234,8 +234,10 @@ bool isLayoutTeil(const QString& key)
 
 const QStringList MAP_CORNERS = {"tc", "tr", "rc", "bl", "bc", "br"};
 
-int championshipPoints(int position)
+int championshipPoints(int position, bool sprint)
 {
+    if (sprint)
+        return position >= 1 && position <= 8 ? 9 - position : 0;
     static const int pts[] = {0, 25, 18, 15, 12, 10, 8, 6, 4, 2, 1};
     return (position >= 1 && position <= 10) ? pts[position] : 0;
 }

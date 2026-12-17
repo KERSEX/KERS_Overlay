@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.11 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.12 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1357,11 +1357,16 @@ mod("ergebnis", {
   mount() { pullErg(); },
   render(i) {
     needErg = true;
-    const e = (ERG && ERG.ergebnis) || {}, L = e.fahrer || [];
+    const e = (ERG && ERG.ergebnis) || {}, L = e.fahrer || [], D = (ERG && ERG.discord) || {};
     if (!L.length) return setHtml(i.body, `<div class="leer" style="padding:12px">${ERG ? "Nach der Zielflagge steht hier das Ergebnis." : "Lade …"}</div>`);
-    setHtml(i.body, `<div class="keys" style="padding:10px 12px">${ERG.bild ? `<a class="key" href="/ergebnis/${encodeURIComponent(ERG.id)}.png" target="_blank" rel="noopener">Bild öffnen</a>` : ""}<a class="key" href="/settings#wm">In die WM</a></div>`
-      + `<p class="hint" style="margin:0 12px 8px">${esc(e.strecke)}, ${esc(e.typ)}, ${ERG.id.slice(0, 10).split("-").reverse().join(".")}${ERG.wm && ERG.wm.gewertet ? ", in der WM eingetragen" : ""}</p>`
+    setHtml(i.body, `<div class="keys" style="padding:10px 12px">${ERG.bild ? `<a class="key" href="/ergebnis/${encodeURIComponent(ERG.id)}.png" target="_blank" rel="noopener">Bild öffnen</a>` : ""}<a class="key" href="/settings#wm">In die WM</a>${D.eingerichtet ? `<button type="button" class="key${isArmed("discord") ? " arm" : ""}" data-act="discord"${D.laeuft ? " disabled" : ""}>${isArmed("discord") ? "Wirklich senden?" : "An Discord"}</button>` : ""}</div>`
+      + `<p class="hint" style="margin:0 12px 8px">${esc(e.strecke)}, ${esc(e.typ)}, ${ERG.id.slice(0, 10).split("-").reverse().join(".")}${ERG.wm && ERG.wm.gewertet ? ", in der WM eingetragen" : ""}${D.meldung && D.id === ERG.id ? ". " + esc(D.meldung) : ""}</p>`
       + L.map(f => `<div class="li" style="--t:${teamColor(f.team)}"><span class="p">${f.position}</span><span class="n">${esc(f.name)}</span><span class="v">${f.status === 3 ? `<b>${f.wertung}</b>` : f.status === 5 ? "DSQ" : "DNF"}</span></div>`).join(""));
+  },
+  async act(i, a) {   // zweimal tippen: es geht in einen Kanal, den andere lesen
+    if (a !== "discord" || !arm("discord")) return;
+    try { ERG.discord = await api("/api/discord", { senden: ERG.id }); } catch (e) { toast(e.message, true); }
+    schedule(); setTimeout(pullErg, 1500);
   },
 });
 

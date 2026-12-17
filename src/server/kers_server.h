@@ -13,6 +13,7 @@
 #include "access_guard.h"
 #include "cam_keys.h"
 #include "constants.h"
+#include "discord.h"
 #include "ergebnisse.h"
 #include "highlights.h"
 #include "http_server.h"
@@ -111,6 +112,7 @@ public:
     /// Befehle aus dem Twitch-Chat, ab 0.3.6.
     TwitchChat& twitch() { return m_twitch; }
     const Ergebnisse& ergebnisse() const { return m_ergebnisse; }
+    Discord& discord() { return m_discord; }
     static constexpr double CHAT_ANZEIGE_SEK = 15.0;
     int streamClients() const { return m_sse.clientCount(); }
 
@@ -148,6 +150,7 @@ private:
     HttpResponse apiLayouts(const HttpRequest& req);
     HttpResponse apiChampPoints(const HttpRequest& req);
     HttpResponse apiErgebnis(const HttpRequest& req);
+    HttpResponse apiDiscord(const HttpRequest& req, const AccessGuard::Result& zugang);
     HttpResponse apiObs(const HttpRequest& req, const AccessGuard::Result& zugang);
     HttpResponse apiDesigns(const HttpRequest& req, const AccessGuard::Result& zugang);
     /// Farben des aktiven Designs als CSS-Variablen (haengt an /static/css/core.css).
@@ -179,6 +182,7 @@ private:
     EventChannel m_obsChannel;
     TwitchChat m_twitch;
     Ergebnisse m_ergebnisse;
+    Discord m_discord;
     QString m_autokamText;
     QString m_chatWas;                       // "wm" | "reifen"
     double m_chatBis = 0.0;

@@ -63,7 +63,7 @@ QString Ergebnisse::aufnehmen(const RaceState& st, const QString& champPath)
             + QLatin1Char('_') + schlicht(s.track_name) + QLatin1Char('_') + schlicht(s.type_name);
     }
     const QJsonObject e{{"uid", uid}, {"strecke", s.track_name}, {"typ", s.type_name}, {"sprint", s.is_sprint},
-                        {"runden", s.total_laps}, {"fahrer", fahrer}};
+                        {"runden", s.total_laps}, {"fahrer", fahrer}, {"strafen", st.strafen()}};
     if (!QDir().mkpath(m_ordner) || !json::writeObject(m_ordner + QLatin1Char('/') + m_id + QStringLiteral(".json"), e)) {
         qWarning().noquote() << "[ERGEBNIS] nicht schreibbar:" << QDir::toNativeSeparators(m_ordner);
         return {};
@@ -124,6 +124,65 @@ QJsonObject wmVorschau(const QJsonObject& ergebnis, const QJsonObject& wm)
         if (!gefunden.contains(n))
             fehlt.append(QJsonObject{{"name", n}, {"platz", zeilen[n].value("position")}, {"punkte", punkteFuer(zeilen[n], eigene, sprint)}});
     return {{"gewertet", wm.value("gewertet").toArray().contains(ergebnis.value("uid"))}, {"fahrer", liste}, {"fehlt", fehlt}};
+}
+
+QJsonObject discordEmbed(const QString& id, const QJsonObject& ergebnis, const QJsonObject& wm)
+{
+    // Namen kommen von fremden Spielern: jedes Sonderzeichen entschaerfen, sonst baut ein Name
+    // einen Link oder macht den Rest kursiv (leon_bork ... basti_R3AP).
+    const auto sicher = [](const QString& s) {
+        QString r;
+        for (const QChar c : s) {
+            if (c.unicode() < 128 && c.isPrint() && !c.isLetterOrNumber() && c != QLatin1Char(' '))
+                r += QLatin1Char('\\');
+            r += c;
+        }
+        return r;
+    };
+    QStringList zeilen;
+    if (wm.value("gewertet").toArray().contains(ergebnis.value("uid"))) {
+        QList<QPair<double, QString>> stand;
+        for (const QJsonValue& v : wm.value("drivers").toArray())
+            stand.append({py::toFloat(v.toObject().value("base_points")).value_or(0), v.toObject().value("name").toString()});
+        std::stable_sort(stand.begin(), stand.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        zeilen << QStringLiteral("**WM-Stand**");
+        for (int i = 0; i < stand.size(); ++i)
+            zeilen << QStringLiteral("%1. %2: %3").arg(QString::number(i + 1), sicher(stand.at(i).second), QString::number(stand.at(i).first));
+        zeilen << QString();
+    }
+    // Je Fahrer: gleiche Strafen zusammen, "3 s zu viele Verwarnungen (Rd. 10, 29, 31)"
+    QStringList fahrer;
+    QHash<QString, QStringList> was;
+    QHash<QString, QStringList> runden;
+    for (const QJsonValue& v : ergebnis.value("strafen").toArray()) {
+        const QJsonObject s = v.toObject();
+        const QString f = s.value("fahrer").toString(), w = (s.value("strafe").toString() + QLatin1Char(' ') + s.value("grund").toString()).trimmed();
+        if (!fahrer.contains(f))
+            fahrer << f;
+        if (!was[f].contains(w))
+            was[f] << w;
+        runden[f + QLatin1Char('\n') + w] << QString::number(s.value("runde").toInt());
+    }
+    if (!fahrer.isEmpty())
+        zeilen << QStringLiteral("**Strafen**");
+    for (const QString& f : std::as_const(fahrer)) {
+        QStringList teile;
+        for (const QString& w : std::as_const(was[f]))
+            teile << QStringLiteral("%1 (Rd. %2)").arg(w, runden[f + QLatin1Char('\n') + w].join(QStringLiteral(", ")));
+        zeilen << QStringLiteral("%1: %2").arg(sicher(f), teile.join(QStringLiteral(", ")));
+    }
+    // Discord nimmt 4096 Zeichen; lieber ganze Zeilen weglassen als mitten im Wort enden
+    QString text;
+    for (const QString& z : std::as_const(zeilen)) {
+        if (text.size() + z.size() > 4000) {
+            text += QStringLiteral("…");
+            break;
+        }
+        text += z + QLatin1Char('\n');
+    }
+    const QStringList t = id.left(10).split(QLatin1Char('-'));
+    return {{"title", QStringLiteral("%1, %2, %3").arg(ergebnis.value("strecke").toString(), ergebnis.value("typ").toString(), QStringList(t.crbegin(), t.crend()).join(QLatin1Char('.')))},
+            {"description", text.trimmed()}};
 }
 
 QString wmEintragen(QJsonObject& wm, const QString& uid, const QJsonObject& punkte)

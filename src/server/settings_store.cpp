@@ -24,7 +24,7 @@ const char* const kChampDefault = "championship.json";
 // Eigene Dateien im Datenordner, die keine WM-Staende sind (access/obs ab 0.3.1).
 const QStringList kChampHidden = {"overlay_settings.json", "presets.json", "layouts.json", "tracks.json",
                                   "hud_state.json",        "access.json",  "obs.json",     "udp.json",
-                                  "twitch.json",          "boxen.json"};
+                                  "twitch.json",          "boxen.json",   "discord.json"};
 
 const QStringList& camTasten()
 {

@@ -236,6 +236,7 @@ void RaceState::sessionWechsel()
     m_session.fastest_lap_time = 0.0;
     m_session.fastest_lap_driver.clear();
     m_raceControl.clear();
+    m_strafen = QJsonArray();
     m_finalLapGemeldet = false;
     m_carPos.clear();
     m_carMotion.clear();
@@ -875,6 +876,13 @@ void RaceState::handleEvent(const QByteArray& d)
             if (penType == 4 && penTime > 0)
                 label += QStringLiteral(" +%1s").arg(penTime);
             pushRc(QStringLiteral("penalty"), QStringLiteral("%1: %2").arg(name, label));
+            if (penType <= 2 || penType == 4 || penType == 6)
+                m_strafen.append(QJsonObject{{"runde", u8(d, b + 5)}, {"fahrer", name},
+                                             {"strafe", penType == 4   ? QStringLiteral("%1 s").arg(penTime)
+                                                        : penType == 1 ? QStringLiteral("%1 s Stop & Go").arg(STOPGO_SEK)
+                                                        : penType == 0 ? QStringLiteral("Durchfahrtsstrafe")
+                                                                       : label},
+                                             {"grund", penaltyGrund(u8(d, b + 1))}});
         }
     } else if (code == QLatin1String("DRSE")) {
         pushRc(QStringLiteral("mom"), m_session.formula == 13 ? QStringLiteral("MOM / OVERRIDE AKTIV") : QStringLiteral("DRS AKTIV"));

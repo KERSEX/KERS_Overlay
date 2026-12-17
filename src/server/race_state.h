@@ -153,6 +153,8 @@ public:
     const QSet<int>& validParticipants() const { return m_valid; }
     int playerIndex() const { return m_playerIdx; }
     uint64_t sessionUid() const { return m_lastUid; }
+    /// Strafen dieser Session (ohne Verwarnungen): [{runde, fahrer, strafe, grund}]
+    const QJsonArray& strafen() const { return m_strafen; }
     int rxFormat() const { return m_rxFormat; }
     double lastPacketTime() const { return m_lastPacketTime; }
     bool connected() const;
@@ -204,6 +206,7 @@ private:
     int m_playerIdx = 0;
     QList<RaceControlMsg> m_raceControl;
     int m_rcId = 0;
+    QJsonArray m_strafen;                      // m_raceControl vergisst die aeltesten
     bool m_finalLapGemeldet = false;           // "FINAL LAP" einmal je Session
     QHash<QString, double> m_lastQuali;
     QHash<int, QPointF> m_carPos;

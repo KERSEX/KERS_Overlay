@@ -12,6 +12,7 @@ qt_add_library(kers_server STATIC
     twitch_chat.cpp
     highlights.cpp
     ergebnisse.cpp
+    discord.cpp
     pit_loss.cpp
     sse_hub.cpp
     recorder.cpp

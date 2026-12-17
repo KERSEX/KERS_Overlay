@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.6 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.7 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -139,7 +139,7 @@ body.edit .th .tools { display: none; }
 .keys { display: flex; flex-wrap: wrap; gap: 5px 3px; }
 .mini { min-height: 22px; padding: 0 9px; background: var(--key); color: #fff; font-weight: 600; font-size: 13px; white-space: nowrap; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
 .mini.on { background: #fff; color: #0b0c10; }
-.seg { display: flex; gap: 3px; }
+.seg { display: flex; flex-wrap: wrap; gap: 3px; }
 .seg button { flex: 1; min-height: 38px; padding: 0 12px; background: var(--key); color: var(--dim); font-weight: 700; font-size: 15px; white-space: nowrap; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .seg button.on { background: #fff; color: #0b0c10; }
 .seg.small button { min-height: 22px; font-size: 13px; padding: 0 9px; }
@@ -1154,7 +1154,7 @@ mod("einblendungen", {
   desc: "Was im Sendebild steht: Verlaufs-Chart, Battles, Hotlap, WM-Stand, Nameplate.",
   render(i) {
     const R = D.regie || {};
-    setHtml(i.body, `<div class="lbl">Verlaufs-Chart</div>` + seg("chart", [["none", "Aus"], ["pos", "Positionen"], ["gap", "Gap"], ["lap", "Runden"]], R.chart || "none")
+    setHtml(i.body, `<div class="lbl">Verlaufs-Chart</div>` + seg("chart", [["none", "Aus"], ["pos", "Positionen"], ["gap", "Gap"], ["lap", "Runden"], ["reifen", "Reifen"]], R.chart || "none")
       + `<div class="lbl">Im Bild</div><div class="keys">`
       + [["battles", "Battles"], ["hotlap", "Hotlap"], ["champ", "WM-Stand"], ["nameplate", "Nameplate"]].map(([k, l]) => `<button type="button" class="key${R[k] ? " on" : ""}" data-regie="${k}" aria-pressed="${!!R[k]}">${l}</button>`).join("")
       + `</div><div class="lbl">WM-Stand zeigt</div>` + seg("champview", [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "Wechsel"]], D.settings.champ_view || "drivers")

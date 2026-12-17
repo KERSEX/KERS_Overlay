@@ -88,7 +88,7 @@ bool GzipWriter::close()
 // ── Recorder ─────────────────────────────────────────────────────────────────
 const QSet<int>& Recorder::parsedPids()
 {
-    static const QSet<int> p = {0, 1, 2, 3, 4, 6, 7, 8, 10, 15, 16};
+    static const QSet<int> p = {0, 1, 2, 3, 4, 6, 7, 8, 10, 11, 15, 16};
     return p;
 }
 

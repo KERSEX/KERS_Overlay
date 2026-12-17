@@ -22,11 +22,48 @@ function resolveColor(v) {
   _colorCache[v] = c; return c;
 }
 
+/* Reifen: ein Balken je Stint, aus der Regie oder mit !reifen im Chat. Runden wie im HUD
+   (Charts::reifenZeilen): gefahrene Runden, d.reifen = [[Mischung, letzte Runde | 0 = laeuft noch], …] */
+const REIFEN_FARBE = { S: "#E8002D", M: "#FFC906", H: "#EBEBEB", I: "#39B54A", W: "#0067FF" };
+function drawReifen(svg, session) {
+  const zeilen = [];
+  let max = Math.max(1, session.is_quali ? 0 : session.total_laps || 0);
+  lastDrivers.forEach(d => {
+    const gefahren = Math.max(0, (d.lap_num || 0) - (d.finished ? 0 : 1));
+    let von = 0;
+    const teile = (d.reifen || []).map(([m, ende]) => { const bis = Math.max(von, ende || gefahren), t = { m, von, bis }; von = bis; return t; });
+    max = Math.max(max, von);
+    if (teile.length) zeilen.push({ d, teile });
+  });
+  const r = svg.getBoundingClientRect(), W = r.width || 680, H = r.height || 600;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (!zeilen.length) { svg.innerHTML = `<text x="4" y="20" class="pc-axis">Noch keine Rundendaten</text>`; return; }
+  const zh = Math.min(32, (H - 24) / zeilen.length), x0 = 224, x = l => x0 + l / max * (W - x0 - 4), unten = zeilen.length * zh;
+  let out = "";
+  for (let l = 0, s = Math.max(1, Math.round(max / 8)); l <= max; l += s)
+    out += `<line class="pc-grid" x1="${x(l).toFixed(1)}" y1="0" x2="${x(l).toFixed(1)}" y2="${unten.toFixed(1)}"></line><text class="pc-axis" x="${x(l).toFixed(1)}" y="${(unten + 18).toFixed(1)}" text-anchor="middle">${l}</text>`;
+  zeilen.forEach(({ d, teile }, i) => {
+    const y = i * zh, m = y + zh / 2, name = d.name.length > 18 ? d.name.slice(0, 17) + "…" : d.name;
+    out += `<g${d.dnf || d.dsq ? ' opacity="0.45"' : ""}><text class="rf-pos" x="26" y="${(m + 7).toFixed(1)}" text-anchor="end">${d.position}</text>`
+      + `<rect x="36" y="${(m - 9).toFixed(1)}" width="4" height="18" style="fill:${resolveColor(teamColor(d.team))}"></rect>`
+      + `<text class="rf-t" x="48" y="${(m + 5).toFixed(1)}" fill="#fff">${esc(name)}</text>`;
+    teile.forEach(t => {
+      const a = x(t.von), b = Math.max(4, x(t.bis) - a - 2), n = t.bis - t.von, txt = b > 44 ? `${t.m} ${n}` : n;
+      out += `<rect x="${a.toFixed(1)}" y="${(m - 10).toFixed(1)}" width="${b.toFixed(1)}" height="20" rx="4" fill="${REIFEN_FARBE[t.m] || "#888"}"></rect>`;
+      if (n > 0 && b > 18) out += `<text class="rf-t" x="${(a + b / 2).toFixed(1)}" y="${(m + 5).toFixed(1)}" text-anchor="middle" fill="${t.m === "S" || t.m === "W" ? "#fff" : "#15151e"}">${esc(txt)}</text>`;
+    });
+    out += "</g>";
+  });
+  svg.innerHTML = out;
+}
+
 async function drawPosChart() {
   const svg = document.getElementById("pc-svg");
   const title = pcEl.querySelector(".pc-title");
   if (title) title.textContent = pcMode === "gap" ? "Gap-Verlauf (zum Führenden)"
-    : pcMode === "lap" ? "Rundenzeiten-Rückstand (zur schnellsten Runde)" : "Positionsverlauf";
+    : pcMode === "lap" ? "Rundenzeiten-Rückstand (zur schnellsten Runde)" : pcMode === "reifen" ? "Reifen" : "Positionsverlauf";
+  pcEl.classList.toggle("reifen", pcMode === "reifen");
+  if (pcMode === "reifen") return drawReifen(svg, lastPayload?.session || {});
   const rect = svg.getBoundingClientRect();
   const W = rect.width || 1100, H = rect.height || 560;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -97,7 +134,7 @@ async function drawPosChart() {
 /* Regie-Schalter auswerten — im Gesamt-Overlay macht das applyRegie() direkt,
    hier haengt die Seite sich in den Datenstrom (core.js pflegt KERS.regie). */
 KERS.onData(() => {
-  const want = KERS.regie.chart;   // "pos" | "gap" | "lap" | null
+  const want = KERS.regie.chart;   // "pos" | "gap" | "lap" | "reifen" | null
   if (want) {
     if (!pcOpen || pcMode !== want) { pcMode = want; pcOpen = true; pcEl.classList.add("show"); drawPosChart(); }
   } else if (pcOpen) { pcOpen = false; pcEl.classList.remove("show"); }

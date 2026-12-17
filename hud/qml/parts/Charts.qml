@@ -18,7 +18,7 @@ Item {
 
     readonly property var src: Kers.charts
 
-    visible: src.isVisible
+    visible: src.isVisible && src.mode !== "reifen"     // dafuer gibt es Reifen.qml
 
     // Zeichenflaeche innerhalb des Panels (padL/padR/padT/padB in charts.js)
     readonly property real padL: 48

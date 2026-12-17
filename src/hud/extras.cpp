@@ -494,7 +494,7 @@ Charts::Charts(DataSource* source, SharedState& shared, QObject* parent)
 {
 }
 
-void Charts::update(const QString& mode, double nowMs)
+void Charts::update(const QString& mode, double nowMs, const QJsonObject& session)
 {
     if (mode.isEmpty()) {
         set_isVisible(false);
@@ -509,11 +509,22 @@ void Charts::update(const QString& mode, double nowMs)
         set_title(QStringLiteral(u"Gap-Verlauf (zum Führenden)"));
     else if (mode == QLatin1String("lap"))
         set_title(QStringLiteral(u"Rundenzeiten-Rückstand (zur schnellsten Runde)"));
+    else if (mode == QLatin1String("reifen"))
+        set_title(QStringLiteral("Reifen"));
     else
         set_title(QStringLiteral("Positionsverlauf"));
     if (nowMs - m_pending < REDRAW_MS)
         return;
     m_pending = nowMs;
+    if (mode == QLatin1String("reifen")) {
+        int maxRunde = 0;
+        m_reifen = reifenZeilen(m_shared.lastDrivers(), session, &maxRunde);
+        set_emptyText(m_reifen.isEmpty() ? QStringLiteral("Noch keine Rundendaten") : QString());
+        set_maxLap(maxRunde);
+        m_series.clear();                 // die Linien des vorigen Charts
+        emit seriesChanged();
+        return;
+    }
     if (mode == QLatin1String("pos")) {
         if (m_source)
             m_source->get(QStringLiteral("/api/lap_positions"), [this](const QJsonObject& d) { onPositions(d); });
@@ -533,6 +544,37 @@ void Charts::update(const QString& mode, double nowMs)
     } else {
         build(lapDeltas(), meta(), true);
     }
+}
+
+QVariantList Charts::reifenZeilen(const QList<QJsonObject>& drivers, const QJsonObject& session, int* maxRunde)
+{
+    // In der Quali sagt total_laps nichts (das Spiel meldet 1).
+    int laengste = std::max(1, jb(session, "is_quali") ? 0 : ji(session, "total_laps"));
+    QVariantList out;
+    for (const QJsonObject& d : drivers) {
+        const int gefahren = std::max(0, ji(d, "lap_num") - (jb(d, "finished") ? 0 : 1));
+        QVariantList teile;
+        int von = 0;
+        for (const QJsonValue& v : d.value(QLatin1String("reifen")).toArray()) {
+            const QJsonArray satz = v.toArray();                  // [Mischung, letzte Runde | 0 = laeuft noch]
+            const QString mischung = satz.at(0).toString();
+            const int ende = satz.at(1).toInt();
+            const int bis = std::max(von, ende > 0 ? ende : gefahren);
+            teile.append(QVariantMap{{"mischung", mischung},
+                                     {"farbe", Theme::tyreColors().value(mischung, QStringLiteral("#888888"))},
+                                     {"hell", mischung != QLatin1String("S") && mischung != QLatin1String("W")},
+                                     {"von", von}, {"bis", bis}});
+            von = bis;
+        }
+        if (teile.isEmpty())
+            continue;
+        laengste = std::max(laengste, von);
+        out.append(QVariantMap{{"pos", ji(d, "position")}, {"name", js(d, "name")},
+                               {"farbe", Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff"))},
+                               {"raus", jb(d, "dnf") || jb(d, "dsq")}, {"teile", teile}});
+    }
+    *maxRunde = laengste;
+    return out;
 }
 
 void Charts::onPositions(const QJsonObject& data)

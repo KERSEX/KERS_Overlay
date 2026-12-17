@@ -73,6 +73,8 @@ public:
     /// Zeilenhoehe des Towers - identisch zu ROW_HEIGHT in static/parts/tower.js.
     static constexpr int kRowHeight = 62;
     static const QHash<QString, QString>& teamColors();
+    /// Mischung ("S", "M", ...) -> Farbe
+    static const QHash<QString, QString>& tyreColors();
 
     explicit Theme(QObject* parent = nullptr);
 

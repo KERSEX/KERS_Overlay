@@ -177,9 +177,6 @@ void LowerThird::update(const QList<QJsonObject>& drivers, int focusIndex, const
         gap = QStringLiteral("0.000");
 
     // Reifenfarben fuer Mischungen ohne eigenes Bild
-    static const QHash<QString, QString> tyreHex = {
-        {"S", "#E8002D"}, {"M", "#FFC906"}, {"H", "#EBEBEB"}, {"I", "#39B54A"}, {"W", "#0067FF"},
-    };
     QVariantList stints;
     if (m_cfg.b("strat") && !compound.isEmpty()) {
         QList<Stint> raw = m_shared.stintLen().value(ji(*d, "index"));
@@ -190,7 +187,7 @@ void LowerThird::update(const QList<QJsonObject>& drivers, int focusIndex, const
             QVariantMap m;
             m.insert("icon", istReifenIcon(s.compound) ? s.compound : QString());
             m.insert("letter", s.compound);
-            m.insert("color", tyreHex.value(s.compound, QStringLiteral("#888888")));
+            m.insert("color", Theme::tyreColors().value(s.compound, QStringLiteral("#888888")));
             m.insert("laps", s.laps);
             stints.append(m);
         }

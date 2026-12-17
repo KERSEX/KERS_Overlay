@@ -47,6 +47,8 @@ struct Driver {
     bool lap_invalid = false;
     int penalties = 0, pen_dt = 0, corner_warnings = 0, pit_stops = 0;
     QStringList stints;
+    QJsonArray reifen;                       // [[Mischung, letzte Runde], ...], 0 = laeuft noch (ab 0.3.6)
+    bool reifen_spiel = false;               // ... aus der Historie des Spiels, sonst selbst mitgeschrieben
     int lap_num = 0;
     double lap_distance = 0;
     int laps_down = 0;

@@ -213,6 +213,8 @@ QString DemoFeed::demoChart(double t)
         return QStringLiteral("gap");
     if (cycle >= 70 && cycle < 82)
         return QStringLiteral("lap");
+    if (cycle >= 82 && cycle < 97)
+        return QStringLiteral("reifen");
     return QStringLiteral("none");
 }
 
@@ -387,6 +389,12 @@ void DemoFeed::emitPayload()
         o["finished"] = false;
         o["pit_stops"] = d.stops;
         o["stints"] = QJsonArray();
+        // Gestoppt wird in Runde 12 + (index % 7) und eine Mischung weiter (siehe oben)
+        QJsonArray reifen;
+        if (d.stops)
+            reifen.append(QJsonArray{QString::fromLatin1(kCompounds[(compoundIndex(d.compound) + 2) % 3]), 12 + d.index % 7});
+        reifen.append(QJsonArray{d.compound, 0});
+        o["reifen"] = reifen;
         out.append(o);
     }
 

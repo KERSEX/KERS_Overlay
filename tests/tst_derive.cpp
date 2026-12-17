@@ -1,6 +1,7 @@
 // derive: Sektorfarben und das Stehenlassen des Quali-Ergebnisses.
 #include "demo_feed.h"
 #include "derive.h"
+#include "extras.h"
 #include "models.h"
 #include "parts.h"
 
@@ -251,6 +252,39 @@ private slots:
         QVERIFY(banner.isVisible());
         banner.leeren();
         QVERIFY(!banner.isVisible());
+    }
+
+    // Reifen-Anzeige (ab 0.3.6): Balken in gefahrenen Runden. Werte aus dem Rennen Imola 3.12.
+    void reifenZeilen()
+    {
+        auto fahrer = [](int pos, int runde, bool ziel, bool raus, const QJsonArray& reifen) {
+            return QJsonObject{{"position", pos}, {"name", QStringLiteral("F%1").arg(pos)}, {"team", "Ferrari"},
+                               {"lap_num", runde}, {"finished", ziel}, {"dnf", raus}, {"reifen", reifen}};
+        };
+        const QJsonArray mhh{QJsonArray{"M", 13}, QJsonArray{"H", 20}, QJsonArray{"H", 0}};
+        int max = 0;
+        // Runde 24 laeuft: gefahren sind 23, der letzte Satz also 3 Runden
+        QVariantList z = Charts::reifenZeilen({fahrer(1, 24, false, false, mhh), fahrer(2, 24, false, false, {})},
+                                              {{"total_laps", 32}}, &max);
+        QCOMPARE(max, 32);
+        QCOMPARE(z.size(), 1);                                   // ohne Reifendaten keine Zeile
+        QVariantList t = z.at(0).toMap().value("teile").toList();
+        QCOMPARE(t.size(), 3);
+        QCOMPARE(t.at(1).toMap().value("von").toInt(), 13);
+        QCOMPARE(t.at(1).toMap().value("bis").toInt(), 20);
+        QCOMPARE(t.at(2).toMap().value("bis").toInt(), 23);
+        QVERIFY(t.at(0).toMap().value("hell").toBool());
+        // Im Ziel zaehlt die letzte Runde mit; Ausfall gedimmt; Wechsel in der laufenden Runde: kein Minus
+        z = Charts::reifenZeilen({fahrer(1, 32, true, false, mhh),
+                                  fahrer(2, 13, false, true, {QJsonArray{"M", 13}, QJsonArray{"H", 0}})},
+                                 {{"total_laps", 32}}, &max);
+        QCOMPARE(z.at(0).toMap().value("teile").toList().at(2).toMap().value("bis").toInt(), 32);
+        QVERIFY(z.at(1).toMap().value("raus").toBool());
+        const QVariantMap letzter = z.at(1).toMap().value("teile").toList().at(1).toMap();
+        QCOMPARE(letzter.value("bis").toInt(), letzter.value("von").toInt());
+        // Quali: das Spiel meldet total_laps 1, die Achse richtet sich nach den Runden
+        Charts::reifenZeilen({fahrer(1, 9, false, false, {QJsonArray{"S", 0}})}, {{"total_laps", 1}, {"is_quali", true}}, &max);
+        QCOMPARE(max, 8);
     }
 };
 

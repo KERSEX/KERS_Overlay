@@ -62,6 +62,7 @@ QJsonObject Driver::toJson() const
     o["corner_warnings"] = corner_warnings;
     o["pit_stops"] = pit_stops;
     o["stints"] = QJsonArray::fromStringList(stints);
+    o["reifen"] = reifen;
     o["lap_num"] = lap_num;
     o["lap_distance"] = lap_distance;
     o["laps_down"] = laps_down;
@@ -543,6 +544,7 @@ void RaceState::handleCarStatus(const QByteArray& d)
         const float ersStore = f32(d, start + 37);
         const int ersMode = u8(d, start + 41);
         Driver& dr = driver(i);
+        const int alterVorher = dr.tyre_age;
         dr.compound = compoundLetter(visual);
         dr.tyre_age = tyreAge;
         dr.ers_pct = round1(std::clamp(static_cast<double>(ersStore) / ERS_MAX * 100.0, 0.0, 100.0));
@@ -554,6 +556,19 @@ void RaceState::handleCarStatus(const QByteArray& d)
                 dr.stints.append(dr.compound);
                 if (dr.stints.size() > 6)
                     dr.stints.removeFirst();
+            }
+            // Reifen mit Runden selbst mitschreiben, solange das Spiel keine Historie schickt (PID 11
+            // fehlt in Mitschnitten bis 0.3.5). Wechsel kurz hinter der Linie: er gehoert zur Runde davor.
+            if (!dr.reifen_spiel) {
+                const QJsonArray letzter = dr.reifen.isEmpty() ? QJsonArray() : dr.reifen.last().toArray();
+                if (letzter.isEmpty() || letzter.at(0).toString() != dr.compound || tyreAge < alterVorher) {
+                    const int ende = dr.lap_num - (dr.lap_distance < m_session.track_length / 2.0 ? 1 : 0);
+                    if (!letzter.isEmpty())
+                        dr.reifen.removeLast();
+                    if (!letzter.isEmpty() && ende >= 1)
+                        dr.reifen.append(QJsonArray{letzter.at(0), ende});
+                    dr.reifen.append(QJsonArray{dr.compound, 0});
+                }
             }
         }
     }
@@ -816,6 +831,19 @@ void RaceState::handleSessionHistory(const QByteArray& d)
     }
     if (secs[0] > 0 || secs[1] > 0 || secs[2] > 0)
         dr.best_sectors = secs;
+
+    // Reifen je Stint (hinter den 100 Runden, 3 Bytes: letzte Runde, echte und sichtbare Mischung).
+    // Anders als `stints` auch fuer die Zeit VOR dem Start von KERS - und mit Rundenzahl.
+    const int stintOff = base + 7 + 100 * LAP_HISTORY_SIZE;
+    QJsonArray reifen;
+    for (int k = 0, n = std::min<int>(u8(d, base + 2), 8); k < n && d.size() >= stintOff + (k + 1) * 3; ++k) {
+        const int ende = u8(d, stintOff + k * 3);          // 255 = aktueller Satz, sonst ab 0 gezaehlt (Endergebnis Imola 3.12.)
+        reifen.append(QJsonArray{compoundLetter(u8(d, stintOff + k * 3 + 2)), ende == 255 ? 0 : ende + 1});
+    }
+    if (!reifen.isEmpty()) {
+        dr.reifen = reifen;
+        dr.reifen_spiel = true;
+    }
 }
 
 // ── PID 3: Event ─────────────────────────────────────────────────────────────

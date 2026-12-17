@@ -512,6 +512,10 @@ Item {
         anchors.fill: parent
         z: 88
     }
+    Reifen {
+        anchors { right: parent.right; rightMargin: 24; verticalCenter: parent.verticalCenter }
+        z: 88
+    }
 
     // ── Raster beim Layout-Bearbeiten ───────────────────────────────────────
     // Linien alle `raster` Einheiten von der Bildmitte aus (die Mittellinien sind

@@ -442,13 +442,14 @@ private slots:
         QVERIFY(datei.endsWith(QStringLiteral("_Test_Lauf.f1rec")));
         QCOMPARE(einmal("POST", "/api/record/start").json().value("ok").toBool(), false);
         m_srv->feedPacket(T::Pkt(2, T::SIZE_LAPDATA));
-        m_srv->feedPacket(T::Pkt(11, T::SIZE_HISTORY));                   // PID 11: nicht in only_parsed
+        m_srv->feedPacket(T::Pkt(5, 1200));                               // PID 5 (Setups): nicht in only_parsed
+        m_srv->feedPacket(T::Pkt(11, T::SIZE_HISTORY));
         m_srv->feedPacket(T::event("CHQF"));
         a = einmal("GET", "/api/record/status");
         QVERIFY(a.json().value("active").toBool());
-        QCOMPARE(a.json().value("count").toInt(), 2);
+        QCOMPARE(a.json().value("count").toInt(), 3);
         a = einmal("POST", "/api/record/stop");
-        QCOMPARE(a.json().value("count").toInt(), 2);
+        QCOMPARE(a.json().value("count").toInt(), 3);
         QCOMPARE(einmal("POST", "/api/record/stop").json().value("err").toString(), QStringLiteral(u"läuft nicht"));
 
         QFile f(m_dir.filePath("recordings/" + datei));
@@ -469,7 +470,7 @@ private slots:
             ++n;
         }
         QCOMPARE(pos, roh.size());
-        QCOMPARE(pids, (QList<int>{2, 3}));
+        QCOMPARE(pids, (QList<int>{2, 11, 3}));
     }
 
     void kameraTasten()

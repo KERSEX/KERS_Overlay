@@ -355,7 +355,7 @@ void OverlayBridge::updateParts(const QJsonObject& data, const QJsonObject& sess
     m_danger->update(drivers, session, connected, m_cfg.b("danger"));
     m_pitProj->update(drivers, focus, session, connected, m_cfg.b("pitproj"), vorschau);
     m_trackmap->update(drivers, focus, connected, session, m_cfg.b("map"), wall);
-    m_charts->update(m_regie->chart(), wall);
+    m_charts->update(m_regie->chart(), wall, session);
     m_champ->update(m_regie->champ(), wall, m_cfg.s("champ_view"));
     // VirtualCam braucht ALLE Autos - `drivers` ist auf die Zeilenzahl des Towers
     // gekuerzt, dann fehlte womoeglich das Fokus-Auto und der Ausschluss griffe nicht.

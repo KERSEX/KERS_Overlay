@@ -49,6 +49,14 @@ QStringList loadFonts()
     return loaded;
 }
 
+const QHash<QString, QString>& Theme::tyreColors()
+{
+    static const QHash<QString, QString> c = {
+        {"S", "#E8002D"}, {"M", "#FFC906"}, {"H", "#EBEBEB"}, {"I", "#39B54A"}, {"W", "#0067FF"},
+    };
+    return c;
+}
+
 const QHash<QString, QString>& Theme::teamColors()
 {
     // Identisch zu :root in static/css/core.css und TEAM_COLORS in models.py.

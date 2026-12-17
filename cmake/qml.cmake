@@ -34,6 +34,7 @@ set(KERS_QML_FILES
     parts/PitCards.qml
     parts/PitProjection.qml
     parts/RaceMessage.qml
+    parts/Reifen.qml
     parts/StartLights.qml
     parts/Tower.qml
     parts/TowerRow.qml

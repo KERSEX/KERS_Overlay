@@ -142,13 +142,18 @@ class Charts : public QObject {
     KERS_PROP(bool, zeroBased, false)
     KERS_PROP(QString, emptyText, QString())
     Q_PROPERTY(QVariantList series READ series NOTIFY seriesChanged)
+    /// Modus "reifen" (ab 0.3.6): je Fahrer {pos, name, farbe, raus, teile: [{mischung, farbe, hell, von, bis}]}
+    Q_PROPERTY(QVariantList reifen READ reifen NOTIFY seriesChanged)
 public:
     static constexpr double REDRAW_MS = 3000;
 
     Charts(DataSource* source, SharedState& shared, QObject* parent = nullptr);
     QVariantList series() const { return m_series; }
+    QVariantList reifen() const { return m_reifen; }
     void setSource(DataSource* source) { m_source = source; }
-    void update(const QString& mode, double nowMs);
+    void update(const QString& mode, double nowMs, const QJsonObject& session = {});
+    /// Zeilen fuer "reifen"; von/bis = gefahrene Runden, maxRunde = Laenge der Achse.
+    static QVariantList reifenZeilen(const QList<QJsonObject>& drivers, const QJsonObject& session, int* maxRunde);
 
 signals:
     void seriesChanged();
@@ -165,6 +170,7 @@ private:
     DataSource* m_source;
     SharedState& m_shared;
     QVariantList m_series;
+    QVariantList m_reifen;
     std::optional<QJsonObject> m_positions;   // letzte Antwort von /api/lap_positions
     double m_pending = 0.0;
 };

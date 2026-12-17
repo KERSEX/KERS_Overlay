@@ -23,6 +23,13 @@
 .pc-track { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
 .pc-endlbl { font-size: 11px; font-weight: 700; font-family: 'Inter', sans-serif; }
 
+/* Reifen: schmal am rechten Rand, ohne Schleier - das Rennen bleibt zu sehen */
+#poschart.reifen { background: none; backdrop-filter: none; justify-content: flex-end; padding-right: 24px; }
+#poschart.reifen .pc-panel { width: 720px; background: #0e0e13; }
+#poschart.reifen .pc-hint { display: none; }
+.rf-t { font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 800; }
+.rf-pos { font-family: 'Teko', sans-serif; font-size: 20px; font-weight: 700; fill: #fff; }
+
 /* ── Einzelseite ───────────────────────────────────────────────────────────────
    Das Chart ist im Gesamt-Overlay ein Vollbild-Overlay (inset: 0) mit abgedunkeltem
    Hintergrund. Als eigene OBS-Quelle soll es die Quelle fuellen, ohne den dunklen
@@ -31,4 +38,5 @@
 body.part { overflow: hidden; }
 body.part #poschart { position: static; background: transparent; backdrop-filter: none;
     width: 100vw; height: 100vh; }
-body.part .pc-panel { width: 100%; max-width: none; height: 100%; border-radius: 0; }
+body.part #poschart.reifen { padding: 0; }
+body.part #poschart .pc-panel { width: 100%; max-width: none; height: 100%; border-radius: 0; }

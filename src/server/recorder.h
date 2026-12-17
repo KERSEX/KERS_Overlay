@@ -40,7 +40,7 @@ private:
 
 class Recorder {
 public:
-    /// Nur was das Overlay verarbeitet (only_parsed) - PID 11 ist bewusst NICHT dabei.
+    /// Nur was das Overlay verarbeitet (only_parsed). PID 11 (Historie) erst ab 0.3.6.
     static const QSet<int>& parsedPids();
 
     explicit Recorder(QString dir);

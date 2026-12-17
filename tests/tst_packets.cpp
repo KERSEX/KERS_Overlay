@@ -10,6 +10,7 @@
 #include "tracks.h"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -494,6 +495,44 @@ private slots:
         bad.u8(HDR, 30);                                  // Index ausserhalb -> nichts
         f.st->feed(bad);
         QVERIFY(!f.st->drivers().contains(30));
+    }
+
+    // Reifen mit Runden: aus der Historie des Spiels (ab 0 gezaehlt), sonst selbst mitgeschrieben.
+    void reifenHistorie()
+    {
+        auto reifen = [](Fixture& f) { return QJsonDocument(f.st->drivers()[0].toJson().value("reifen").toArray()).toJson(QJsonDocument::Compact); };
+        auto status = [](int visual, int alter) {
+            Pkt p(7, T::SIZE_STATUS);
+            p.u8(HDR + 26, visual).u8(HDR + 27, alter);
+            return p;
+        };
+        Fixture f;
+        f.st->feed(session());
+        f.st->feed(participants());
+        LapRow r = car0();
+        r.lap = 12;
+        r.dist = 5000;                                            // Box vor der Linie: noch Runde 12
+        f.st->feed(lapData(r, car1()));
+        f.st->feed(status(17, 11));
+        QCOMPARE(reifen(f), QByteArray(R"([["M",0]])"));
+        f.st->feed(status(18, 0));
+        QCOMPARE(reifen(f), QByteArray(R"([["M",12],["H",0]])"));
+        r.lap = 21;
+        r.dist = 100;                                             // Box hinter der Linie: gehoert zu Runde 20
+        f.st->feed(lapData(r, car1()));
+        f.st->feed(status(18, 8));
+        f.st->feed(status(18, 0));                                // gleiche Mischung, frischer Satz
+        QCOMPARE(reifen(f), QByteArray(R"([["M",12],["H",20],["H",0]])"));
+
+        // Historie gilt mehr: 2 Stints, der erste endet in Runde 13 (im Paket 12)
+        Pkt h(11, T::SIZE_HISTORY);
+        const int st = HDR + 7 + 1400;
+        h.u8(HDR, 0).u8(HDR + 1, 20).u8(HDR + 2, 2);
+        h.u8(st, 12).u8(st + 2, 17).u8(st + 3, 255).u8(st + 5, 18);
+        f.st->feed(h);
+        QCOMPARE(reifen(f), QByteArray(R"([["M",13],["H",0]])"));
+        f.st->feed(status(16, 0));                                // danach nicht mehr selbst schreiben
+        QCOMPARE(reifen(f), QByteArray(R"([["M",13],["H",0]])"));
     }
 
     void finalLapEinmal()

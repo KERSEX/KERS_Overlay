@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.10 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.11 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1260,8 +1260,8 @@ mod("udp", {
 
 /* ── Info ── */
 mod("session", {
-  name: "Session", group: "Info", s: [4, 6], m: [3, 6], min: [2, 4],
-  desc: "Runde oder Restzeit groß, dazu schnellste Runde und Safety Car.",
+  name: "Session", group: "Info", s: [4, 7], m: [3, 7], min: [2, 4],
+  desc: "Runde oder Restzeit groß, dazu schnellste Runde, Safety Car und was ein Boxenstopp kostet.",
   render(i) {
     const o = sessionInfo(), s = V.s || {};
     if (!o.main) return setHtml(i.body, empty(V.hasData ? "Keine Session-Daten." : "Warte auf Daten vom Spiel."));
@@ -1270,6 +1270,7 @@ mod("session", {
       + (o.sub ? `<div class="kv"><span>Stand</span><b>${esc(o.sub)}</b></div>` : "")
       + (s.fastest_lap_time > 0 ? `<div class="kv"><span>Schnellste Runde</span><b class="fl num">${fmtLap(s.fastest_lap_time)} ${esc(s.fastest_lap_driver || "")}</b></div>` : "")
       + (sc ? `<div class="kv"><span>Strecke</span><b style="color:var(--yellow)">${sc}</b></div>` : "")
+      + (s.pit_loss && !s.is_quali ? `<div class="kv"><span>Boxenstopp kostet</span><b>${s.pit_loss_n ? `${s.pit_loss.toFixed(1).replace(".", ",")} s` : `etwa ${s.pit_loss} s, noch nicht gemessen`}</b></div>` : "")
       + (s.track_name ? `<div class="kv"><span>Strecke</span><b>${esc(s.track_name)}</b></div>` : ""));
   },
 });

@@ -3,9 +3,10 @@
    wo kaeme er nach einem Stopp wieder raus? */
 
 const ppEl = document.getElementById("pit-proj");
-const PIT_LOSS = 22;   // grobe Sekunden-Schaetzung fuer den Zeitverlust eines Stopps
+let PIT_LOSS = 22;   // was ein Stopp kostet (s), misst der Server je Strecke; ohne Messung grob 22
 
 function updatePitProj(drivers, focusIdx, session, connected) {
+  PIT_LOSS = session.pit_loss || 22;
   if (!KERS.on("pitproj") || !connected || session.is_quali) { ppEl.classList.remove("show"); return; }
   const d = drivers.find(x => x.index === focusIdx);
   // #1: nur zeigen, wenn der Kamera-Fahrer SCHADEN hat (muss zum Fluegelwechsel) -> wo kaeme er raus?
@@ -17,7 +18,8 @@ function updatePitProj(drivers, focusIdx, session, connected) {
   ppEl.classList.add("show");
   ppEl.innerHTML = `<div class="pp-hd">Nach Boxenstopp · ${esc(d.name)}</div>`
     + `<div class="pp-flow"><div class="pp-box cur"><div class="num">P${d.position}</div><div class="lbl">Jetzt</div></div>`
-    + `<div class="pp-arr">→</div><div class="pp-box prj"><div class="num">P${projPos}</div><div class="lbl">danach</div></div></div>`;
+    + `<div class="pp-arr">→</div><div class="pp-box prj"><div class="num">P${projPos}</div><div class="lbl">danach</div></div></div>`
+    + (session.pit_loss_n > 0 ? `<div class="pp-loss">Stopp kostet ${PIT_LOSS.toFixed(1).replace(".", ",")} s</div>` : "");
 }
 
 KERS.onData((data, drivers) => updatePitProj(drivers, data.focus_index, data.session || {}, data.connected));

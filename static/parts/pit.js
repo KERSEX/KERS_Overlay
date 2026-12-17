@@ -6,7 +6,7 @@
    sie hier als eigene Schleife unten. Die Logik ist unveraendert uebernommen. */
 
 const pitTrack = {};   // Boxen-Zustand je Fahrer
-const PIT_LOSS = 22;   // grobe Sekunden-Schaetzung fuer den Zeitverlust eines Stopps
+let PIT_LOSS = 22;   // was ein Stopp kostet (s), misst der Server je Strecke; ohne Messung grob 22
 
 // Live-Pit-Timer: bei der Einfahrt eine Card mit hochzaehlender Zeit anlegen (Zeitstempel im
 // dataset, tickPitCards() zaehlt fluessig hoch). Alter Reifen wird gemerkt.
@@ -71,6 +71,7 @@ requestAnimationFrame(tickPitCards);
    Tower-Fahrerschleife. */
 KERS.onData((data, drivers) => {
   const sessionData = data.session || {};
+  PIT_LOSS = sessionData.pit_loss || 22;
   if (!data.connected) return;
   drivers.forEach(d => {
     const pt = pitTrack[d.index] || (pitTrack[d.index] = { in: false, comp: d.compound, lastComp: d.compound, card: null });

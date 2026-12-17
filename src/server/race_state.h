@@ -7,6 +7,7 @@
 #pragma once
 
 #include "settings_store.h"
+#include "pit_loss.h"
 #include "tracks.h"
 
 #include <QByteArray>
@@ -160,6 +161,7 @@ public:
     TrackLearner& learner() { return m_learner; }
     /// Boxengasse (ab 0.3.3, VirtualCam + Trackmap).
     const PitLaneLearner& boxengasse() const { return m_pit; }
+    const PitLoss& boxenverlust() const { return m_pitLoss; }
     /// Strecke einmessen (ab 0.3.6): "links", "rechts", "box" oder "abbrechen".
     /// Leer = gestartet, sonst der Grund, warum nicht.
     QString einmessen(const QString& schritt);
@@ -216,6 +218,7 @@ private:
     TrackOutline m_outline;
     TrackLearner m_learner;
     PitLaneLearner m_pit;
+    PitLoss m_pitLoss;
     EdgeLearner m_rand;
 };
 

@@ -11,5 +11,6 @@
 #pit-proj .pp-box .num { font-family:'Teko',sans-serif; font-size:34px; font-weight:700; line-height:1; }
 #pit-proj .pp-box.cur .num { color:#fff; } #pit-proj .pp-box.prj .num { color:#ff9a5a; }
 #pit-proj .pp-arr { font-size:20px; color:#ffcc00; }
+#pit-proj .pp-loss { text-align:center; font-size:11px; color:var(--text-muted); margin-top:-8px; padding:0 14px 8px; }
 
 /* Einzelseite: kein transform vorhanden -> .part-root aus core.css reicht. */

@@ -254,6 +254,64 @@ private slots:
         QVERIFY(!banner.isVisible());
     }
 
+    // B steht hinter A. Wer zuerst stoppt, entscheidet: Undercut (B) oder Overcut (A, B bleibt draussen).
+    void underUndOvercut_data()
+    {
+        QTest::addColumn<int>("zuerst");                 // 0 = A, 1 = B
+        QTest::addColumn<bool>("bVorn");                 // am Ende
+        QTest::addColumn<QStringList>("meldungen");
+        QTest::newRow("Undercut klappt") << 1 << true << QStringList{"UNDERCUT-VERSUCH: B auf A", "UNDERCUT FUNKTIONIERT: B vor A"};
+        QTest::newRow("Undercut scheitert") << 1 << false << QStringList{"UNDERCUT-VERSUCH: B auf A", "UNDERCUT GESCHEITERT: A bleibt vor B"};
+        QTest::newRow("Overcut klappt") << 0 << true << QStringList{"OVERCUT FUNKTIONIERT: B vor A"};
+        QTest::newRow("Overcut misslingt: still") << 0 << false << QStringList{};
+    }
+    void underUndOvercut()
+    {
+        QFETCH(int, zuerst);
+        QFETCH(bool, bVorn);
+        QFETCH(QStringList, meldungen);
+        MessageBanner banner;
+        Undercut u(&banner);
+        QStringList gesehen;
+        auto stand = [&](int posA, bool boxA, int posB, bool boxB, double abstand) {
+            QJsonObject a = driver(0, posA, 0, 0, 0), b = driver(1, posB, 0, 0, 0);
+            a["name"] = "A", a["in_pit"] = boxA, a["gap_to_ahead"] = 5.0;
+            b["name"] = "B", b["in_pit"] = boxB, b["gap_to_ahead"] = abstand;
+            u.update({a, b}, QJsonObject{{"current_lap", 10}}, true, true);
+            if (banner.isVisible())
+                gesehen << banner.text();
+            banner.leeren();
+        };
+        stand(3, false, 4, false, 1.2);
+        stand(3, zuerst == 0, 4, zuerst == 1, 1.2);      // der Erste faehrt rein
+        stand(zuerst ? 3 : 8, false, zuerst ? 8 : 3, false, 25.0);
+        stand(zuerst ? 3 : 8, zuerst == 1, zuerst ? 8 : 3, zuerst == 0, 25.0);   // dann der andere
+        stand(bVorn ? 6 : 5, false, bVorn ? 5 : 6, false, 25.0);
+        stand(bVorn ? 6 : 5, false, bVorn ? 5 : 6, false, 25.0);
+        QCOMPARE(gesehen, meldungen);
+    }
+
+    // Platz nach dem Stopp mit dem gemessenen Boxenverlust der Strecke (ab 0.3.6)
+    void projektionMitBoxenverlust()
+    {
+        QList<QJsonObject> feld;
+        for (int i = 0; i < 4; ++i) {
+            QJsonObject d = driver(i, i + 1, 0, 0, 0);
+            d["gap_to_leader"] = i * 9.0;                 // 0, 9, 18, 27 s
+            d["dmg_fl"] = i == 0 ? 60 : 0;
+            feld << d;
+        }
+        PitProjection p;
+        p.update(feld, 0, {{"current_lap", 10}}, true, true);
+        QCOMPARE(p.projected(), 3);                       // aelterer Server: 22 s
+        QCOMPARE(p.verlust(), 0.0);
+        p.update(feld, 0, {{"current_lap", 10}, {"pit_loss", 22.0}, {"pit_loss_n", 0}}, true, true);
+        QCOMPARE(p.verlust(), 0.0);                       // nur geschaetzt: nicht anzeigen
+        p.update(feld, 0, {{"current_lap", 10}, {"pit_loss", 27.8}, {"pit_loss_n", 5}}, true, true);
+        QCOMPARE(p.projected(), 4);
+        QCOMPARE(p.verlust(), 27.8);
+    }
+
     // Reifen-Anzeige (ab 0.3.6): Balken in gefahrenen Runden. Werte aus dem Rennen Imola 3.12.
     void reifenZeilen()
     {

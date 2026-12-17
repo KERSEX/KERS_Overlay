@@ -2,6 +2,7 @@
 #include "tracks.h"
 
 #include "jsonfile.h"
+#include "pit_loss.h"
 
 #include <QJsonArray>
 #include <QTemporaryDir>
@@ -502,6 +503,76 @@ private slots:
         for (const QPointF& q : pit.punkte())
             weiter = weiter || q.y() > 22;
         QVERIFY(weiter);
+    }
+
+    // Was ein Stopp kostet (ab 0.3.6). Strecke 5000 m, alle fahren 70 m/s, Boxengasse von
+    // 4800 m bis 300 m hinter der Linie mit 20 m/s: 500 m kosten 25 statt 7,14 s, dazu der Stopp.
+    void boxenverlust()
+    {
+        QTemporaryDir dir;
+        const QString datei = dir.filePath("boxen.json");
+        struct Rennen {
+            PitLoss p;
+            double t = 0;
+            QList<double> weg{1000, 950, 900, 850, 800, 750};
+            QList<double> steht{0, 0, 0, 0, 0, 0};          // noch so lange in der Box
+            QList<double> stand{0, 0, 0, 0, 0, 0};          // so lange soll gestanden werden
+            bool gruen = true;
+            explicit Rennen(const QString& f) : p(f) { p.strecke(27, 5000); }
+            void bis(double ende, const QList<int>& stopper = {})
+            {
+                for (; t < ende; t += 0.05) {
+                    for (int i = 0; i < weg.size(); ++i) {
+                        const double d = std::fmod(weg[i], 5000);
+                        const bool box = stopper.contains(i) && (d >= 4800 || d < 300) && weg[i] > 2000;
+                        double v = box ? 20 : 70;
+                        if (box && d >= 4990 && steht[i] < stand[i]) {
+                            v = 0;
+                            steht[i] += 0.05;
+                        }
+                        p.feed(i, int(weg[i] / 5000) + 1, d, box, box ? steht[i] : 0, gruen, t);
+                        weg[i] += v * 0.05;
+                    }
+                }
+            }
+        };
+        const double soll = 25 - 500 / 70.0 + PitLoss::STAND;          // 20,4 s bei einem normalen Stopp
+        {
+            Rennen r(datei);
+            r.bis(45);                                                 // alle noch vor der Einfahrt
+            QCOMPARE(r.p.sek(), PitLoss::VORGABE);
+            QCOMPARE(r.p.stopps(), 0);
+            r.stand[2] = 2.5;
+            r.bis(100, {2});
+            QCOMPARE(r.p.stopps(), 1);
+            QVERIFY2(qAbs(r.p.sek() - soll) < 0.2, qPrintable(QString::number(r.p.sek())));
+        }
+        {                                                              // steht in der Datei, gilt sofort wieder
+            Rennen r(datei);
+            QCOMPARE(r.p.stopps(), 1);
+            r.stand = {0, 8.0, 0, 2.5, 2.5, 0};                        // Fluegelwechsel zaehlt wie ein normaler Stopp
+            r.bis(110, {1, 3, 4});                                     // drei zugleich: die anderen drei sind der Massstab
+            QCOMPARE(r.p.stopps(), 4);
+            QVERIFY2(qAbs(r.p.sek() - soll) < 0.2, qPrintable(QString::number(r.p.sek())));
+            r.p.strecke(11, 5800);                                     // andere Strecke: wieder geschaetzt
+            QCOMPARE(r.p.sek(), PitLoss::VORGABE);
+        }
+        {                                                              // unter Safety Car lernt es nichts
+            Rennen r(datei);
+            r.bis(50);
+            r.gruen = false;
+            r.stand[2] = 2.5;
+            r.bis(70, {2});
+            r.gruen = true;
+            r.bis(140, {2});
+            QCOMPARE(r.p.stopps(), 4);
+        }
+        {                                                              // zu wenige Autos zum Vergleichen
+            Rennen r(datei);
+            r.stand = {0, 0, 2.5, 2.5, 2.5, 2.5};
+            r.bis(110, {2, 3, 4, 5});
+            QCOMPARE(r.p.stopps(), 4);
+        }
     }
 };
 

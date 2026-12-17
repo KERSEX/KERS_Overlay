@@ -120,7 +120,7 @@ void PitProjection::update(const QList<QJsonObject>& drivers, int focusIndex, co
         set_isVisible(false);
         return;
     }
-    const double projGap = jd(*d, "gap_to_leader") + PIT_LOSS;
+    const double projGap = jd(*d, "gap_to_leader") + pitVerlust(session);
     int projPos = 1;
     for (const QJsonObject& o : drivers)
         if (ji(o, "index") != focusIndex && !jb(o, "dnf") && !jb(o, "dsq") && jd(o, "gap_to_leader") < projGap)
@@ -128,6 +128,7 @@ void PitProjection::update(const QList<QJsonObject>& drivers, int focusIndex, co
     set_name(js(*d, "name"));
     set_current(ji(*d, "position"));
     set_projected(projPos);
+    set_verlust(ji(session, "pit_loss_n") > 0 || vorschau ? pitVerlust(session) : 0.0);
     set_isVisible(true);
 }
 

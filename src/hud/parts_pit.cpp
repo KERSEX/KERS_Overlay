@@ -62,7 +62,7 @@ void PitCards::update(const QList<QJsonObject>& drivers, const QJsonObject& sess
             st.fw = std::max(ji(d, "dmg_fl"), ji(d, "dmg_fr"));
             // Nur im Rennen ab Runde 2 - der Startaufstellungs-Reifen zaehlt nicht.
             if (!jb(session, "is_quali") && ji(session, "current_lap") >= 2 && !jb(d, "dnf") && !jb(d, "dsq"))
-                st.card = start(d, drivers);
+                st.card = start(d, drivers, pitVerlust(session));
             else
                 st.card = 0;
         } else if (!inPit && st.in) {
@@ -104,11 +104,11 @@ void PitCards::leeren()
     m_cards->clear();
 }
 
-int PitCards::start(const QJsonObject& d, const QList<QJsonObject>& drivers)
+int PitCards::start(const QJsonObject& d, const QList<QJsonObject>& drivers, double verlust)
 {
     const int cardId = m_nextId++;
     // Ungefaehre Auskommen-Position: Gap plus Pit-Verlust ins Feld einsortieren.
-    const double projGap = jd(d, "gap_to_leader") + PIT_LOSS;
+    const double projGap = jd(d, "gap_to_leader") + verlust;
     int projPos = 1;
     const int idx = ji(d, "index");
     for (const QJsonObject& o : drivers)

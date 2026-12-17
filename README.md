@@ -207,7 +207,7 @@ Wie das HUD und das OBS-Fenster aussehen, legt ein **Design** fest — Auswahl i
   * **Kamera-Fahrer:** hellere Zeile mit weißem Strich und kleinem Pfeil im
     Tower, weißer Rahmen um seine Hotlap-Karte.
   * Battle-Boxen, Schnellste Runde, Gefahrenzone („DROP ZONE“), Meldungen der
-    Rennleitung („RACE CONTROL“, Undercut als „STRATEGY“), WM-Stand (mit
+    Rennleitung („RACE CONTROL“, Undercut und Overcut als „STRATEGY“), WM-Stand (mit
     Live-Punkten und Pfeil für den Platzwechsel) und Boxenstopps („PIT STOP“
     mit Standzeit, Reifenwechsel und Ausfahrtsposition) im selben Stil.
 

@@ -57,6 +57,8 @@ inline bool jb(const QJsonObject& o, const char* k)
         return !v.toString().isEmpty();
     return false;
 }
+/// Was ein Boxenstopp hier kostet (s) - misst der Server. Ein aelterer (--url) meldet nichts: grob 22.
+inline double pitVerlust(const QJsonObject& session) { return jd(session, "pit_loss", 22.0); }
 inline QString js(const QJsonObject& o, const char* k, const QString& def = QString())
 {
     const QJsonValue v = o.value(QLatin1String(k));

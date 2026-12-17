@@ -80,6 +80,8 @@ QJsonObject buildLivePayload(const RaceState& st, const QJsonObject& settings, c
     out["drivers"] = drivers;
     out["connected"] = st.connected();
     QJsonObject sess = s.toJson();
+    sess["pit_loss"] = st.boxenverlust().sek();          // was ein Stopp hier kostet (ab 0.3.6) ...
+    sess["pit_loss_n"] = st.boxenverlust().stopps();    // ... aus so vielen gemessenen, 0 = Schaetzung
     if (st.motionTime() > 0)   // VirtualCam: wann die Positionen kamen (Zwischenbilder)
         sess["motion_t"] = std::round(st.motionTime() * 1000.0) / 1000.0;
     out["session"] = sess;

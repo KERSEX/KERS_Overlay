@@ -18,6 +18,12 @@
   bei Bedarf ändern und in die WM-Datei eintragen, mit Sicherung und ohne doppeltes Zählen.
 * **Sprint erkannt:** Im Kopf steht „Sprint“, und der WM-Stand rechnet mit 8 bis 1 statt 25 bis 1
   Punkten. Das Hauptrennen heißt „Rennen“ statt „Rennen 2“.
+* **Boxenverlust gemessen statt geschätzt:** KERS lernt je Strecke aus den echten Stopps, was einer
+  kostet, und rechnet damit, auf welchem Platz ein Fahrer zurückkommt. Bisher galten überall
+  22 Sekunden, in Imola sind es 27,8. Den Wert zeigen die Pit-Projektion und in der Regie das Modul
+  *Session*.
+* **Overcut-Meldung:** Bleibt der Verfolger länger draußen und kommt nach seinem Stopp vor dem
+  anderen zurück, meldet das HUD es wie den Undercut.
 * **Automatische Kamera:** Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die
   spannendste Szene. Einschalten in der Regie im Modul *Kamera-Tipp*. Siehe
   [Bedienung im Browser](README.md#bedienung-im-browser).

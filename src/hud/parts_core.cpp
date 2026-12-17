@@ -255,6 +255,8 @@ void RaceControl::onSafetyCar(const QString& status, const QString& prev)
 // ── Undercut ─────────────────────────────────────────────────────────────────
 // Fahrer B boxt weniger als 2,5 s hinter A -> Versuch. Sobald A auch geboxt hat
 // und wieder draussen ist, entscheidet die Position, ob er aufging.
+// Overcut (ab 0.3.6): A boxt zuerst, B bleibt weniger als 2,5 s dahinter draussen. Kommt B
+// nach seinem eigenen Stopp vor A zurueck, hat es geklappt - sonst bleibt es still.
 void Undercut::leeren()
 {
     // Boxen-Buchhaltung des erfundenen Rennens vergessen - sonst zaehlte ein
@@ -281,12 +283,12 @@ void Undercut::update(const QList<QJsonObject>& drivers, const QJsonObject& sess
         const bool inPit = jb(d, "in_pit");
         if (inPit && !was) {
             const int pos = ji(d, "position");
-            const QJsonObject* ahead = nullptr;
+            const QJsonObject *ahead = nullptr, *behind = nullptr;
             for (const QJsonObject& x : drivers) {
-                if (ji(x, "position") == pos - 1) {
+                if (ji(x, "position") == pos - 1)
                     ahead = &x;
-                    break;
-                }
+                else if (ji(x, "position") == pos + 1)
+                    behind = &x;
             }
             const double gap = jd(d, "gap_to_ahead");
             if (ahead && !jb(*ahead, "in_pit") && gap > 0 && gap < GAP_MAX) {
@@ -296,6 +298,9 @@ void Undercut::update(const QList<QJsonObject>& drivers, const QJsonObject& sess
                                QStringLiteral("UNDERCUT-VERSUCH: %1 auf %2").arg(js(d, "name"), js(*ahead, "name")),
                                QStringLiteral("#ffcc00"), QStringLiteral("strategy"));
             }
+            if (behind && !jb(*behind, "in_pit") && jd(*behind, "gap_to_ahead") > 0 && jd(*behind, "gap_to_ahead") < GAP_MAX)
+                m_attempts.append(Attempt{idx, ji(*behind, "index"), js(d, "name"), js(*behind, "name"),
+                                          1, ji(session, "current_lap"), true});
         }
         m_inPit[idx] = inPit;
     }
@@ -309,16 +314,17 @@ void Undercut::update(const QList<QJsonObject>& drivers, const QJsonObject& sess
             continue;
         if (curLap - u.lap0 > LAPS_MAX)
             continue;
-        if (u.phase == 1 && jb(*a, "in_pit"))
-            u.phase = 2;                          // der Gegner ist in der Box
-        if (u.phase == 2 && !jb(*a, "in_pit")) {
+        const bool zweiterInBox = jb(u.over ? *b : *a, "in_pit");
+        if (u.phase == 1 && zweiterInBox)
+            u.phase = 2;                          // jetzt ist auch der andere in der Box
+        if (u.phase == 2 && !zweiterInBox) {
             const int pa = ji(*a, "position") > 0 ? ji(*a, "position") : 99;
             const int pbb = ji(*b, "position") > 0 ? ji(*b, "position") : 99;
             if (pbb < pa)
                 m_banner->push(QStringLiteral(u"✓"),
-                               QStringLiteral("UNDERCUT FUNKTIONIERT: %1 vor %2").arg(u.bn, u.an),
+                               (u.over ? QStringLiteral("OVERCUT FUNKTIONIERT: %1 vor %2") : QStringLiteral("UNDERCUT FUNKTIONIERT: %1 vor %2")).arg(u.bn, u.an),
                                QStringLiteral("#00e676"), QStringLiteral("strategy"));
-            else
+            else if (!u.over)
                 m_banner->push(QStringLiteral(u"✗"),   // ✗
                                QStringLiteral("UNDERCUT GESCHEITERT: %1 bleibt vor %2").arg(u.an, u.bn),
                                QStringLiteral("#ff5a5a"), QStringLiteral("strategy"));

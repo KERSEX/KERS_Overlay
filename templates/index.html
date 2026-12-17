@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 0.0.9 — Overlay (Browserquelle)
+<!-- KERS-VERSION: 0.0.10 — Overlay (Browserquelle)
      Beim Aendern dieser Datei hochzaehlen. Wird in /settings angezeigt.
 
      0.0.8: die Fassung aus /test uebernommen - Deckkraft-Regler wirkt, Rate per ?hz=N
@@ -1173,6 +1173,7 @@ body {
 #pit-proj .pp-box .num { font-family:'Teko',sans-serif; font-size:34px; font-weight:700; line-height:1; }
 #pit-proj .pp-box.cur .num { color:#fff; } #pit-proj .pp-box.prj .num { color:#ff9a5a; }
 #pit-proj .pp-arr { font-size:20px; color:#ffcc00; }
+#pit-proj .pp-loss { text-align:center; font-size:11px; color:var(--text-muted); margin-top:-8px; padding:0 14px 8px; }
 
 /* ════ Welle6 · A2: Branding — Titel-Slot im Tower-Header ═════════════════════ */
 .brand-slot { font-family:'Teko',sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 3px; color: var(--accent-red);
@@ -1891,6 +1892,7 @@ function render(data) {
   }
 
   const sessionData = data.session || {};
+  PIT_LOSS = sessionData.pit_loss || 22;
 
   // F1 26: statt DRS gibt es den "Overtake Mode" (eigenes UDP-Paket) -> Label "MOM".
   const isF126 = sessionData.formula === 13 || /26/.test(sessionData.formula_name || "");
@@ -3116,7 +3118,7 @@ function updateChamp(drivers, session, connected) {
 
 // ── Welle5 · R3.2: Pit-Fenster-Projektion (auto: Kamera-Fahrer mit alten Reifen) ──
 const ppEl = document.getElementById("pit-proj");
-const PIT_LOSS = 22;   // grobe Sekunden-Schätzung für den Zeitverlust eines Stopps
+let PIT_LOSS = 22;   // was ein Stopp kostet (s), misst der Server je Strecke; ohne Messung grob 22
 function updatePitProj(drivers, focusIdx, session, connected) {
   if (!CFG.pitproj || !connected || session.is_quali) { ppEl.classList.remove("show"); return; }
   const d = drivers.find(x => x.index === focusIdx);
@@ -3129,7 +3131,8 @@ function updatePitProj(drivers, focusIdx, session, connected) {
   ppEl.classList.add("show");
   ppEl.innerHTML = `<div class="pp-hd">Nach Boxenstopp · ${esc(d.name)}</div>`
     + `<div class="pp-flow"><div class="pp-box cur"><div class="num">P${d.position}</div><div class="lbl">Jetzt</div></div>`
-    + `<div class="pp-arr">→</div><div class="pp-box prj"><div class="num">P${projPos}</div><div class="lbl">danach</div></div></div>`;
+    + `<div class="pp-arr">→</div><div class="pp-box prj"><div class="num">P${projPos}</div><div class="lbl">danach</div></div></div>`
+    + (session.pit_loss_n > 0 ? `<div class="pp-loss">Stopp kostet ${PIT_LOSS.toFixed(1).replace(".", ",")} s</div>` : "");
 }
 
 // ── N6: Lower-Third (Broadcast-Namensleiste beim Kamerawechsel) ──────────────
@@ -3172,6 +3175,7 @@ function updateLowerThird(drivers, focusIdx, session, connected) {
 // ── N1: Undercut-Alarm ────────────────────────────────────────────────────────
 // Fahrer B boxt < 2,5 s hinter A -> "Undercut-Versuch". Sobald A auch geboxt hat
 // und wieder draußen ist: Positionen vergleichen -> funktioniert / gescheitert.
+// Overcut: A boxt zuerst, B bleibt draußen und kommt nach seinem Stopp vor A zurück.
 const ucPitState = {};
 let ucAttempts = [];
 function updateUndercut(drivers, session, connected) {
@@ -3186,6 +3190,9 @@ function updateUndercut(drivers, session, connected) {
         ucAttempts.push({ a: ahead.index, b: d.index, an: ahead.name, bn: d.name, phase: 1, lap0: session.current_lap || 0 });
         raceMsg("⛏", "UNDERCUT-VERSUCH: " + esc(d.name) + " auf " + esc(ahead.name), "#ffcc00");
       }
+      const behind = drivers.find(x => x.position === d.position + 1);   // Overcut: bleibt der dahinter draussen?
+      if (behind && !behind.in_pit && behind.gap_to_ahead > 0 && behind.gap_to_ahead < 2.5)
+        ucAttempts.push({ a: d.index, b: behind.index, an: d.name, bn: behind.name, phase: 1, lap0: session.current_lap || 0, over: true });
     }
     ucPitState[d.index] = d.in_pit;
   });
@@ -3193,10 +3200,11 @@ function updateUndercut(drivers, session, connected) {
     const A = byIdx[u.a], B = byIdx[u.b];
     if (!A || !B || A.dnf || B.dnf || A.dsq || B.dsq) return false;
     if ((session.current_lap || 0) - u.lap0 > 6) return false;   // A boxt nicht -> verjährt
-    if (u.phase === 1 && A.in_pit) u.phase = 2;                  // Gegner ist in der Box
-    if (u.phase === 2 && !A.in_pit) {                            // Gegner wieder draußen -> Ergebnis
-      if (B.position < A.position) raceMsg("✓", "UNDERCUT FUNKTIONIERT: " + esc(u.bn) + " vor " + esc(u.an), "#00e676");
-      else raceMsg("✗", "UNDERCUT GESCHEITERT: " + esc(u.an) + " bleibt vor " + esc(u.bn), "#ff5a5a");
+    const box = (u.over ? B : A).in_pit;
+    if (u.phase === 1 && box) u.phase = 2;                       // jetzt ist auch der andere in der Box
+    if (u.phase === 2 && !box) {                                 // und wieder draußen -> Ergebnis
+      if (B.position < A.position) raceMsg("✓", (u.over ? "OVERCUT" : "UNDERCUT") + " FUNKTIONIERT: " + esc(u.bn) + " vor " + esc(u.an), "#00e676");
+      else if (!u.over) raceMsg("✗", "UNDERCUT GESCHEITERT: " + esc(u.an) + " bleibt vor " + esc(u.bn), "#ff5a5a");
       return false;
     }
     return true;

@@ -168,6 +168,7 @@ RaceState::RaceState(SettingsStore& settings, TrackStore& tracks)
     , m_clock(&wallSec)
     , m_learner(tracks, m_outline)
     , m_pit(tracks)
+    , m_pitLoss(settings.dataDir() + QStringLiteral("/boxen.json"))
     , m_rand(tracks, m_outline)
 {
     // Ausrichtung je Strecke: einmal zurechtgedreht, ab dann richtig.
@@ -244,6 +245,7 @@ void RaceState::sessionWechsel()
     // Neue Session -> Trackmap neu lernen (nicht die alte Kontur zeigen).
     m_learner.sessionNeu();
     m_pit.sessionNeu();
+    m_pitLoss.sessionNeu();
 }
 
 int RaceState::feed(const QByteArray& d)
@@ -354,6 +356,8 @@ void RaceState::handleSession(const QByteArray& d)
         m_learner.streckeGewechselt(trackId, trackLength);
         m_pit.streckeGewechselt(trackId, trackLength);
     }
+
+    m_pitLoss.strecke(trackId, trackLength);
 
     const TrackInfo ti = trackInfo(trackId);
     m_session.has_track_id = true;
@@ -515,6 +519,9 @@ void RaceState::handleLapData(const QByteArray& d)
         dr.grid_position = gridPos;
         if (pitTimeMs > 0)
             dr.pit_time = pitTimeMs / 1000.0;          // sticky
+        if (m_session.isRace() && resultStat == 2)      // @15 = Session-Zeit: laeuft auch bei Paketstau gleichmaessig
+            m_pitLoss.feed(i, lapNumNow, lapDistance, dr.in_pit, pitTimeMs / 1000.0,
+                           m_session.safety_car_status == QLatin1String("none"), f32(d, 15));
         // Fallback-Name falls noch keiner gesetzt (Lap-Daten vor Participants-Paket)
         if (dr.name.isEmpty() && position > 0) {
             QString team = teamName(dr.team_id);

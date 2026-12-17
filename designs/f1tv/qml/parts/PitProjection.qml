@@ -1,7 +1,7 @@
 // Pit-Projektion im Stil der F1-TV-Grafik (Design "F1 TV", ab 0.3.4).
 //
 //   ┌──────────────────────────────────┐
-//   │      PIT STOP PROJECTION         │   Kopf wie die Battle-Boxen
+//   │      PIT STOP PROJECTION  27,8 s │   Kopf wie die Battle-Boxen, rechts was ein Stopp kostet
 //   │ [4]  LECLERC          →   [9]    │   Platz jetzt -> Platz nach dem Stopp
 //   └──────────────────────────────────┘
 //
@@ -40,6 +40,13 @@ Rectangle {
             text: "PIT STOP PROJECTION"
             color: Theme.textMain
             font { family: Theme.display; pixelSize: 15; weight: Font.Bold; letterSpacing: 1 }
+        }
+        Text {                              // gemessen aus echten Stopps (ab 0.3.6)
+            anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+            visible: pp.src.verlust > 0
+            text: pp.src.verlust.toFixed(1).replace(".", ",") + " s"
+            color: Theme.textMuted
+            font { family: Theme.display; pixelSize: 13; weight: Font.DemiBold }
         }
     }
 

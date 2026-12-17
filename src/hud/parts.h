@@ -144,7 +144,7 @@ private:
     int m_lastId = 0;
 };
 
-/// Undercut-Erkennung (undercut.js) - meldet in denselben Banner.
+/// Undercut und Overcut (undercut.js) - melden in denselben Banner.
 class Undercut {
 public:
     static constexpr double GAP_MAX = 2.5;
@@ -156,10 +156,11 @@ public:
 
 private:
     struct Attempt {
-        int a, b;
+        int a, b;                   // a vorn, b dahinter
         QString an, bn;
         int phase;
         int lap0;
+        bool over = false;          // Overcut: a stoppt zuerst, b bleibt draussen
     };
     MessageBanner* m_banner;
     QHash<int, bool> m_inPit;
@@ -353,7 +354,6 @@ class PitCards : public QObject {
     Q_PROPERTY(QObject* cards READ cards CONSTANT)
 public:
     static constexpr int MAX_CARDS = 3;
-    static constexpr double PIT_LOSS = 22;      // grobe Schaetzung des Zeitverlusts eines Stopps
     static constexpr int FW_CHANGE_MIN = 10;    // ab diesem Schaden gilt ein Fluegel als gewechselt
     static constexpr double HOLD_MS = 5000;     // so lange bleibt die fertige Karte stehen
 
@@ -372,7 +372,7 @@ private:
         int card = 0;          // 0 = keine Karte
         int fw = 0;
     };
-    int start(const QJsonObject& d, const QList<QJsonObject>& drivers);
+    int start(const QJsonObject& d, const QList<QJsonObject>& drivers, double verlust);
     QVariantMap* card(int cardId);
     void finish(int cardId, const QJsonObject& d, const QString& oldC, const QString& newC, int entryFw);
     void drop(int cardId);
@@ -433,8 +433,8 @@ class PitProjection : public QObject {
     KERS_PROP(QString, name, QString())
     KERS_PROP(int, current, 0)
     KERS_PROP(int, projected, 0)
+    KERS_PROP(double, verlust, 0)          // gemessener Boxenverlust (s), 0 = noch keiner
 public:
-    static constexpr double PIT_LOSS = 22;
     static constexpr int DMG_MIN = 30;
 
     using QObject::QObject;

@@ -39,7 +39,7 @@ Rectangle {
 
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
-            bottomPadding: 12
+            bottomPadding: pp.src.verlust > 0 ? 3 : 12
             topPadding: 2
             spacing: 14
 
@@ -81,6 +81,16 @@ Rectangle {
                            capitalization: Font.AllUppercase }
                 }
             }
+        }
+
+        Text {                              // gemessen aus echten Stopps (ab 0.3.6)
+            width: parent.width
+            visible: pp.src.verlust > 0
+            bottomPadding: 8
+            horizontalAlignment: Text.AlignHCenter
+            text: "Stopp kostet " + pp.src.verlust.toFixed(1).replace(".", ",") + " s"
+            color: Theme.textMuted
+            font { family: Theme.sans; pixelSize: 11 }
         }
     }
 }

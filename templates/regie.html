@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.8 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.9 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -910,14 +910,16 @@ const camKeys = ids => ids.map(idx => {
 }).join("");
 mod("kamera", {
   name: "Kamera-Tipp", group: "Live", s: [4, 9], m: [3, 9], min: [3, 5],
-  desc: "Die spannendste Szene gerade: Kampf, Boxenausfahrt, letzte Runde. Mit einem Tipp auf den Fahrer.",
+  desc: "Die spannendste Szene gerade: Kampf, Boxenausfahrt, letzte Runde. Mit einem Tipp auf den Fahrer, oder als Zuschauer ganz von selbst.",
+  tools: () => `<button type="button" class="mini${D.regie && D.regie.autocam ? " on" : ""}" data-regie="autocam" aria-pressed="${!!(D.regie && D.regie.autocam)}" title="Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die spannendste Szene">Automatik</button>`,
   render(i) {
+    const an = D.regie && D.regie.autocam, auto = an ? `<p class="hint" style="margin:0 0 8px">Automatik: ${esc(D.regie.autocam_text || "startet …")}</p>` : "";
     const t = V.tips;
-    if (t === null) return setHtml(i.body, empty(V.hasData ? "Kein Spiel-Signal." : "Warte auf Daten vom Spiel."));
-    if (t === "chq") return setHtml(i.body, empty("Session beendet."));
-    if (!t.length) return setHtml(i.body, empty("Gerade nichts Auffälliges, freie Wahl."));
+    if (t === null) return setHtml(i.body, auto + empty(V.hasData ? "Kein Spiel-Signal." : "Warte auf Daten vom Spiel."));
+    if (t === "chq") return setHtml(i.body, auto + empty("Session beendet."));
+    if (!t.length) return setHtml(i.body, auto + empty("Gerade nichts Auffälliges, freie Wahl."));
     const top = t[0], order = top.ids.length === 2 ? [top.ids[1], top.ids[0]] : top.ids;   // Jaeger zuerst
-    setHtml(i.body, `<div class="tip" style="--t:${teamColor(top.team)}"><div class="tip-k">${esc(top.what)}</div><div class="tip-h">${esc(top.who).replace(" gegen ", " <em>gegen</em> ")}</div>`
+    setHtml(i.body, auto + `<div class="tip" style="--t:${teamColor(top.team)}"><div class="tip-k">${esc(top.what)}</div><div class="tip-h">${esc(top.who).replace(" gegen ", " <em>gegen</em> ")}</div>`
       + `<div class="tags">${top.why.map(w => `<span>${esc(w)}</span>`).join("")}</div><div class="tip-b">${camKeys(order)}</div></div>`
       + t.slice(1).map(x => `<div class="t2" style="--t:${teamColor(x.team)}"><span class="w">${esc(x.who)}</span><span class="y">${esc(x.why[0] || x.what)}</span>${camKeys([x.ids[x.ids.length - 1]])}</div>`).join(""));
   },

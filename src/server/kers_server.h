@@ -98,6 +98,11 @@ public:
     SettingsStore& settingsStore() { return m_settings; }
     TrackStore& trackStore() { return m_tracks; }
     CamKeys& camKeys() { return m_cam; }
+    /// Im Spiel auf diesen Platz schalten - dieselben Regeln fuer den Tipp in der Regie und
+    /// die Automatik. Leer = gedrueckt; `folge` = welche Tasten, `status` = passender HTTP-Code.
+    QString kameraAuf(int pos, QStringList* folge = nullptr, int* halten = nullptr, int* status = nullptr);
+    /// Was die automatische Kamera gerade tut (app/auto_kamera.h) - steht in der Regie.
+    void setAutokamText(const QString& text) { m_autokamText = text; }
     /// Zugriffsschutz fuer fremde Geraete (Code, Geraeteliste, Sperren).
     AccessGuard& access() { return m_access; }
     /// OBS-Steuerung (obs-websocket), ab 0.3.1.
@@ -168,6 +173,7 @@ private:
     ObsLink m_obs;
     EventChannel m_obsChannel;
     TwitchChat m_twitch;
+    QString m_autokamText;
     QString m_chatWas;                       // "wm" | "reifen"
     double m_chatBis = 0.0;
     QHash<QString, double> m_chatZuletzt;    // Befehl -> zuletzt angenommen

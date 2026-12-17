@@ -112,6 +112,13 @@ Läuft der Server, erreichst du diese Seiten unter `http://localhost:5100`
 | `/regie_old` | Alte Regie bis 0.3.3: Charts, WM-Stand, Battle- und Hotlap-Boxen von Hand ein- und ausblenden |
 | `/settings_old` | Alte Einstellungen bis 0.3.3: Design, Branding, Farben, Deckkraft, Bausteine, Layout, WM-Punkte, OBS |
 
+**Kamera im Spiel umschalten.** Als Zuschauer wechselst du die Kamera mit einem Tipp auf einen
+Fahrer in der Regie: KERS drückt dafür am PC die Taste des Spiels. Im Modul *Kamera-Tipp* gibt es
+dazu **Automatik** (ab 0.3.6): KERS schaltet von selbst auf die spannendste Szene, also Kämpfe und
+Überholungen vorn, Boxenstopps und in der Quali schnelle Runden, mindestens 12 Sekunden je Szene.
+Schaltest du selbst um, macht sie 30 Sekunden Pause. Sie drückt nur, wenn das Spiel im Vordergrund
+ist und du zuschaust, nie mit eigenem Auto, und ist nach jedem Start aus.
+
 ---
 
 ## Zugriff (Handy, Tablet, zweiter PC)

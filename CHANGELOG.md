@@ -12,6 +12,9 @@
   Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
   Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter
   *OBS › Highlights*. Siehe [OBS](README.md#obs).
+* **Automatische Kamera:** Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die
+  spannendste Szene. Einschalten in der Regie im Modul *Kamera-Tipp*. Siehe
+  [Bedienung im Browser](README.md#bedienung-im-browser).
 * **Reifen-Anzeige** auch von Hand: Regie › *Einblendungen* › *Verlaufs-Chart* › *Reifen*, im HUD
   und in der Browserquelle.
 * **Links für OBS dürfen nur noch ansehen.** Der Schlüssel steht offen in der Adresse; bisher

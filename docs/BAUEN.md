@@ -49,7 +49,7 @@ die EXE samt SHA-256 in `dist\` ab.
 src/server/     UDP-Parser, Rennzustand, HTTP/SSE-Server, Routen, Recorder,
                 Kamera-Tasten, Streckenkonturen, Settings
 src/hud/        Theme, Modelle, Bausteine, Datenstrom, HUD- und OBS-Fenster
-src/app/        main.cpp, Schaltbrett, Tray, Updater, Log-Fenster
+src/app/        main.cpp, Schaltbrett, Tray, Updater, Log-Fenster, automatische Kamera
 src/common/     Pfade (data\), JSON-Dateien, Log, hud_state.json
 hud/qml/        die Overlay-Szene (QML), in die EXE eingebettet
 designs/        die eingebauten Designs KERS und F1 TV
@@ -86,7 +86,8 @@ build\kers_replay.exe dist\data\recordings\rennen.f1rec stand.jsonl --every 5
 ```
 
 Mit `--highlights` statt der Ausgabedatei listet es, welche Szenen als Clip gesichert würden
-(`--bis-platz 10` für Überholungen bis P10).
+(`--bis-platz 10` für Überholungen bis P10), mit `--kamera`, wohin die automatische Kamera in
+diesem Rennen geschaltet hätte. Dabei wird keine Taste gedrückt.
 
 ## Stolpersteine
 

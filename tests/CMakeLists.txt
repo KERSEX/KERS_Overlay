@@ -27,6 +27,7 @@ kers_test(tst_vcam)
 kers_test(tst_fuzz)
 kers_test(tst_twitch)
 kers_test(tst_highlights)
+kers_test(tst_autokamera)
 # tst_design braucht eine GUI-Anwendung (Schriftdatenbank im Theme). Im statischen Qt
 # muss das offscreen-Plugin ausdruecklich hinein - sonst zeigt Windows eine Fehlermeldung
 # als Fenster, und der Test wartet ewig darauf.
@@ -38,6 +39,8 @@ target_sources(tst_local PRIVATE
     ${CMAKE_SOURCE_DIR}/src/app/server_control.cpp ${CMAKE_SOURCE_DIR}/src/app/server_control.h
     ${CMAKE_SOURCE_DIR}/src/app/local_link.cpp ${CMAKE_SOURCE_DIR}/src/app/local_link.h)
 target_include_directories(tst_local PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_sources(tst_autokamera PRIVATE ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.cpp ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.h)
+target_include_directories(tst_autokamera PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
 # Spielt in tst_local den Server der Python-Fassung (data\main.exe) - siehe schlaefer.cpp
 add_executable(kers_schlaefer schlaefer.cpp)
 target_link_libraries(kers_schlaefer PRIVATE ws2_32)
@@ -55,6 +58,7 @@ qt_add_resources(tst_server "testassets" PREFIX "/" BASE ${CMAKE_SOURCE_DIR}
           ${CMAKE_SOURCE_DIR}/designs/f1tv/fonts/TitilliumWeb-Bold.ttf)
 
 # Eine .f1rec durch den Server schicken (docs/BAUEN.md). Kein CTest - braucht eine Aufnahme.
-qt_add_executable(kers_replay golden/kers_replay.cpp)
-target_link_libraries(kers_replay PRIVATE kers_server kers_common Qt6::ZlibPrivate)
+qt_add_executable(kers_replay golden/kers_replay.cpp ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.cpp ${CMAKE_SOURCE_DIR}/src/app/auto_kamera.h)
+target_include_directories(kers_replay PRIVATE ${CMAKE_SOURCE_DIR}/src/app)
+target_link_libraries(kers_replay PRIVATE kers_hud kers_server kers_common Qt6::ZlibPrivate)
 target_link_options(kers_replay PRIVATE -static)

@@ -175,22 +175,38 @@ HttpResponse KersServer::apiCam(const HttpRequest& req)
         return HttpResponse::json({{"error", "pos fehlt"}}, 400);
     if (*pos < 1 || *pos > CAM_MAX)
         return HttpResponse::json({{"error", QStringLiteral("pos muss zwischen 1 und %1 liegen").arg(CAM_MAX)}}, 400);
+    QStringList folge;
+    int halten = 0, status = 200;
+    const QString fehler = kameraAuf(static_cast<int>(*pos), &folge, &halten, &status);
+    if (!fehler.isEmpty())
+        return HttpResponse::json({{"error", fehler}}, status);
+    return HttpResponse::json({{"pos", *pos}, {"keys", QJsonArray::fromStringList(folge)}, {"hold", halten}});
+}
+
+QString KersServer::kameraAuf(int pos, QStringList* folge, int* halten, int* status)
+{
+    const auto nein = [status](int code, const QString& grund) {
+        if (status)
+            *status = code;
+        return grund;
+    };
     const QJsonObject& st = m_settings.settings();
-    const bool an = py::truthy(st.value("camkeys"));
-    const QString weiter = st.value("camnextkey").toString();
-    const long long haltenRoh = py::truthy(st.value("camholdms")) ? py::toInt(st.value("camholdms")).value_or(60) : 60;
-    const int halten = static_cast<int>(haltenRoh);
-    if (!an)
-        return HttpResponse::json({{"error", "Kamera-Tasten sind in den Einstellungen aus"}}, 403);
-    const QStringList folge = CamKeys::folgeFuer(static_cast<int>(*pos), weiter);
-    if (folge.isEmpty())
-        return HttpResponse::json({{"error", "Fuer P21/P22 fehlt die Taste 'naechster Fahrer' in den Einstellungen"}}, 400);
-    const QString fehler = m_cam.druecke(folge, halten);
+    if (!py::truthy(st.value("camkeys")))
+        return nein(403, QStringLiteral("Kamera-Tasten sind in den Einstellungen aus"));
+    const int ms = py::truthy(st.value("camholdms")) ? static_cast<int>(py::toInt(st.value("camholdms")).value_or(60)) : 60;
+    const QStringList f = CamKeys::folgeFuer(pos, st.value("camnextkey").toString());
+    if (f.isEmpty())
+        return nein(400, QStringLiteral("Fuer P21/P22 fehlt die Taste 'naechster Fahrer' in den Einstellungen"));
+    const QString fehler = m_cam.druecke(f, ms);
     if (!fehler.isEmpty()) {
         qWarning().noquote() << "[CAM] Tastendruck fehlgeschlagen:" << fehler;
-        return HttpResponse::json({{"error", QStringLiteral("Tastendruck fehlgeschlagen: %1").arg(fehler)}}, 500);
+        return nein(500, QStringLiteral("Tastendruck fehlgeschlagen: %1").arg(fehler));
     }
-    return HttpResponse::json({{"pos", *pos}, {"keys", QJsonArray::fromStringList(folge)}, {"hold", halten}});
+    if (folge)
+        *folge = f;
+    if (halten)
+        *halten = ms;
+    return QString();
 }
 
 HttpResponse KersServer::apiTracks(const HttpRequest& req)
@@ -598,7 +614,7 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
                 m_chatBis = 0.0;
             if (d.value("chart").isString() && QStringList{"none", "pos", "gap", "lap", "reifen"}.contains(chart))
                 m_regie["chart"] = chart;
-            for (const char* k : {"strat", "champ", "battles", "hotlap", "vcam", "nameplate"})
+            for (const char* k : {"strat", "champ", "battles", "hotlap", "vcam", "nameplate", "autocam"})
                 if (d.contains(QLatin1String(k)))
                     m_regie[QLatin1String(k)] = py::truthy(d.value(QLatin1String(k)));
             const QString kamera = d.value("vcam_kamera").toString();

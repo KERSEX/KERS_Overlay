@@ -285,6 +285,20 @@ ein- und ausblenden, Audio, Übergänge, Stream und Aufnahme starten, Statistik 
 und als *OBS-Dock* deine eigenen Browser-Docks aus OBS (Twitch-Chats laufen dabei
 über den Direkt-Chat). Das OBS-Passwort bleibt verschlüsselt auf dem PC mit KERS.
 
+**Highlights automatisch sichern (ab 0.3.6).** KERS sichert spannende Szenen im Rennen von selbst
+als Clip: Überholungen um die vorderen Plätze, Unfälle und Ausfälle, Safety Car und rote Flagge.
+Einmal einrichten:
+
+1. In OBS unter *Einstellungen → Ausgabe* den **Replay-Puffer** einschalten, mindestens 25 Sekunden.
+2. OBS wie oben mit KERS verbinden.
+3. In `/settings` unter *OBS › Highlights* **Clips automatisch sichern** an.
+
+Läuft in OBS Stream oder Aufnahme, startet KERS den Puffer mit. Welche Szenen zählen, bis zu
+welchem Platz und wie lange sie nachlaufen, stellst du dort ein. Jede Szene steht mit Runde,
+Fahrern, Zeit im Video und Datei in `data\highlights.txt`, auch wenn kein Clip entstanden ist,
+etwa weil der Puffer aus war. In der Regie gibt es dazu das Modul *Highlights* mit dem Knopf
+*Clip sichern* für alles andere.
+
 **Twitch-Chat in der Regie** (Chat-Leiste rechts): Vorgabe ist **Direkt** — KERS
 liest den Chat selbst (nur lesen). Das klappt auch in LibreWolf und anderen
 Browsern, die die Twitch-Einbettung sperren. Der Knopf im Kopf der Leiste schaltet

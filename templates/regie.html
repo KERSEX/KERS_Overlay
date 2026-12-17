@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.7 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.8 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -1429,7 +1429,16 @@ obsMod("obs_sendung", "Stream & Aufnahme", "OBS-Stream und Aufnahme starten, pau
                    + `<button type="button" class="key" data-obs-rec="${rc.paused ? "resume" : "pause"}">${rc.paused ? "Fortsetzen" : "Pausieren"}</button>`
                  : `<button type="button" class="key" data-obs-rec="start">Aufnahme starten</button>`)
     + `</div><div class="obs-tc"><div class="kv"><span>Stream</span><b>${st.active ? (st.reconnecting ? "verbindet neu …" : esc(st.timecode || "läuft")) : "aus"}</b></div>`
-    + `<div class="kv"><span>Aufnahme</span><b>${rc.active ? (rc.paused ? "pausiert " : "") + esc(rc.timecode || "") : "aus"}</b></div></div>`;
+    + `<div class="kv"><span>Aufnahme</span><b>${rc.active ? (rc.paused ? "pausiert " : "") + esc(rc.timecode || "") : "aus"}</b></div></div>`
+    + (o.highlights && o.highlights.an && !(o.puffer && o.puffer.active) ? `<p class="hint">Highlights sind an, aber der Replay-Puffer ${o.puffer && o.puffer.da ? "läuft nicht" : "ist in OBS nicht eingeschaltet"}. Es entstehen keine Clips.</p>` : "");
+});
+obsMod("obs_highlights", "Highlights", "Clips aus dem Replay-Puffer von OBS: von Hand, oder von selbst bei Überholungen, Unfällen und Safety Car.", o => {
+  const p = o.puffer || {}, h = o.highlights || {};
+  if (!p.da) return empty("In OBS unter Einstellungen, Ausgabe den Replay-Puffer einschalten.");
+  return `<div class="keys">` + (p.active ? `<button type="button" class="key" data-obs-clip="save">Clip sichern</button><button type="button" class="key" data-obs-clip="stop">Puffer beenden</button>`
+      : `<button type="button" class="key" data-obs-clip="start">Replay-Puffer starten</button>`) + `</div>`
+    + `<p class="hint">${h.an ? "Automatik an." : "Automatik aus. Einschalten: Einstellungen, OBS."}</p>`
+    + (h.clips || []).map(c => `<div class="kv"><span>${esc(c.zeit)}</span><b title="${esc(c.datei || c.fehler)}">${esc(c.text)}${c.datei ? "" : " (kein Clip)"}</b></div>`).join("");
 });
 obsMod("obs_statistik", "OBS-Statistik", "CPU, Bildrate und Aussetzer.", o => {
   const s = o.stats || {}, kv = (k, v) => `<div class="kv"><span>${k}</span><b>${v}</b></div>`;
@@ -2038,6 +2047,7 @@ document.addEventListener("click", async e => {
   else if (ob.dataset.obsAct) obsAction({ action: ob.dataset.obsAct });
   else if (ob.dataset.obsItem) obsAction({ action: "item", id: +ob.dataset.obsItem, enabled: ob.dataset.en === "1" });
   else if (ob.dataset.obsMute) obsAction({ action: "mute", input: ob.dataset.obsMute, muted: ob.dataset.m === "1" });
+  else if (ob.dataset.obsClip) obsAction({ action: "puffer", op: ob.dataset.obsClip });
   else if (ob.dataset.obsTrans) obsAction({ action: "transition", name: ob.dataset.obsTrans });
   else if (ob.dataset.obsStream) { if (arm("stream:" + ob.dataset.obsStream)) obsAction({ action: "stream", op: ob.dataset.obsStream }); }   // live gehen: zweimal tippen
   else if (ob.dataset.obsRec) { if (ob.dataset.obsRec !== "stop" || arm("record:stop")) obsAction({ action: "record", op: ob.dataset.obsRec }); }

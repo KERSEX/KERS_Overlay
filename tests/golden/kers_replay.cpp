@@ -2,9 +2,11 @@
 // Zustand in festen Abstaenden als JSON-Zeilen ausgeben.
 //
 //   kers_replay <aufnahme.f1rec> <ausgabe.jsonl> [--every 5] [--builtin static/tracks.json]
+//   kers_replay <aufnahme.f1rec> --highlights [--bis-platz 10]   listet, was als Clip gesichert wuerde
 //
 // Die Uhr laeuft mit der Aufnahme (Startzeit + Zeitstempel des Pakets), damit
 // connected / start_lights.age / race_control.t bei jedem Lauf gleich sind.
+#include "highlights.h"
 #include "payload.h"
 #include "race_state.h"
 #include "settings_store.h"
@@ -90,8 +92,13 @@ int main(int argc, char* argv[])
     st.setClock([&clock] { return clock; });
     const QJsonObject regie{{"chart", "none"}, {"strat", false}, {"champ", false}, {"battles", true}, {"hotlap", true}};
 
+    const bool nurHighlights = a.at(2) == QLatin1String("--highlights");
+    Highlights highlights;
+    if (const int i = a.indexOf(QStringLiteral("--bis-platz")); i > 0)
+        highlights.setRegeln({true, true, true, a.value(i + 1).toInt(), 8.0});
+    int clips = 0;
     QFile out(a.at(2));
-    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+    if (!nurHighlights && !out.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
         QTextStream(stderr) << "nicht schreibbar: " << a.at(2) << "\n";
         return 1;
     }
@@ -111,6 +118,15 @@ int main(int argc, char* argv[])
         clock = t0 + ts;
         st.feed(pkt);
         ++n;
+        if (nurHighlights) {
+            highlights.feed(pkt.size() > 6 ? static_cast<uint8_t>(pkt.at(6)) : -1, pkt, st, clock);
+            const QList<Highlights::Ereignis> clip = highlights.faellig(clock);
+            clips += clip.isEmpty() ? 0 : 1;
+            for (const Highlights::Ereignis& e : clip)
+                QTextStream(stdout) << QStringLiteral("Clip %1  t %2  Runde %3  %4\n")
+                                           .arg(clips, 3).arg(e.t - t0, 7, 'f', 1).arg(e.runde, 2).arg(e.text);
+            continue;
+        }
         if (ts >= next) {
             QJsonObject zeile{{"t", std::round(ts * 1000.0) / 1000.0},
                               {"live", buildLivePayload(st, settings.settings(), regie)},

@@ -8,6 +8,10 @@
 * **Befehle aus dem Twitch-Chat:** `!wm` zeigt 15 Sekunden den WM-Stand, `!reifen` die Reifen
   aller Fahrer mit den Runden je Satz. KERS liest nur mit, ohne Twitch-Konto. Einschalten in
   `/settings` unter *Twitch*. Siehe [OBS](README.md#obs).
+* **Highlights automatisch sichern:** Überholungen vorn, Unfälle, Ausfälle, Safety Car und rote
+  Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
+  Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter
+  *OBS › Highlights*. Siehe [OBS](README.md#obs).
 * **Reifen-Anzeige** auch von Hand: Regie › *Einblendungen* › *Verlaufs-Chart* › *Reifen*, im HUD
   und in der Browserquelle.
 * **Links für OBS dürfen nur noch ansehen.** Der Schlüssel steht offen in der Adresse; bisher

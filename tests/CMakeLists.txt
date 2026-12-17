@@ -26,6 +26,7 @@ kers_test(tst_hotlaps)
 kers_test(tst_vcam)
 kers_test(tst_fuzz)
 kers_test(tst_twitch)
+kers_test(tst_highlights)
 # tst_design braucht eine GUI-Anwendung (Schriftdatenbank im Theme). Im statischen Qt
 # muss das offscreen-Plugin ausdruecklich hinein - sonst zeigt Windows eine Fehlermeldung
 # als Fenster, und der Test wartet ewig darauf.

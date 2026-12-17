@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.16 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.17 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -290,7 +290,15 @@ const SECTIONS = [
       { k: "camnextkey", t: "text", max: 24, ph: "f8", l: "Taste „nächster Fahrer“", h: "Für P21 und P22. Leer schaltet beide ab. Erlaubt: Buchstaben, Ziffern, F1–F12, right, tab, pagedown, mit shift+, ctrl+ oder alt+." },
       { k: "camholdms", t: "range", min: 10, max: 200, step: 10, u: " ms", l: "Taste halten", h: "Das Spiel liest die Tastatur einmal je Bild. Höher stellen, wenn Tipps verpuffen." } ] },
     { t: "Kommt nichts an?", c: "admin", s: "administrator admin rechte" } ] },
-  { id: "obs", name: "OBS", kacheln: [{ t: "Verbindung zu OBS", c: "obs", s: "obs websocket adresse port passwort verbinden", lead: "Die Regie kann OBS steuern. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." }] },
+  { id: "obs", name: "OBS", kacheln: [{ t: "Verbindung zu OBS", c: "obs", s: "obs websocket adresse port passwort verbinden", lead: "Die Regie kann OBS steuern. In OBS unter Werkzeuge den WebSocket-Server einschalten. Einstellen lässt sich das nur am PC mit KERS." },
+    { t: "Highlights", c: "hl", s: "highlights clips replay puffer buffer überholung unfall safety car automatisch", lead: "KERS sichert spannende Szenen im Rennen von selbst als Clip. Das macht der Replay-Puffer von OBS: einmal in OBS unter Einstellungen, Ausgabe einschalten, mindestens 25 Sekunden.", items: [
+      { k: "hl", t: "bool", l: "Clips automatisch sichern" },
+      { k: "hl_ueberholen", t: "bool", l: "Überholungen", h: "Nur, wenn sie drei Sekunden hält. Nicht in Runde 1, an der Box oder unter Safety Car." },
+      { k: "hl_bis", t: "range", min: 1, max: 22, step: 1, l: "… bis Platz", h: "5 heißt: nur Kämpfe um P1 bis P5. Gut 20 Clips in einem Rennen über 32 Runden." },
+      { k: "hl_unfall", t: "bool", l: "Unfälle und Ausfälle", h: "Berührungen nur mit Folgen: ein Auto steht, verliert mindestens drei Plätze oder scheidet aus." },
+      { k: "hl_sc", t: "bool", l: "Safety Car und rote Flagge" },
+      { k: "hl_nachlauf", t: "range", min: 4, max: 20, step: 1, u: " s", l: "Nachlauf", h: "So lange läuft die Szene noch weiter, bis gesichert wird." },
+      { k: "hl_puffer", t: "bool", l: "Puffer mitstarten", h: "Startet den Replay-Puffer, sobald in OBS Stream oder Aufnahme läuft." } ] }] },
   { id: "twitch", name: "Twitch", kacheln: [{ t: "Befehle im Chat", c: "twitch", s: "twitch chat befehle kanal zuschauer !wm !reifen", lead: "Zuschauer blenden mit einem Befehl im Chat für 15 Sekunden etwas ein. KERS liest nur mit, ohne Twitch-Konto, und zeigt nie Text aus dem Chat." }] },
   { id: "udp", name: "UDP", kacheln: [
     { t: "Empfang", c: "udpEmpfang", s: "udp port empfang lauschen spiel telemetrie", lead: "Auf diesem Port hört KERS das Spiel. Im Spiel unter Telemetrie denselben UDP-Port eintragen." },
@@ -681,6 +689,14 @@ C.obs = el => {
   pw.placeholder = OBSC.has_password ? "gespeichert" : "";
   el.querySelector("#obsPwHint").textContent = OBSC.has_password ? "Gespeichert. Leer lassen behält es, neu eintippen ersetzt es." : "Leer lassen, wenn OBS keins verlangt.";
   el.querySelector("#obsState").textContent = !OBSC.enabled ? "Aus." : OBSS && OBSS.connected ? `Verbunden${OBSS.version ? " mit OBS " + OBSS.version : ""}.` : (OBSS && OBSS.error) || "Verbinde …";
+};
+
+C.hl = el => {
+  once(el, `<p class="lead" style="padding:10px 14px 4px" id="hlState"></p><div class="lst" data-hl></div><p class="lead" style="padding:10px 14px 12px">Alle Szenen stehen mit Runde und Zeit im Video auch in <code>data\\highlights.txt</code>, selbst wenn kein Clip entstanden ist.</p>`);
+  const p = (OBSS && OBSS.puffer) || {}, clips = (OBSS && OBSS.highlights && OBSS.highlights.clips) || [];
+  el.querySelector("#hlState").textContent = !OBSS || !OBSS.connected ? "OBS ist nicht verbunden."
+    : !p.da ? "In OBS ist der Replay-Puffer nicht eingeschaltet (Einstellungen, Ausgabe)." : p.active ? "Der Replay-Puffer läuft." : "Der Replay-Puffer läuft nicht.";
+  setHtml(el.querySelector("[data-hl]"), clips.map(c => `<div><span class="nm">${esc(c.zeit)} ${esc(c.text)}<small>${esc(c.datei || "kein Clip: " + c.fehler)}</small></span></div>`).join(""));
 };
 
 /* ── Strecken, System ── */

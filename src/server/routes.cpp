@@ -394,7 +394,7 @@ HttpResponse KersServer::apiObs(const HttpRequest& req, const AccessGuard::Resul
         return HttpResponse::json(m_obs.configJson());
     }
     if (!istPost(req))
-        return HttpResponse::json(m_obs.state());
+        return HttpResponse::json(obsZustand());
     const QString fehler = m_obs.action(req.jsonObject());
     if (!fehler.isEmpty())
         return HttpResponse::json({{"ok", false}, {"error", fehler}}, 400);
@@ -694,7 +694,7 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     }
     if (p == QLatin1String("/api/obs/stream")) {
         KERS_METHODS("GET")
-        const QByteArray erst = QJsonDocument(m_obs.state()).toJson(QJsonDocument::Compact);
+        const QByteArray erst = QJsonDocument(obsZustand()).toJson(QJsonDocument::Compact);
         const QString geraet = zugang.deviceId;
         const bool lokal = zugang.verdict == AccessGuard::Verdict::Local;
         return HttpResponse::eventStream(

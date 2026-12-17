@@ -85,6 +85,9 @@ Positionsverlauf gibt es nur mit Server.
 build\kers_replay.exe dist\data\recordings\rennen.f1rec stand.jsonl --every 5
 ```
 
+Mit `--highlights` statt der Ausgabedatei listet es, welche Szenen als Clip gesichert würden
+(`--bis-platz 10` für Überholungen bis P10).
+
 ## Stolpersteine
 
 * **Zwei Fenster für OBS.** Ein durchsichtiges Fenster (HUD) liefert der Fensteraufnahme nur

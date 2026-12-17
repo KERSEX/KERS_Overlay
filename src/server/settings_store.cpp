@@ -151,6 +151,9 @@ const QJsonObject& SettingsStore::defaults()
         {"champ_file", ""}, {"preset", "voll"},
         // WM-Stand: Fahrer, Teams oder im Wechsel (ab 0.3.1)
         {"champ_view", "drivers"},
+        // Highlights (ab 0.3.6): Clips ueber den Replay-Puffer von OBS
+        {"hl", false}, {"hl_ueberholen", true}, {"hl_bis", 5}, {"hl_unfall", true}, {"hl_sc", true},
+        {"hl_nachlauf", 8}, {"hl_puffer", true},
         // Design des Desktop-HUD (ab 0.3.1): Ordnername, "" = Standard
         {"design", ""},
         // VirtualCam (ab 0.3.3): Bilder je Sekunde fuer das Bild-im-Bild
@@ -355,6 +358,11 @@ bool SettingsStore::apply(const QJsonObject& patch)
         if (k == QLatin1String("nameplate_dauer") || k == QLatin1String("nameplate_alle")) {
             if (const auto n = py::toInt(v))
                 m_settings[k] = static_cast<int>(std::clamp(*n, k == QLatin1String("nameplate_dauer") ? 3LL : 0LL, 60LL));
+            continue;
+        }
+        if (k == QLatin1String("hl_bis") || k == QLatin1String("hl_nachlauf")) {
+            if (const auto n = py::toInt(v))
+                m_settings[k] = static_cast<int>(k == QLatin1String("hl_bis") ? std::clamp(*n, 1LL, 22LL) : std::clamp(*n, 4LL, 20LL));
             continue;
         }
         if (k == QLatin1String("podiumstil")) {

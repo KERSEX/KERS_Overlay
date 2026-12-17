@@ -65,7 +65,17 @@ public:
     static QByteArray protect(const QByteArray& plain);      // DPAPI, Base64
     static QByteArray unprotect(const QByteArray& base64);
 
+    // ── Replay-Puffer (ab 0.3.6): OBS haelt die letzten Sekunden vor und schreibt sie auf Zuruf ──
+    /// Clip sichern lassen; der Pfad kommt mit clipGespeichert. Rueckgabe: Grund, warum nicht.
+    QString clipSichern();
+    void pufferStarten();
+    /// "Stream 0:43:04 · Aufnahme 0:51:20" - wo im Video das steht, was vor `sek` Sekunden war.
+    QString zeitmarke(int sek) const;
+
 signals:
+    void clipGespeichert(const QString& pfad);
+    /// Stream oder Aufnahme ist gerade angelaufen (oder lief schon beim Verbinden).
+    void ausgabeLaeuftAn();
     /// Zustand geaendert (gebuendelt, hoechstens alle 100 ms).
     void stateChanged();
 
@@ -115,6 +125,7 @@ private:
     QString m_transition;
     QJsonObject m_stream;
     QJsonObject m_record;
+    QJsonObject m_puffer;                          // {da: in OBS eingerichtet, active}
     QJsonObject m_stats;
 };
 

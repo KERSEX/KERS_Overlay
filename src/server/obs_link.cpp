@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <type_traits>
+#include <utility>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -138,6 +139,7 @@ void ObsLink::reset()
     m_transition.clear();
     m_stream = QJsonObject();
     m_record = QJsonObject();
+    m_puffer = QJsonObject();
     m_stats = QJsonObject();
 }
 
@@ -332,10 +334,13 @@ void ObsLink::pollStatus()
         const QJsonObject s{{"active", r.value("outputActive").toBool()},
                             {"reconnecting", r.value("outputReconnecting").toBool()},
                             {"timecode", r.value("outputTimecode").toString().left(8)}};
+        const bool neu = s.value("active").toBool() && !m_stream.value("active").toBool();
         if (s != m_stream) {
             m_stream = s;
             changed();
         }
+        if (neu)
+            emit ausgabeLaeuftAn();
     });
     request(QStringLiteral("GetRecordStatus"), {}, [this](bool ok, const QJsonObject& r, const QString&) {
         if (!ok)
@@ -343,8 +348,19 @@ void ObsLink::pollStatus()
         const QJsonObject s{{"active", r.value("outputActive").toBool()},
                             {"paused", r.value("outputPaused").toBool()},
                             {"timecode", r.value("outputTimecode").toString().left(8)}};
+        const bool neu = s.value("active").toBool() && !m_record.value("active").toBool();
         if (s != m_record) {
             m_record = s;
+            changed();
+        }
+        if (neu)
+            emit ausgabeLaeuftAn();
+    });
+    // Ist der Puffer in OBS nicht eingeschaltet, lehnt OBS die Frage ab.
+    request(QStringLiteral("GetReplayBufferStatus"), {}, [this](bool ok, const QJsonObject& r, const QString&) {
+        const QJsonObject s{{"da", ok}, {"active", ok && r.value("outputActive").toBool()}};
+        if (s != m_puffer) {
+            m_puffer = s;
             changed();
         }
     });
@@ -404,8 +420,11 @@ void ObsLink::onEvent(const QString& type, const QJsonObject& d)
         loadInputs();
     } else if (type == QLatin1String("CurrentSceneTransitionChanged")) {
         m_transition = d.value("transitionName").toString();
-    } else if (type == QLatin1String("StreamStateChanged") || type == QLatin1String("RecordStateChanged")) {
+    } else if (type == QLatin1String("StreamStateChanged") || type == QLatin1String("RecordStateChanged")
+               || type == QLatin1String("ReplayBufferStateChanged")) {
         pollStatus();
+    } else if (type == QLatin1String("ReplayBufferSaved")) {
+        emit clipGespeichert(QDir::toNativeSeparators(d.value("savedReplayPath").toString()));
     } else if (type == QLatin1String("StudioModeStateChanged")) {
         m_studio = d.value("studioModeEnabled").toBool();
     } else {
@@ -490,7 +509,54 @@ QString ObsLink::action(const QJsonObject& a)
         request(befehle.value(op), {}, melde);
         return QString();
     }
+    if (typ == QLatin1String("puffer")) {
+        if (op == QLatin1String("save"))
+            return clipSichern();
+        if (op != QLatin1String("start") && op != QLatin1String("stop"))
+            return QStringLiteral("op: start, stop oder save");
+        request(op == QLatin1String("start") ? QStringLiteral("StartReplayBuffer") : QStringLiteral("StopReplayBuffer"), {}, melde);
+        return QString();
+    }
     return QStringLiteral("unbekannte Aktion");
+}
+
+// ── Replay-Puffer ────────────────────────────────────────────────────────────
+QString ObsLink::clipSichern()
+{
+    if (!m_identified)
+        return QStringLiteral("OBS ist nicht verbunden");
+    if (!m_puffer.value("da").toBool())
+        return QStringLiteral("Replay-Puffer ist in OBS nicht eingerichtet");
+    if (!m_puffer.value("active").toBool())
+        return QStringLiteral("Replay-Puffer läuft nicht");
+    request(QStringLiteral("SaveReplayBuffer"), {}, [](bool ok, const QJsonObject&, const QString& comment) {
+        if (!ok)
+            qWarning().noquote() << "[OBS] Clip nicht gesichert:" << comment;
+    });
+    return QString();
+}
+
+void ObsLink::pufferStarten()
+{
+    if (m_identified && !m_puffer.value("active").toBool())
+        request(QStringLiteral("StartReplayBuffer"), {}, [](bool ok, const QJsonObject&, const QString& comment) {
+            if (!ok)
+                qWarning().noquote() << "[OBS] Replay-Puffer startet nicht:" << comment;
+        });
+}
+
+QString ObsLink::zeitmarke(int sek) const
+{
+    QStringList teile;
+    for (const auto& [name, o] : {std::pair{"Stream", m_stream}, std::pair{"Aufnahme", m_record}}) {
+        const QStringList hms = o.value("timecode").toString().split(QLatin1Char(':'));
+        if (!o.value("active").toBool() || hms.size() != 3)
+            continue;
+        const int s = std::max(0, hms[0].toInt() * 3600 + hms[1].toInt() * 60 + hms[2].toInt() - sek);
+        teile << QStringLiteral("%1 %2:%3:%4").arg(QLatin1String(name)).arg(s / 3600).arg(s / 60 % 60, 2, 10, QLatin1Char('0'))
+                     .arg(s % 60, 2, 10, QLatin1Char('0'));
+    }
+    return teile.join(QStringLiteral(" · "));
 }
 
 // ── Zustand fuer die Regie ───────────────────────────────────────────────────
@@ -522,6 +588,7 @@ QJsonObject ObsLink::state() const
                        {"transition", m_transition},
                        {"stream", m_stream},
                        {"record", m_record},
+                       {"puffer", m_puffer},
                        {"stats", m_stats},
                        {"docks", lokal ? docks : QJsonArray()},
                        {"docks_local", lokal}};

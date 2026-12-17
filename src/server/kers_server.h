@@ -13,6 +13,7 @@
 #include "access_guard.h"
 #include "cam_keys.h"
 #include "constants.h"
+#include "highlights.h"
 #include "http_server.h"
 #include "obs_link.h"
 #include "race_state.h"
@@ -24,6 +25,7 @@
 
 #include <QHash>
 #include <QHostAddress>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
@@ -144,6 +146,13 @@ private:
     void relearn();
     /// !wm / !reifen: 15 s einblenden. Was die Regie selbst zeigt, hat Vorrang.
     void chatBefehl(const QString& name);
+    // ── Highlights (ab 0.3.6) ──
+    void highlightRegeln();
+    void clipSichern(const QList<Highlights::Ereignis>& clip);
+    /// Eine Zeile in data\highlights.txt: was, wo im Video, welche Datei (oder warum keine).
+    void clipNotieren(const QString& text, const QString& datei, const QString& fehler);
+    /// ObsLink::state() plus {highlights: {an, clips}} fuer Regie und Einstellungen.
+    QJsonObject obsZustand() const;
 
     QString m_dataDir;
     std::function<double()> m_clock;
@@ -162,6 +171,11 @@ private:
     QString m_chatWas;                       // "wm" | "reifen"
     double m_chatBis = 0.0;
     QHash<QString, double> m_chatZuletzt;    // Befehl -> zuletzt angenommen
+    Highlights m_highlights;
+    QString m_clipOffen;                     // Text zum Clip, dessen Pfad OBS noch meldet
+    QTimer m_clipFrist;
+    QJsonArray m_clips;                      // die letzten fuer die Regie
+    QString m_clipKopf;
     QUdpSocket m_udp;
     bool m_running = false;
     QString m_error;

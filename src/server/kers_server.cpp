@@ -10,12 +10,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QDir>
+#include <QFile>
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
 #include <QDebug>
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace kers::server {
 
@@ -108,7 +110,24 @@ KersServer::KersServer(const QString& dataDir, const QString& builtinTracks, QOb
             });
     // OBS-Zustand an alle offenen Regie-Seiten
     connect(&m_obs, &ObsLink::stateChanged, this,
-            [this] { m_obsChannel.send(QJsonDocument(m_obs.state()).toJson(QJsonDocument::Compact)); });
+            [this] { m_obsChannel.send(QJsonDocument(obsZustand()).toJson(QJsonDocument::Compact)); });
+    connect(&m_obs, &ObsLink::ausgabeLaeuftAn, this, [this] {
+        if (m_settings.settings().value("hl").toBool() && m_settings.settings().value("hl_puffer").toBool())
+            m_obs.pufferStarten();
+    });
+    // Auch von Hand oder per OBS-Tastenkuerzel gesicherte Clips landen in der Liste.
+    connect(&m_obs, &ObsLink::clipGespeichert, this, [this](const QString& pfad) {
+        m_clipFrist.stop();
+        clipNotieren(m_clipOffen.isEmpty() ? QStringLiteral("Runde %1  von Hand gesichert").arg(m_state->session().current_lap)
+                                           : std::exchange(m_clipOffen, QString()),
+                     pfad, QString());
+    });
+    m_clipFrist.setSingleShot(true);
+    m_clipFrist.setInterval(10000);
+    connect(&m_clipFrist, &QTimer::timeout, this,
+            [this] { clipNotieren(std::exchange(m_clipOffen, QString()), QString(), QStringLiteral("OBS hat nichts gespeichert")); });
+    connect(this, &KersServer::settingsChanged, this, &KersServer::highlightRegeln);
+    highlightRegeln();
     connect(&m_twitch, &TwitchChat::befehl, this, &KersServer::chatBefehl);
 }
 
@@ -130,6 +149,7 @@ void KersServer::neuerZustand()
     m_state->setClock(m_clock);
     m_regie = regieStart();
     m_chatBis = 0.0;
+    m_highlights.leeren();
 }
 
 bool KersServer::start(quint16 httpPort, quint16 udpPort, const QHostAddress& bind)
@@ -324,6 +344,11 @@ void KersServer::feedPacket(const QByteArray& data)
         return;
     m_recorder.record(h.packetId, data, now());
     m_state->feed(data);
+    if (m_settings.settings().value("hl").toBool()) {
+        m_highlights.feed(h.packetId, data, *m_state, now());
+        if (const QList<Highlights::Ereignis> clip = m_highlights.faellig(now()); !clip.isEmpty())
+            clipSichern(clip);
+    }
     emit packetReceived();
 }
 
@@ -332,6 +357,61 @@ QJsonObject KersServer::livePayload()
     QJsonObject p = buildLivePayload(*m_state, m_settings.settings(), regie());
     p["udp_port"] = m_udpPort;   // fuer "Warte auf Telemetrie ... Port N" in HUD und Browser
     return p;
+}
+
+void KersServer::highlightRegeln()
+{
+    const QJsonObject& s = m_settings.settings();
+    m_highlights.setRegeln({s.value("hl_ueberholen").toBool(), s.value("hl_unfall").toBool(), s.value("hl_sc").toBool(),
+                            s.value("hl_bis").toInt(), s.value("hl_nachlauf").toDouble()});
+}
+
+void KersServer::clipSichern(const QList<Highlights::Ereignis>& clip)
+{
+    QStringList texte;
+    for (const Highlights::Ereignis& e : clip)
+        if (!texte.contains(e.text))
+            texte << e.text;
+    if (texte.size() > 4)
+        texte = texte.mid(0, 3) << QStringLiteral("und %1 weitere").arg(texte.size() - 3);
+    const QString text = QStringLiteral("Runde %1  %2").arg(clip.first().runde).arg(texte.join(QStringLiteral(" · ")));
+    const QString fehler = m_obs.clipSichern();
+    if (!fehler.isEmpty())
+        return clipNotieren(text, QString(), fehler);
+    m_clipOffen = text;
+    m_clipFrist.start();
+}
+
+void KersServer::clipNotieren(const QString& text, const QString& datei, const QString& fehler)
+{
+    const QDateTime jetzt = QDateTime::currentDateTime();
+    const SessionInfo& s = m_state->session();
+    const QString kopf = QStringLiteral("== %1 · %2 · %3 ==").arg(s.track_name, s.type_name, jetzt.toString(QStringLiteral("dd.MM.yyyy")));
+    const QString marke = m_obs.zeitmarke(m_settings.settings().value("hl_nachlauf").toInt());
+    const QString ende = datei.isEmpty() ? QStringLiteral("(kein Clip: %1)").arg(fehler) : datei;
+    QFile f(QDir(m_dataDir).filePath(QStringLiteral("highlights.txt")));
+    if (f.open(QIODevice::WriteOnly | QIODevice::Append)) {
+        QString zeilen;
+        if (kopf != m_clipKopf)
+            zeilen += (f.size() ? QStringLiteral("\r\n") : QString()) + kopf + QStringLiteral("\r\n");
+        m_clipKopf = kopf;
+        zeilen += QStringList{jetzt.toString(QStringLiteral("HH:mm:ss")), text, marke, ende}.join(QStringLiteral("  ")) + QStringLiteral("\r\n");
+        f.write(zeilen.toUtf8());
+    } else {
+        qWarning().noquote() << "[HIGHLIGHT] highlights.txt nicht schreibbar";
+    }
+    qInfo().noquote() << "[HIGHLIGHT]" << text << "-" << ende;
+    m_clips.prepend(QJsonObject{{"zeit", jetzt.toString(QStringLiteral("HH:mm"))}, {"text", text}, {"datei", datei}, {"fehler", fehler}});
+    while (m_clips.size() > 8)
+        m_clips.removeLast();
+    m_obsChannel.send(QJsonDocument(obsZustand()).toJson(QJsonDocument::Compact));
+}
+
+QJsonObject KersServer::obsZustand() const
+{
+    QJsonObject o = m_obs.state();
+    o["highlights"] = QJsonObject{{"an", m_settings.settings().value("hl").toBool()}, {"clips", m_clips}};
+    return o;
 }
 
 QJsonObject KersServer::regie() const

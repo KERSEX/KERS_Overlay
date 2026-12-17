@@ -3,6 +3,7 @@
 // festen Liste, DPAPI, Browser-Docks aus der OBS-Konfiguration, Routen.
 #include "kers_server.h"
 #include "obs_link.h"
+#include "packet_builder.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -13,7 +14,10 @@
 #include <QWebSocket>
 #include <QWebSocketServer>
 
+#include <algorithm>
+
 using namespace kers::server;
+namespace T = kers::test;
 
 namespace {
 
@@ -26,6 +30,7 @@ public:
     const QString salt = QStringLiteral("c2FsdA=="), challenge = QStringLiteral("Y2hhbGxlbmdl");
     QList<QJsonObject> requests;
     QString scene = QStringLiteral("Rennen");
+    bool pufferDa = true, pufferAn = false;           // Replay-Puffer eingerichtet / laeuft
 
     quint16 start()
     {
@@ -95,11 +100,21 @@ public:
             antwort = {{"outputActive", false}, {"outputReconnecting", false}, {"outputTimecode", "00:00:00.000"}};
         else if (typ == "GetRecordStatus")
             antwort = {{"outputActive", true}, {"outputPaused", false}, {"outputTimecode", "00:01:02.345"}};
+        else if (typ == "GetReplayBufferStatus")
+            ok = pufferDa, antwort = {{"outputActive", pufferAn}};
+        else if (typ == "StartReplayBuffer")
+            ok = pufferDa, pufferAn = pufferDa;
         QJsonObject r{{"requestType", typ}, {"requestId", d.value("requestId")},
                       {"requestStatus", QJsonObject{{"result", ok}, {"code", ok ? 100 : 600}}}};
         if (!antwort.isEmpty())
             r["responseData"] = antwort;
         send(7, r);
+        if (typ == "StartReplayBuffer" && ok)
+            event("ReplayBufferStateChanged", {{"outputActive", true}});
+    }
+    int zahl(const char* typ) const
+    {
+        return std::count_if(requests.begin(), requests.end(), [&](const QJsonObject& r) { return r.value("requestType").toString() == QLatin1String(typ); });
     }
 };
 
@@ -253,6 +268,67 @@ private slots:
         QVERIFY(d.at(1).toObject().value("twitch").isNull());
         QCOMPARE(ObsLink::twitchChannel("https://www.twitch.tv/embed/German_Formula1_League/chat?parent=x"),
                  QStringLiteral("german_formula1_league"));
+    }
+
+    // Vom Safety Car im Rennen bis zur Zeile in highlights.txt (ab 0.3.6)
+    void highlightBisZurDatei()
+    {
+        QTemporaryDir dir;
+        FakeObs obs;
+        obsJson(dir, obs.start());
+        KersServer srv(dir.path(), dir.filePath("x.json"));
+        double uhr = 1000.0;
+        srv.setClock([&uhr] { return uhr; });
+        srv.applySettings({{"hl", true}, {"hl_nachlauf", 1}});
+        QCOMPARE(srv.settings().value("hl_nachlauf").toInt(), 4);          // Untergrenze
+        auto rennen = [&](int sc) {
+            T::Pkt s(1, T::SIZE_SESSION_MIN);
+            s.u8(T::HDR + 6, 15).i8(T::HDR + 7, 10).u8(T::HDR + 124, sc);
+            srv.feedPacket(s);
+            srv.feedPacket(T::Pkt(2, T::SIZE_LAPDATA));
+        };
+        auto datei = [&] {
+            QFile f(dir.filePath("highlights.txt"));
+            return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString();
+        };
+        // OBS noch nicht verbunden: die Szene steht trotzdem in der Liste
+        rennen(0);
+        rennen(1);
+        uhr += 5;
+        rennen(1);
+        QVERIFY2(datei().contains("Safety Car") && datei().contains("kein Clip: OBS ist nicht verbunden"), qPrintable(datei()));
+
+        // In OBS laeuft eine Aufnahme: KERS startet den Puffer dazu
+        srv.obs().start();
+        QTRY_VERIFY(obs.pufferAn);
+        QTRY_VERIFY(srv.obs().state().value("puffer").toObject().value("active").toBool());
+        QCOMPARE(srv.obs().zeitmarke(10), QStringLiteral("Aufnahme 0:00:52"));
+        uhr += 60;
+        rennen(0);
+        rennen(2);
+        uhr += 5;
+        rennen(2);
+        QTRY_COMPARE(obs.zahl("SaveReplayBuffer"), 1);
+        QVERIFY(!datei().contains("Virtuelles Safety Car"));                 // erst mit dem Pfad
+        obs.event("ReplayBufferSaved", {{"savedReplayPath", "D:/Videos/Replay 1.mkv"}});
+        QTRY_VERIFY(datei().contains("Virtuelles Safety Car"));
+        QVERIFY(datei().contains(QDir::toNativeSeparators("D:/Videos/Replay 1.mkv")));
+        QCOMPARE(datei().count("== "), 1);                                   // ein Kopf je Session
+        // Von Hand: aus der Regie
+        QVERIFY(srv.obs().action({{"action", "puffer"}, {"op", "save"}}).isEmpty());
+        obs.event("ReplayBufferSaved", {{"savedReplayPath", "D:/Videos/Replay 2.mkv"}});
+        QTRY_VERIFY(datei().contains("von Hand gesichert"));
+        QVERIFY(!srv.obs().action({{"action", "puffer"}, {"op", "quatsch"}}).isEmpty());
+
+        // Ausgeschaltet passiert nichts
+        srv.applySettings({{"hl", false}});
+        uhr += 60;
+        rennen(0);
+        rennen(1);
+        uhr += 10;
+        rennen(1);
+        QTest::qWait(50);
+        QCOMPARE(obs.zahl("SaveReplayBuffer"), 2);
     }
 
     void routen()

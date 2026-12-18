@@ -5,6 +5,9 @@
 * **Strecke einmessen:** linken Rand, rechten Rand und Boxengasse einmal abfahren, dann liegt
   der Asphalt in der VirtualCam zwischen den echten Rändern. Siehe
   [Strecke einmessen](README.md#strecke-einmessen).
+* **Sechs Strecken mehr ab Werk:** Spa, Monza, Zandvoort, Austin, Interlagos und Abu Dhabi. In
+  `/settings` unter *Strecken* stehen jetzt alle 28 des Spiels, auch die noch nicht gelernten.
+  Madrid und Zandvoort rückwärts haben einen Namen statt einer Nummer.
 * **Highlights automatisch sichern:** Überholungen vorn, Unfälle, Ausfälle, Safety Car und rote
   Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
   Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter

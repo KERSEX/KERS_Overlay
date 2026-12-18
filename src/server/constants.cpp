@@ -51,9 +51,14 @@ const TrackRow kTracks[] = {
     {32, "Losail", "Katar", "#8A1538", "#FFFFFF", ""},
     {39, "Silverstone rueckwaerts", "Grossbritannien", "#012169", "#FFFFFF", "#C8102E"},
     {40, "Red Bull Ring rueckwaerts", "Oesterreich", "#ED2939", "#FFFFFF", ""},
+    {41, "Zandvoort rueckwaerts", "Niederlande", "#AE1C28", "#FFFFFF", "#21468B"},
+    {42, "Madrid", "Spanien", "#AA151B", "#F1BF00", ""},
 };
 
 }  // namespace
+
+// F1 25 mit 2026 Season Pack (environment_package\tracks, Nummern aus EAs UDP-Dokument 1.2)
+const QList<int> STRECKEN_IM_SPIEL = {0, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 26, 27, 29, 30, 31, 32, 39, 40, 41, 42};
 
 TrackInfo trackInfo(int trackId)
 {

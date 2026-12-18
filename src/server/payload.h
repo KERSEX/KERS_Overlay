@@ -27,7 +27,7 @@ QMap<int, double> pointsSystem(const QJsonObject& cfg);
 /// /api/track - die gelernte Kontur samt Lernfortschritt.
 QJsonObject trackJson(RaceState& st);
 
-/// /api/tracks - alle bekannten Strecken.
+/// /api/tracks - alle bekannten Strecken, unter "fehlt" die uebrigen des Spiels.
 QJsonObject tracksJson(const RaceState& st);
 
 /// /api/lap_positions

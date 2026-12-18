@@ -381,8 +381,15 @@ QJsonObject tracksJson(const RaceState& st)
         r["aktiv"] = s.has_track_id && tid == s.track_id;
         raus.append(r);
     }
+    QJsonArray fehlt;
+    for (int tid : STRECKEN_IM_SPIEL) {
+        const TrackInfo info = trackInfo(tid);
+        if (!ids.contains(tid))
+            fehlt.append(QJsonObject{{"id", tid}, {"name", info.name}, {"land", info.land}, {"colors", QJsonArray::fromStringList(info.colors)}});
+    }
     QJsonObject out;
     out["tracks"] = raus;
+    out["fehlt"] = fehlt;
     out["aktuell"] = s.has_track_id ? QJsonValue(s.track_id) : QJsonValue::Null;
     out["aktuell_name"] = s.has_track_id ? trackInfo(s.track_id).name : QString();
     return out;

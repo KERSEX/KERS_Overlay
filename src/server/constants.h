@@ -61,6 +61,7 @@ struct TrackInfo {
 
 /// (Name, Land, Farben) zu einer Strecken-ID - auch fuer unbekannte ("Strecke #N").
 TrackInfo trackInfo(int trackId);
+extern const QList<int> STRECKEN_IM_SPIEL;   // alle im aktuellen Spiel, samt rueckwaerts
 
 QString teamName(int teamId);                // "" wenn unbekannt
 QString compoundLetter(int visual);          // "S"/"M"/"H"/"I"/"W"/"E", sonst "?"

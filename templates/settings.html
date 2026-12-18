@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.19 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.20 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -309,7 +309,7 @@ const SECTIONS = [
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
-let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, RENN = null, EMS = null, EM_FEHLER = "";
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], TRK_FEHLT = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, RENN = null, EMS = null, EM_FEHLER = "";
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
@@ -723,18 +723,19 @@ C.hl = el => {
 };
 
 /* ── Strecken, System ── */
+const trkAus = j => { TRK = j.tracks || []; TRK_FEHLT = j.fehlt || []; };
 C.tracks = el => {
   once(el, `<div class="lst" data-tl></div><p class="note" id="trackErr" style="padding:0 14px"></p>`);
   const aktiv = TRK.find(t => t.aktiv), hint = $("#rotHint");
   if (hint) hint.textContent = aktiv ? `Gilt für ${aktiv.name}. Andere Strecken behalten ihre eigene Drehung.` : "Wird für die laufende Strecke gemerkt, sobald eine erkannt ist.";
-  setHtml(el.querySelector("[data-tl]"), TRK.length ? TRK.map(t => {
-    const f = t.colors || [], own = t.quelle === "eigen";
-    const bg = f.length ? `linear-gradient(90deg,${f.map((c, k) => `${c} ${Math.round(k * 100 / f.length)}% ${Math.round((k + 1) * 100 / f.length)}%`).join(",")})` : "";
+  const band = f => f && f.length ? `background:linear-gradient(90deg,${f.map((c, k) => `${c} ${Math.round(k * 100 / f.length)}% ${Math.round((k + 1) * 100 / f.length)}%`).join(",")})` : "";
+  setHtml(el.querySelector("[data-tl]"), TRK.map(t => {
+    const own = t.quelle === "eigen";
     const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : "", t.raender ? "Ränder gemessen" : ""].filter(Boolean).join(", ");
-    return `<div><span class="band" style="${bg ? "background:" + bg : ""}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
+    return `<div><span class="band" style="${band(t.colors)}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
       + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${own ? "selbst gelernt" : "mitgeliefert"}</span>`
       + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
-  }).join("") : `<p class="lead">Noch keine Strecke bekannt. Sobald eine Runde gefahren ist, steht sie hier.</p>`);
+  }).join("") + TRK_FEHLT.map(t => `<div style="opacity:.55"><span class="band" style="${band(t.colors)}"></span><span class="nm">${esc(t.name)}<small>${esc(t.land)}, einmal eine Runde fahren</small></span><span class="tag">fehlt noch</span></div>`).join(""));
 };
 /* ── Strecke einmessen (ab 0.3.6): Ränder und Boxengasse für die VirtualCam ── */
 C.einmessen = el => {
@@ -941,7 +942,7 @@ document.addEventListener("click", async e => {
   const td = t.closest("[data-tdel]");
   if (td && !td.disabled) {
     if (!arm("tdel:" + td.dataset.tdel, td)) return;
-    try { TRK = (await api("/api/tracks", { id: +td.dataset.tdel, delete: true })).tracks || []; flash(); } catch (er) { $("#trackErr").textContent = er.message; }
+    try { trkAus(await api("/api/tracks", { id: +td.dataset.tdel, delete: true })); flash(); } catch (er) { $("#trackErr").textContent = er.message; }
     return refresh();
   }
   const ra = t.closest("[data-resetall]");
@@ -1033,7 +1034,7 @@ async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = awa
   const [s, def, p, l, lay, trk, ch, pts, des, logos, ver] = await Promise.all([
     get("/api/settings", {}), get("/api/settings/defaults", null), get("/api/presets", {}), get("/api/layouts", {}), get("/api/layout", null),
     get("/api/tracks", {}), get("/api/champfiles", { files: [] }), get("/api/championship", null), get("/api/designs", { designs: [] }), get("/api/logos", {}), get("/api/version", null)]);
-  S = s; DEF = def; UP = p.presets || {}; UL = l.layouts || {}; LAY = lay; TRK = trk.tracks || []; CHAMPS = ch; PTS = pts; DESIGNS = des; LOGO_INFO = logos; VER = ver;
+  S = s; DEF = def; UP = p.presets || {}; UL = l.layouts || {}; LAY = lay; trkAus(trk); CHAMPS = ch; PTS = pts; DESIGNS = des; LOGO_INFO = logos; VER = ver;
   refresh();
   loadObs();
   loadUdp();
@@ -1049,7 +1050,7 @@ setInterval(async () => {
 setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Strecken, Logos, WM-Dateien
   if (document.hidden) return;
   const [p, l, trk, logos, ch] = await Promise.all([get("/api/presets", null), get("/api/layouts", null), get("/api/tracks", null), get("/api/logos", null), get("/api/champfiles", null)]);
-  if (p) UP = p.presets || {}; if (l) UL = l.layouts || {}; if (trk) TRK = trk.tracks || []; if (logos) LOGO_INFO = logos; if (ch) CHAMPS = ch;
+  if (p) UP = p.presets || {}; if (l) UL = l.layouts || {}; if (trk) trkAus(trk); if (logos) LOGO_INFO = logos; if (ch) CHAMPS = ch;
   renderCustom();
 }, 15000);
 setInterval(() => { if (!document.hidden) loadObs(); }, 5000);

@@ -1,6 +1,8 @@
 // Streckenkonturen: Pruefung, Ablage (eigen schlaegt mitgeliefert), Lernen.
 #include "tracks.h"
 
+#include "constants.h"
+
 #include "jsonfile.h"
 #include "pit_loss.h"
 
@@ -53,6 +55,14 @@ private slots:
         QVERIFY(!rundeTaugt(kreis(200), L * 2, false));           // halbe Runde
         QVERIFY(!rundeTaugt(kreis(200, 1.5), L, false));          // anderthalb Runden
         QVERIFY(rundeTaugt(kreis(200), static_cast<int>(L / 1.19), false));
+    }
+
+    void jedeStreckeDesSpielsHatEinenNamen()
+    {
+        for (int id : STRECKEN_IM_SPIEL)
+            QVERIFY2(!trackInfo(id).land.isEmpty() && !trackInfo(id).colors.isEmpty(), qPrintable(trackInfo(id).name));
+        QCOMPARE(STRECKEN_IM_SPIEL.size(), 28);               // 25 Strecken, drei davon auch rueckwaerts
+        QVERIFY(trackInfo(99).land.isEmpty());                // unbekannt faellt hier auf
     }
 
     void konturWirdAufEineRundeGekuerzt()

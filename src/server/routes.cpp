@@ -653,9 +653,6 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
         if (istPost(req)) {
             const QJsonObject d = req.jsonObject();
             const QString chart = d.value("chart").toString();
-            // Die Regie greift selbst ein: was ein Zuschauer eingeblendet hat, ist damit vorbei
-            if (d.contains("chart") || d.contains("champ"))
-                m_chatBis = 0.0;
             if (d.value("chart").isString() && QStringList{"none", "pos", "gap", "lap", "reifen"}.contains(chart))
                 m_regie["chart"] = chart;
             for (const char* k : {"strat", "champ", "battles", "hotlap", "vcam", "nameplate", "autocam"})
@@ -684,16 +681,6 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
                 return HttpResponse::json({{"error", fehler}, {"udp", udpZustand()}}, belegt ? 409 : 400);
         }
         return HttpResponse::json(udpZustand());
-    }
-    // Befehle aus dem Twitch-Chat (ab 0.3.6) - Settings > Twitch
-    if (p == QLatin1String("/api/twitch")) {
-        KERS_METHODS("GET", "POST")
-        if (istPost(req)) {
-            const QString fehler = m_twitch.setzen(req.jsonObject());
-            if (!fehler.isEmpty())
-                return HttpResponse::json({{"error", fehler}}, 400);
-        }
-        return HttpResponse::json(m_twitch.zustand());
     }
     if (p == QLatin1String("/api/settings")) {
         KERS_METHODS("GET", "POST")

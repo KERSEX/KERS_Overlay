@@ -317,20 +317,6 @@ liest den Chat selbst (nur lesen). Das klappt auch in LibreWolf und anderen
 Browsern, die die Twitch-Einbettung sperren. Der Knopf im Kopf der Leiste schaltet
 auf die Einbettung, dort kannst du mitschreiben.
 
-**Befehle aus dem Twitch-Chat (ab 0.3.6).** In `/settings` unter *Twitch* den Kanal eintragen
-und einschalten, dann blenden Zuschauer selbst etwas ein, jeweils für 15 Sekunden:
-
-| Befehl | zeigt |
-|---|---|
-| `!wm` | den WM-Stand |
-| `!reifen` | die Reifen aller Fahrer mit den Runden je Satz |
-
-KERS liest nur mit, ohne Twitch-Konto und ohne Schlüssel, und zeigt nie Text aus dem Chat. Ein
-neuer Befehl ersetzt den laufenden, derselbe zählt erst nach einer Pause wieder (ab Werk 10 s,
-einstellbar). Was du in der Regie selbst einblendest, hat Vorrang, und ein Klick dort beendet
-eine Einblendung sofort. Die Reifen gibt es auch von Hand: Regie › *Einblendungen* ›
-*Verlaufs-Chart* › *Reifen*.
-
 Das eigene OBS-Fenster hat einen einfarbigen Hintergrund, den du in OBS per
 Farbschlüssel wegfilterst — die Farbe wählst du im Schaltbrett unter
 *Schlüsselfarbe* (Magenta empfohlen, weil die Farbe in einem Formel-1-Overlay nicht

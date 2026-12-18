@@ -25,7 +25,6 @@ kers_test(tst_design)
 kers_test(tst_hotlaps)
 kers_test(tst_vcam)
 kers_test(tst_fuzz)
-kers_test(tst_twitch)
 kers_test(tst_highlights)
 kers_test(tst_autokamera)
 kers_test(tst_ergebnis)
@@ -35,7 +34,6 @@ kers_test(tst_ergebnis)
 qt_import_plugins(tst_design INCLUDE Qt::QOffscreenIntegrationPlugin)
 qt_import_plugins(tst_ergebnis INCLUDE Qt::QOffscreenIntegrationPlugin)
 target_link_libraries(tst_obs PRIVATE Qt6::WebSockets)
-target_link_libraries(tst_twitch PRIVATE Qt6::WebSockets)
 # LocalServer, LocalFeed, LocalDataSource gehoeren zur App - Quellen direkt mitbauen
 target_sources(tst_local PRIVATE
     ${CMAKE_SOURCE_DIR}/src/app/server_control.cpp ${CMAKE_SOURCE_DIR}/src/app/server_control.h

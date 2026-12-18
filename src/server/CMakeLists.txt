@@ -9,7 +9,6 @@ qt_add_library(kers_server STATIC
     http_server.cpp
     access_guard.cpp
     obs_link.cpp
-    twitch_chat.cpp
     highlights.cpp
     ergebnisse.cpp
     pit_loss.cpp

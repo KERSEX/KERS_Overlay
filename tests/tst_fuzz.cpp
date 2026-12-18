@@ -13,7 +13,6 @@
 #include "race_state.h"
 #include "settings_store.h"
 #include "tracks.h"
-#include "twitch_chat.h"
 
 #include <QFile>
 #include <QJsonArray>
@@ -191,20 +190,6 @@ private slots:
             }
         }
         QVERIFY2(stopps >= 16, qPrintable(QString::number(stopps)));   // 4 Laeufe x 2 ruhige Stuecke x 2 Autos
-    }
-
-    // Chat-Zeilen schreiben fremde Leute: nur die beiden Befehle duerfen herauskommen.
-    void verfaelschteChatzeilen()
-    {
-        QRandomGenerator z(7);
-        const QByteArray echt = "@badges=;color= :anna!anna@anna.tmi.twitch.tv PRIVMSG #kers :!reifen";
-        for (int i = 0; i < 20000; ++i) {
-            const QString s = QString::fromUtf8(z.bounded(4) == 0 ? zufall(z.bounded(600), z) : verfaelschen(echt, z));
-            const QString b = TwitchChat::befehlAus(s);
-            QVERIFY(b.isEmpty() || b == QLatin1String("wm") || b == QLatin1String("reifen"));
-            const QString k = TwitchChat::kanalAus(s);
-            QVERIFY(k.isEmpty() || (k.size() >= 3 && k.size() <= 25));
-        }
     }
 };
 

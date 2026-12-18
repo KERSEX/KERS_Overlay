@@ -256,7 +256,7 @@ private slots:
     void eigeneDateienSindKeineWm()
     {
         Rennen r;
-        for (const char* f : {"udp.json", "twitch.json", "boxen.json", "Liga.json"})
+        for (const char* f : {"udp.json", "boxen.json", "Liga.json"})
             r.schreiben(f, "{}");
         const QJsonArray l = QJsonDocument::fromJson(r.frage("GET", "/api/champfiles").body).object().value("files").toArray();
         QCOMPARE(l, (QJsonArray{"championship.json", "Liga.json"}));

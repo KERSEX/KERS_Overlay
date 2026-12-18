@@ -86,7 +86,6 @@ KersServer::KersServer(const QString& dataDir, const QString& builtinTracks, QOb
     , m_http([this](const HttpRequest& r) { return handle(r); })
     , m_sse([this] { return livePayload(); }, [this] { return m_state->lastPacketTime(); }, [this] { return now(); })
     , m_obs(QDir(dataDir).filePath(QStringLiteral("obs.json")))
-    , m_twitch(QDir(dataDir).filePath(QStringLiteral("twitch.json")))
     , m_ergebnisse(dataDir)
 {
     m_state = std::make_unique<RaceState>(m_settings, m_tracks);
@@ -131,7 +130,6 @@ KersServer::KersServer(const QString& dataDir, const QString& builtinTracks, QOb
             [this] { clipNotieren(std::exchange(m_clipOffen, QString()), QString(), QStringLiteral("OBS hat nichts gespeichert")); });
     connect(this, &KersServer::settingsChanged, this, &KersServer::highlightRegeln);
     highlightRegeln();
-    connect(&m_twitch, &TwitchChat::befehl, this, &KersServer::chatBefehl);
 }
 
 KersServer::~KersServer()
@@ -151,7 +149,6 @@ void KersServer::neuerZustand()
     m_state = std::make_unique<RaceState>(m_settings, m_tracks);
     m_state->setClock(m_clock);
     m_regie = regieStart();
-    m_chatBis = 0.0;
     m_highlights.leeren();
 }
 
@@ -176,7 +173,6 @@ bool KersServer::start(quint16 httpPort, quint16 udpPort, const QHostAddress& bi
     m_running = true;
     m_sekunde.start();
     m_obs.start();
-    m_twitch.start();
     qInfo().noquote() << QStringLiteral("[HTTP] Server laeuft auf Port %1").arg(m_httpPort);
     qInfo().noquote() << QStringLiteral("[UDP] Listening on :%1 (F1 26 / Format 2026)").arg(m_udpPort);
     emit runningChanged(true);
@@ -190,7 +186,6 @@ void KersServer::stop()
     m_sse.closeAll();
     m_obsChannel.closeAll();
     m_obs.stop();
-    m_twitch.stop();
     m_http.close();
     m_udp.close();
     m_sekunde.stop();
@@ -425,28 +420,7 @@ QJsonObject KersServer::regie() const
     QJsonObject r = m_regie;
     if (r.value(QLatin1String("autocam")).toBool())
         r["autocam_text"] = m_autokamText;
-    if (now() < m_chatBis) {
-        if (m_chatWas == QLatin1String("wm"))
-            r["champ"] = true;
-        else
-            r["chart"] = QStringLiteral("reifen");
-    }
     return r;
-}
-
-void KersServer::chatBefehl(const QString& name)
-{
-    const bool wm = name == QLatin1String("wm");
-    if (wm ? m_regie.value(QLatin1String("champ")).toBool()
-           : m_regie.value(QLatin1String("chart")).toString() != QLatin1String("none"))
-        return;
-    const double t = now();
-    if (m_chatZuletzt.contains(name) && t - m_chatZuletzt.value(name) < m_twitch.pause())
-        return;
-    m_chatZuletzt[name] = t;
-    m_chatWas = name;
-    m_chatBis = t + CHAT_ANZEIGE_SEK;
-    emit settingsChanged();
 }
 
 QJsonObject KersServer::trackJson()

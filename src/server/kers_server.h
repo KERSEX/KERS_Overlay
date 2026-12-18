@@ -22,7 +22,6 @@
 #include "settings_store.h"
 #include "sse_hub.h"
 #include "tracks.h"
-#include "twitch_chat.h"
 
 #include <QHash>
 #include <QHostAddress>
@@ -87,7 +86,7 @@ public:
     QJsonObject settings() const { return m_settings.settings(); }
     /// Wie POST /api/settings: pruefen, uebernehmen, Streckenausrichtung merken.
     QJsonObject applySettings(const QJsonObject& patch);
-    /// Schalter der Regie - samt dem, was ein Zuschauer gerade per Chat eingeblendet hat.
+    /// Schalter der Regie.
     QJsonObject regie() const;
 
     /// Ein Datagramm einarbeiten - genau der Weg der UDP-Pakete (inkl. Recorder).
@@ -108,10 +107,7 @@ public:
     AccessGuard& access() { return m_access; }
     /// OBS-Steuerung (obs-websocket), ab 0.3.1.
     ObsLink& obs() { return m_obs; }
-    /// Befehle aus dem Twitch-Chat, ab 0.3.6.
-    TwitchChat& twitch() { return m_twitch; }
     const Ergebnisse& ergebnisse() const { return m_ergebnisse; }
-    static constexpr double CHAT_ANZEIGE_SEK = 15.0;
     int streamClients() const { return m_sse.clientCount(); }
 
 signals:
@@ -155,7 +151,6 @@ private:
     QJsonObject apiVersion() const;
     void relearn();
     /// !wm / !reifen: 15 s einblenden. Was die Regie selbst zeigt, hat Vorrang.
-    void chatBefehl(const QString& name);
     // ── Highlights (ab 0.3.6) ──
     void highlightRegeln();
     void clipSichern(const QList<Highlights::Ereignis>& clip);
@@ -177,12 +172,8 @@ private:
     SseHub m_sse;
     ObsLink m_obs;
     EventChannel m_obsChannel;
-    TwitchChat m_twitch;
     Ergebnisse m_ergebnisse;
     QString m_autokamText;
-    QString m_chatWas;                       // "wm" | "reifen"
-    double m_chatBis = 0.0;
-    QHash<QString, double> m_chatZuletzt;    // Befehl -> zuletzt angenommen
     Highlights m_highlights;
     QString m_clipOffen;                     // Text zum Clip, dessen Pfad OBS noch meldet
     QTimer m_clipFrist;

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.18 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.19 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -301,7 +301,6 @@ const SECTIONS = [
       { k: "hl_sc", t: "bool", l: "Safety Car und rote Flagge" },
       { k: "hl_nachlauf", t: "range", min: 4, max: 20, step: 1, u: " s", l: "Nachlauf", h: "So lange läuft die Szene noch weiter, bis gesichert wird." },
       { k: "hl_puffer", t: "bool", l: "Puffer mitstarten", h: "Startet den Replay-Puffer, sobald in OBS Stream oder Aufnahme läuft." } ] }] },
-  { id: "twitch", name: "Twitch", kacheln: [{ t: "Befehle im Chat", c: "twitch", s: "twitch chat befehle kanal zuschauer !wm !reifen", lead: "Zuschauer blenden mit einem Befehl im Chat für 15 Sekunden etwas ein. KERS liest nur mit, ohne Twitch-Konto, und zeigt nie Text aus dem Chat." }] },
   { id: "udp", name: "UDP", kacheln: [
     { t: "Empfang", c: "udpEmpfang", s: "udp port empfang lauschen spiel telemetrie", lead: "Auf diesem Port hört KERS das Spiel. Im Spiel unter Telemetrie denselben UDP-Port eintragen." },
     { t: "Weiterleiten", c: "udpWeiter", s: "udp weiterleiten port pc netzwerk broadcast andere programme", lead: "Andere Programme bekommen die Spieldaten von KERS, jedes auf einem eigenen Port. PC: Programme auf diesem PC. Netzwerk: alle Geräte im Heimnetz (Broadcast, belastet das WLAN)." } ] },
@@ -310,7 +309,7 @@ const SECTIONS = [
 ];
 
 /* ═══ Zustand ═════════════════════════════════════════════════════════════ */
-let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, TW = null, RENN = null, EMS = null, EM_FEHLER = "";
+let S = {}, DEF = null, UP = {}, UL = {}, LAY = null, TRK = [], CHAMPS = { files: [] }, PTS = null, DESIGNS = { designs: [] }, LOGO_INFO = {}, OBSC = null, OBSS = null, VER = null, UDP = null, RENN = null, EMS = null, EM_FEHLER = "";
 const PRESETS = {
   voll:    { label: "Voll", desc: "Alles an", set: { tower: true, battles: true, map: true, onboard: true, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: true, undercut: true, ticker: true, deltabar: true, ampel: true, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
   kompakt: { label: "Kompakt", desc: "Leaderboard, Karte und das Wichtigste", set: { tower: true, battles: true, map: true, onboard: false, lights: true, damage: true, msgs: true, flbanner: true, lowerthird: false, undercut: false, ticker: false, deltabar: false, ampel: false, pred: true, danger: true, comeback: true, pbflash: true, fresh: true, strat: true, pitproj: true, rows: 0, battleboxes: 4, hotlapboxes: 4 } },
@@ -771,26 +770,6 @@ async function emSenden(schritt) {
   renderCustom();
 }
 async function loadEinmessen() { EMS = await get("/api/track/einmessen", EMS); renderCustom(); }
-/* ── Twitch (ab 0.3.6): Befehle aus dem Chat, gespeichert in data/twitch.json ── */
-C.twitch = el => {
-  once(el, `<div class="set"><div class="lab"><span class="l">Befehle annehmen</span><p id="twState">–</p></div><div class="ctl inline"><button type="button" class="sw" role="switch" id="twEn" aria-checked="false" aria-label="Befehle annehmen"><i></i></button></div><span></span></div>`
-    + `<div class="set z"><div class="lab"><label for="twKanal">Kanal</label></div><div class="ctl inline"><input class="inp t" id="twKanal" maxlength="120" autocomplete="off" spellcheck="false" placeholder="z. B. twitch.tv/name"><button type="button" class="mini" data-twkanal>Übernehmen</button></div><span></span></div>`
-    + `<div class="set"><div class="lab"><label for="twPause">Pause je Befehl</label><p>So viele Sekunden zählt derselbe Befehl nicht noch einmal. Höher stellen, wenn der Chat spammt.</p></div><div class="ctl inline"><input class="inp n" id="twPause" type="number" min="0" max="600" step="5"></div><span></span></div>`
-    + `<div class="lst"><div><span class="nm">!wm<small>WM-Stand, wie er unter WM-Stand eingestellt ist</small></span></div><div><span class="nm">!reifen<small>Reifen aller Fahrer mit den Runden je Satz</small></span></div></div>`
-    + `<p class="lead" style="padding:10px 14px 4px">Ein neuer Befehl ersetzt den laufenden. Was du in der Regie selbst einblendest, hat Vorrang.</p><p class="note" id="twNote" style="padding:0 14px 10px"></p>`);
-  if (!TW) return;
-  const k = el.querySelector("#twKanal"), p = el.querySelector("#twPause");
-  if (document.activeElement !== k && !k._dirty) k.value = TW.kanal || "";
-  if (document.activeElement !== p) p.value = TW.pause;
-  el.querySelector("#twEn").setAttribute("aria-checked", String(!!TW.an));
-  el.querySelector("#twState").textContent = TW.an ? TW.meldung.charAt(0).toUpperCase() + TW.meldung.slice(1) + (/[.…?]$/.test(TW.meldung) ? "" : ".") : "Aus.";
-};
-async function twSenden(patch) {
-  try { TW = await api("/api/twitch", patch); $("#twNote").textContent = ""; if ("kanal" in patch) $("#twKanal")._dirty = false; flash(); }
-  catch (er) { $("#twNote").textContent = er.message; }
-  renderCustom();
-}
-async function loadTwitch() { TW = await get("/api/twitch", TW); renderCustom(); }
 /* ── UDP (ab 0.3.5): Empfangs-Port und Weiterleitungen, gespeichert in data/udp.json ── */
 C.udpEmpfang = el => {
   once(el, `<div class="set"><div class="lab"><label for="udpPort">Port</label><p id="udpState">–</p></div><div class="ctl inline"><input class="inp n" id="udpPort" type="number" min="1" max="65535"><button type="button" class="mini" data-udpport>Übernehmen</button></div><span></span></div><p class="note" id="udpNote" style="padding:0 14px"></p>`);
@@ -946,8 +925,6 @@ document.addEventListener("click", async e => {
   const ud = t.closest("[data-udpdel]");
   if (ud) { const L = udpListe(); L.splice(+ud.dataset.udpdel, 1); return udpSenden({ weiter: L }, "#udpWNote"); }
   if (t.closest("[data-udpadd]")) { const L = udpListe(); L.push({ netz: false, port: Math.max(UDP ? UDP.port : 20777, ...L.map(z => z.port)) + 1 }); return udpSenden({ weiter: L }, "#udpWNote"); }
-  if (t.closest("#twEn")) return twSenden({ an: $("#twEn").getAttribute("aria-checked") !== "true", kanal: $("#twKanal").value });
-  if (t.closest("[data-twkanal]")) return twSenden({ kanal: $("#twKanal").value });
   if (t.closest("[data-udpport]")) { const p = $("#udpPort"); p._dirty = false; return udpSenden({ port: parseInt(p.value, 10) }, "#udpNote"); }
   if (t.closest("#obsEn")) {
     const an = $("#obsEn").getAttribute("aria-checked") !== "true";
@@ -1012,7 +989,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("input", e => {
   const el = e.target;
   if (el.id === "q") { filter(); return scrollTo(0, 0); }
-  if (el.id === "obsHost" || el.id === "obsPort" || el.id === "udpPort" || el.id === "twKanal") { el._dirty = true; return; }
+  if (el.id === "obsHost" || el.id === "obsPort" || el.id === "udpPort") { el._dirty = true; return; }
   if (el.dataset && el.dataset.np !== undefined) {
     const L = npListe(), z = L[+el.dataset.np];
     if (z) { z[el.dataset.f] = el.value; save({ nameplate: L }, 500); }
@@ -1037,7 +1014,6 @@ document.addEventListener("change", e => {
     if (L[k]) { L[k].port = parseInt(el.value, 10); udpSenden({ weiter: L }, "#udpWNote"); }
     return;
   }
-  if (el.id === "twPause") return twSenden({ pause: parseInt(el.value, 10) || 0 });
   if (el.id === "designSel") return save({ design: el.value });
   if (el.id === "champSel") return save({ champ_file: el.value }, 0);
   if (el.id === "rennSel") { $("#rennNote")._fix = false; return loadRennen(el.value); }
@@ -1061,7 +1037,6 @@ async function loadObs() { OBSC = await get("/api/obs/config", null); OBSS = awa
   refresh();
   loadObs();
   loadUdp();
-  loadTwitch();
   loadEinmessen();
   loadRennen();
 })();
@@ -1080,7 +1055,6 @@ setInterval(async () => {   // Listen aendern sich selten: Presets, Layouts, Str
 setInterval(() => { if (!document.hidden) loadObs(); }, 5000);
 setInterval(() => { if (!document.hidden && aktSec === "wm") loadRennen(); }, 5000);
 setInterval(() => { if (!document.hidden) loadUdp(); }, 2000);
-setInterval(() => { if (!document.hidden && aktSec === "twitch") loadTwitch(); }, 2000);
 setInterval(() => { if (!document.hidden && aktSec === "strecken") loadEinmessen(); }, 1000);
 </script>
 </body>

@@ -374,6 +374,7 @@ QJsonObject tracksJson(const RaceState& st)
         r["colors"] = QJsonArray::fromStringList(info.colors);
         r["len"] = e->len;
         r["raender"] = !e->randL.isEmpty() && !e->randR.isEmpty();
+        r["box"] = boxBekannt(*e);
         r["pts"] = e->pts.size();
         r["rot"] = e->rot ? QJsonValue(*e->rot) : QJsonValue::Null;
         r["flip"] = e->flip ? QJsonValue(*e->flip) : QJsonValue::Null;

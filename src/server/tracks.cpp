@@ -57,6 +57,11 @@ bool endenAufStrecke(const QList<QPointF>& pit, const QList<TrackPt>& kontur)
 
 }  // namespace
 
+bool boxBekannt(const TrackEntry& e)
+{
+    return e.pitLerner >= PIT_LERNER && endenAufStrecke(e.pit, e.pts);
+}
+
 QList<TrackPt> konturAufEineRunde(const QList<TrackPt>& pts, int laenge)
 {
     // ⚠ Der Rundenanteil allein taugt dafuer NICHT (er springt je Runde einmal
@@ -521,7 +526,7 @@ void PitLaneLearner::streckeGewechselt(int trackId, int trackLength)
     // Von einem aelteren Lerner (Stand < PIT_LERNER: nur der in_pit-Teil samt Schlenker in
     // die Box - Fabian 28.11.: "sieht komisch aus"; Garagen-Schlenker eines Ausgeschiedenen)
     // oder ohne Anschluss an die Strecke -> neu lernen.
-    m_pit = passt && e->pitLerner >= PIT_LERNER && endenAufStrecke(e->pit, e->pts) ? e->pit : QList<QPointF>{};
+    m_pit = passt && boxBekannt(*e) ? e->pit : QList<QPointF>{};
     ++m_ver;
 }
 

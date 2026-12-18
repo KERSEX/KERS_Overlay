@@ -41,6 +41,8 @@ struct TrackEntry {
     // Auto (x, z, frac). Leer = nicht gemessen - die VirtualCam nimmt dann 12 m um die Kontur.
     QList<TrackPt> randL, randR;
 };
+/// Boxengasse brauchbar? Sonst wird sie verworfen und neu gelernt.
+bool boxBekannt(const TrackEntry& e);
 
 /// Die geltende Kontur fuer die Trackmap (/api/track).
 struct TrackOutline {

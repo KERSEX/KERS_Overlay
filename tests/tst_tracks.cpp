@@ -264,6 +264,11 @@ private slots:
             QCOMPARE(pit.punkte().last(), QPointF(500, 0));          // ... bis zur Strecke
             QCOMPARE(pit.ver(), ver + 1);
             QCOMPARE(store.eintrag(7)->pit.size(), punkte);
+            TrackEntry e = *store.eintrag(7);
+            QVERIFY(boxBekannt(e));
+            e.pitLerner = PIT_LERNER - 1;                            // aelterer Stand zaehlt nicht
+            QVERIFY(!boxBekannt(e));
+            QVERIFY(!boxBekannt(TrackEntry{}));
         }
         TrackStore neu(dir.filePath("keins.json"), user);
         PitLaneLearner geladen(neu);

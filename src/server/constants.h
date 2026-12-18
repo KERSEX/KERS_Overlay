@@ -71,7 +71,6 @@ bool isQualiType(int t);                     // 5..14 (mit Sprint-Quali)
 QString formulaName(int f);                  // 13 = "F1 26"
 QString safetyCarStatus(int s);              // "none"/"sc"/"vsc"/"formation"
 QString penaltyLabel(int type);              // "Zeitstrafe" ...
-QString penaltyGrund(int infringement);      // "zu schnell in der Boxengasse" ..., leer = unbekannt
 
 // Freies Layout: Ankerpunkte und Bausteine (Reihenfolge = Reihenfolge in /settings)
 extern const QStringList LAYOUT_ECKEN;

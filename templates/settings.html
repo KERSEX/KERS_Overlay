@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.19 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.18 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -285,8 +285,7 @@ const SECTIONS = [
       { t: "custom", c: "champfile", k: "champ_file", l: "Datei", s: "wm datei json championship" },
       { k: "champ_view", t: "seg", o: [["drivers", "Fahrer"], ["teams", "Teams"], ["wechsel", "im Wechsel"]], l: "Anzeige", h: "Im Wechsel: alle acht Sekunden." } ] },
     { t: "Punkte pro Platz", c: "points", s: "punkte points system", lead: "Gelten für die gewählte Datei und stehen in ihr. Alle Felder leer heißt Standard 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Im Sprint zählen 8 bis 1 Punkt." },
-    { t: "Rennen übernehmen", c: "rennen", s: "ergebnis rennen punkte übernehmen eintragen wm karte bild", lead: "Punkte eines Rennens in die gewählte Datei eintragen. Die Zahlen lassen sich vorher ändern, zum Beispiel nach einer Strafe." },
-    { t: "Ergebnis nach Discord", c: "discord", s: "discord webhook liga senden posten kanal", lead: "Schickt das bei „Rennen übernehmen“ gewählte Rennen in einen Kanal: Bild, Strafen mit Grund und den WM-Stand. In Discord unter Servereinstellungen, Integrationen einen Webhook anlegen und seine Adresse hier eintragen, am PC mit KERS." } ] },
+    { t: "Rennen übernehmen", c: "rennen", s: "ergebnis rennen punkte übernehmen eintragen wm karte bild", lead: "Punkte eines Rennens in die gewählte Datei eintragen. Die Zahlen lassen sich vorher ändern, zum Beispiel nach einer Strafe." } ] },
   { id: "kamera", name: "Kamera-Tasten", kacheln: [
     { t: "Kamera per Tipp", lead: "Ein Tipp in der Regie drückt im Spiel die Taste für diesen Fahrer: 1 bis 0 für P1 bis P10, Shift dazu für P11 bis P20. Gedrückt wird am PC mit KERS, im Fenster, das vorne ist.", items: [
       { k: "camkeys", t: "bool", l: "Kamera per Tipp erlauben", h: "Aus: niemand kann über die Regie die Kamera wechseln." },
@@ -685,18 +684,6 @@ C.rennen = el => {
   btn.hidden = !L.length; btn.disabled = !!W.gewertet;
   if (!note._fix) note.textContent = W.gewertet ? `Steht schon in ${W.datei}.` : L.length ? `Schreibt in ${W.datei}, vorher Kopie als .bak.` : RENN.id ? `In ${W.datei} stehen keine Fahrer.` : "Nach der Zielflagge steht das Rennen hier.";
 };
-/* ── Discord: Webhook einrichten (Adresse kommt nie zurueck), Rennen senden ── */
-C.discord = el => {
-  once(el, `<div class="row" data-dcneu><input class="inp" type="password" id="dcUrl" autocomplete="off" placeholder="https://discord.com/api/webhooks/…" aria-label="Webhook-Adresse" style="flex:1 1 200px"><button type="button" class="key on" data-dcsave>Speichern</button></div>`
-    + `<div class="row" data-dcda hidden><button type="button" class="key on" data-dcsend>Senden</button><button type="button" class="key" data-dcdel>Webhook entfernen</button></div><p class="note" id="dcNote" style="padding:0 14px 12px"></p>`);
-  if (!RENN) return;
-  const D = RENN.discord || {}, note = el.querySelector("#dcNote"), b = el.querySelector("[data-dcsend]");
-  el.querySelector("[data-dcneu]").hidden = !!D.eingerichtet; el.querySelector("[data-dcda]").hidden = !D.eingerichtet;
-  b.disabled = !RENN.id || !!D.laeuft;
-  if (!note._fix) note.textContent = !D.eingerichtet ? "Noch kein Webhook. Die Adresse bleibt verschlüsselt auf diesem PC."
-    : !RENN.id ? "Noch kein Rennen gefahren." : D.meldung && D.id === RENN.id ? D.meldung
-    : `${rennName(RENN.id)}, ${RENN.wm && RENN.wm.gewertet ? "mit WM-Stand." : "ohne WM-Stand, solange die Punkte nicht übernommen sind."}`;
-};
 /* ── Nameplate: freie Zeilen Rolle / Name ── */
 C.nameplate = el => {
   const L = Array.isArray(S.nameplate) ? S.nameplate : [];
@@ -931,17 +918,6 @@ document.addEventListener("click", async e => {
       DESIGNS = await api("/api/designs"); save({ design: j.id });
     } catch (er) { note.textContent = er.message; }
     return;
-  }
-  const dc = t.closest("[data-dcsave], [data-dcdel], [data-dcsend]");
-  if (dc) {
-    const n = $("#dcNote"), senden = dc.hasAttribute("data-dcsend");
-    if (!dc.hasAttribute("data-dcsave") && !arm(senden ? "dcsend" : "dcdel", dc, senden ? "Wirklich senden?" : "Wirklich entfernen?")) return;
-    try {
-      RENN.discord = await api("/api/discord", senden ? { senden: RENN.id } : { webhook: dc.hasAttribute("data-dcsave") ? $("#dcUrl").value : "" });
-      n._fix = false; $("#dcUrl").value = "";
-      if (senden) [700, 2000, 5000].forEach(ms => setTimeout(loadRennen, ms));
-    } catch (er) { n.textContent = er.message; n._fix = true; }
-    return renderCustom();
   }
   if (t.closest("[data-rennsave]")) {
     const n = $("#rennNote"), punkte = {};

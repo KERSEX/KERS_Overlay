@@ -16,8 +16,6 @@
   dazu das Modul *Ergebnis*.
 * **WM-Punkte mit einem Klick:** In `/settings` unter *WM-Stand › Rennen übernehmen* Punkte prüfen,
   bei Bedarf ändern und in die WM-Datei eintragen, mit Sicherung und ohne doppeltes Zählen.
-* **Ergebnis nach Discord:** Bild, Strafen mit Grund und Runde und der WM-Stand, per Webhook und nur
-  auf Knopfdruck. Einrichten in `/settings` unter *WM-Stand*.
 * **Sprint erkannt:** Im Kopf steht „Sprint“, und der WM-Stand rechnet mit 8 bis 1 statt 25 bis 1
   Punkten. Das Hauptrennen heißt „Rennen“ statt „Rennen 2“.
 * **Boxenverlust gemessen statt geschätzt:** KERS lernt je Strecke aus den echten Stopps, was einer

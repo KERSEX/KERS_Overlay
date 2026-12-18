@@ -118,12 +118,6 @@ Modul *Ergebnis* und kannst es von dort teilen. Die Punkte trägst du in `/setti
 *WM-Stand › Rennen übernehmen* in deine WM-Datei ein: Rennen wählen, Zahlen prüfen oder ändern,
 **Punkte übernehmen**. Vorher sichert KERS die Datei als `.bak`, und jedes Rennen zählt nur einmal.
 
-**Ergebnis nach Discord (ab 0.3.6).** Lege in Discord unter *Servereinstellungen › Integrationen*
-einen Webhook an und trage seine Adresse in `/settings` unter *WM-Stand › Ergebnis nach Discord*
-ein. KERS schickt dann auf Knopfdruck das Bild, alle Strafen mit Grund und Runde und, sobald die
-Punkte eingetragen sind, den WM-Stand in deinen Kanal. Wer die Adresse kennt, kann dort schreiben:
-Sie bleibt deshalb verschlüsselt auf deinem PC, und KERS zeigt sie nie wieder an.
-
 **Kamera im Spiel umschalten.** Als Zuschauer wechselst du die Kamera mit einem Tipp auf einen
 Fahrer in der Regie: KERS drückt dafür am PC die Taste des Spiels. Im Modul *Kamera-Tipp* gibt es
 dazu **Automatik** (ab 0.3.6): KERS schaltet von selbst auf die spannendste Szene, also Kämpfe und

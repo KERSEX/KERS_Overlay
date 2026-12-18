@@ -88,7 +88,6 @@ KersServer::KersServer(const QString& dataDir, const QString& builtinTracks, QOb
     , m_obs(QDir(dataDir).filePath(QStringLiteral("obs.json")))
     , m_twitch(QDir(dataDir).filePath(QStringLiteral("twitch.json")))
     , m_ergebnisse(dataDir)
-    , m_discord(QDir(dataDir).filePath(QStringLiteral("discord.json")))
 {
     m_state = std::make_unique<RaceState>(m_settings, m_tracks);
     m_state->setClock(m_clock);

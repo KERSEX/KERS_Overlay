@@ -203,34 +203,6 @@ QString penaltyLabel(int type)
     }
 }
 
-QString penaltyGrund(int infringement)
-{
-    // EA "Infringement types"; 4, 7, 10, 17, 21, 27, 28 an Imola 3.12. und Spa 29.11. geprueft
-    switch (infringement) {
-    case 0: case 1: return QStringLiteral("Blockieren");
-    case 3: case 4: case 35: return QStringLiteral("Kollision");
-    case 5: case 6: return QStringLiteral("Platz nach Kollision nicht zurückgegeben");
-    case 7: case 8: case 9: return QStringLiteral("Abkürzen");
-    case 10: return QStringLiteral("Linie der Boxenausfahrt überfahren");
-    case 11: return QStringLiteral("blaue Flagge missachtet");
-    case 12: return QStringLiteral("gelbe Flagge missachtet");
-    case 13: case 45: case 46: return QStringLiteral("Strafe nicht angetreten");
-    case 17: return QStringLiteral("zu schnell in der Boxengasse");
-    case 19: case 23: case 24: return QStringLiteral("Reifen-Regel");
-    case 20: return QStringLiteral("zu viele Strafen");
-    case 21: return QStringLiteral("zu viele Verwarnungen");
-    case 25: case 26: case 27: case 28: case 29: return QStringLiteral("Track Limits");
-    case 33: return QStringLiteral("Boxengasse blockiert");
-    case 34: return QStringLiteral("Frühstart");
-    case 36: return QStringLiteral("unter Safety Car überholt");
-    case 37: case 38: return QStringLiteral("zu schnell unter Safety Car");
-    case 39: case 40: return QStringLiteral("Formationsrunde");
-    case 43: return QStringLiteral("Anschluss hinter dem Safety Car verloren");
-    case 53: return QStringLiteral("Pflichtstopp fehlt");
-    default: return QString();
-    }
-}
-
 const QStringList LAYOUT_ECKEN = {"tl", "tc", "tr", "lc", "cc", "rc", "bl", "bc", "br"};
 
 const LayoutTeil LAYOUT_TEILE[16] = {

@@ -349,31 +349,7 @@ HttpResponse KersServer::apiErgebnis(const HttpRequest& req)
     QJsonObject vorschau = ergebnis.isEmpty() ? QJsonObject() : wmVorschau(ergebnis, wm);
     vorschau["datei"] = name;
     return HttpResponse::json({{"liste", QJsonArray::fromStringList(ids)}, {"id", id}, {"ergebnis", ergebnis},
-                               {"bild", QFileInfo::exists(m_ergebnisse.bildPfad(id))}, {"wm", vorschau},
-                               {"discord", m_discord.zustand()}});
-}
-
-HttpResponse KersServer::apiDiscord(const HttpRequest& req, const AccessGuard::Result& zugang)
-{
-    // POST {"webhook": "https://discord.com/api/webhooks/..."} einrichten, "" = entfernen
-    // POST {"senden": "<Rennen>"}                             Karte, Strafen und WM-Stand schicken
-    const QJsonObject d = req.jsonObject();
-    QString fehler;
-    if (d.contains("webhook")) {
-        // ⚠ Nur an DIESEM PC: sonst leitet ein freigegebenes Handy die Ergebnisse in einen fremden Kanal.
-        if (zugang.verdict != AccessGuard::Verdict::Local)
-            return HttpResponse::json({{"error", "Discord lässt sich nur an diesem PC einrichten"}}, 403);
-        fehler = m_discord.setzen(d.value("webhook").toString());
-    } else {
-        const QString id = d.value("senden").toString();
-        const QJsonObject ergebnis = m_ergebnisse.lesen(id);
-        if (ergebnis.isEmpty())
-            return HttpResponse::json({{"error", "dieses Rennen gibt es nicht (mehr)"}}, 404);
-        fehler = m_discord.senden(id, discordEmbed(id, ergebnis, json::readObject(m_settings.champPath())), lesen(m_ergebnisse.bildPfad(id)));
-    }
-    if (!fehler.isEmpty())
-        return HttpResponse::json({{"error", fehler}}, 400);
-    return HttpResponse::json(m_discord.zustand());
+                               {"bild", QFileInfo::exists(m_ergebnisse.bildPfad(id))}, {"wm", vorschau}});
 }
 
 QByteArray KersServer::designCss() const
@@ -769,7 +745,6 @@ HttpResponse KersServer::route(const HttpRequest& req, const AccessGuard::Result
     }
     if (p == QLatin1String("/api/champfile/points")) { KERS_METHODS("POST") return apiChampPoints(req); }
     if (p == QLatin1String("/api/ergebnis")) { KERS_METHODS("GET", "POST") return apiErgebnis(req); }
-    if (p == QLatin1String("/api/discord")) { KERS_METHODS("POST") return apiDiscord(req, zugang); }
     if (p.startsWith(QLatin1String("/ergebnis/")) && p.endsWith(QLatin1String(".png"))) {   // Ergebnis-Karte (ab 0.3.6)
         KERS_METHODS("GET")
         const QString id = p.mid(10, p.size() - 14);

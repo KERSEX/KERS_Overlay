@@ -37,10 +37,6 @@ private:
 /// fehlt: [{name, platz, punkte}]} - "fehlt" war im Rennen, steht aber nicht in der WM-Datei.
 QJsonObject wmVorschau(const QJsonObject& ergebnis, const QJsonObject& wm);
 
-/// Nachricht fuer Discord: Titel, Strafen je Fahrer mit Grund und Runde und - sobald das Rennen
-/// in der WM-Datei steckt - der WM-Stand.
-QJsonObject discordEmbed(const QString& id, const QJsonObject& ergebnis, const QJsonObject& wm);
-
 /// Punkte (Name in der WM-Datei -> Zahl) auf `wm` rechnen. Leer = erledigt, sonst der Grund;
 /// dann ist `wm` unveraendert.
 QString wmEintragen(QJsonObject& wm, const QString& uid, const QJsonObject& punkte);

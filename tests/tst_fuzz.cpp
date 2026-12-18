@@ -187,8 +187,7 @@ private slots:
                 QJsonObject wm = kers::json::readObject(champ.fileName());
                 const QJsonObject e = erg.lesen(id), v = wmVorschau(e, wm);
                 QVERIFY(!e.isEmpty() && v.value("fahrer").toArray().size() == 2);
-                wmEintragen(wm, e.value("uid").toString(), {{"A", 3}});
-                QVERIFY(discordEmbed(id, e, wm).value("description").toString().size() <= 4096);
+                QVERIFY(wmEintragen(wm, e.value("uid").toString(), {{"A", 3}}).isEmpty());
             }
         }
         QVERIFY2(stopps >= 16, qPrintable(QString::number(stopps)));   // 4 Laeufe x 2 ruhige Stuecke x 2 Autos

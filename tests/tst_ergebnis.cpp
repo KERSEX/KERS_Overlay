@@ -3,10 +3,8 @@
 #include "packet_builder.h"
 
 #include "ergebnis_karte.h"
-#include "http_server.h"
 #include "kers_server.h"
 
-#include <QDateTime>
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
@@ -34,7 +32,6 @@ struct Rennen {
     double uhr = 1.8e9;
     uint64_t uid = 42;
     QList<Zeile> zeilen{{2, 18}, {1, 25}, {4, 0, 4, 9}, {3, 15, 3, 31, 5}};
-    QList<QByteArray> namen{"Verstappen", "Leclerc", "Norris", "Gast"};
 
     explicit Rennen(const QJsonObject& wmExtra = {})
     {
@@ -71,24 +68,17 @@ struct Rennen {
         srv.feedPacket(s);
         Pkt p(4, T::SIZE_PARTICIPANTS, uid), l(2, T::SIZE_LAPDATA, uid);
         p.u8(HDR, 4);
+        const char* namen[] = {"Verstappen", "Leclerc", "Norris", "Gast"};
         for (int i = 0; i < 24; ++i) {
             const int o = HDR + 1 + i * 60;
             p.u16(o + 5, i < 4 ? i + 1 : 65535);
             if (i < 4) {
-                p.str(o + 10, namen.at(i));
+                p.str(o + 10, namen[i]);
                 l.u8(HDR + i * 57 + 32, zeilen.at(i).platz).u8(HDR + i * 57 + 44, 4).u8(HDR + i * 57 + 45, 2);
             }
         }
         srv.feedPacket(p);
         srv.feedPacket(l);
-    }
-    /// Strafe wie vom Spiel: Art, Grund, Auto, Sekunden, Runde
-    void strafe(int art, int grund, int auto_, int sek, int runde)
-    {
-        QByteArray d;
-        for (int x : {art, grund, auto_, 255, sek, runde, 0})
-            d.append(static_cast<char>(x));
-        srv.feedPacket(T::event("PENA", d, uid));
     }
     void ergebnis()
     {
@@ -263,103 +253,10 @@ private slots:
         QCOMPARE(r.stand("Charles").value("live_points").toInt(), 50);
     }
 
-    // Discord ist hier ein kleiner Server im Test; die Adresse ist erfunden.
-    void nachDiscord()
-    {
-        const QString adresse = QStringLiteral("https://discord.com/api/webhooks/123456789012345678/") + QString(68, QLatin1Char('k'));
-        int antwort = 200;
-        QList<HttpRequest> da;
-        HttpServer fake([&](const HttpRequest& r) {
-            da << r;
-            return HttpResponse::json({{"message", "x"}}, antwort);
-        });
-        QVERIFY(fake.listen(QHostAddress::LocalHost, 0));
-
-        Rennen r;
-        r.namen = {"Verstappen", "@everyone", "leon_bork*x", "[klick](http://boese.test)"};
-        kers::app::ergebnisKartenAnlegen(r.srv);
-        r.srv.discord().setServer(QStringLiteral("http://127.0.0.1:%1").arg(fake.port()));
-        r.session(15);
-        r.strafe(5, 27, 1, 0, 2);                                      // Verwarnung: steht nicht in der Liste
-        r.strafe(4, 21, 1, 3, 4);
-        r.strafe(4, 21, 1, 3, 9);
-        r.strafe(1, 17, 2, 0, 7);
-        r.strafe(4, 4, 3, 10, 8);
-        r.ergebnis();
-        const QString id = r.fertig.first().first().toString();
-        auto zustand = [&] { return r.api().value("discord").toObject(); };
-        auto senden = [&] { return r.frage("POST", "/api/discord", {{"senden", id}}).status; };
-
-        // Einrichten: nur Discord, nur an diesem PC, und die Adresse taucht nirgends wieder auf
-        QCOMPARE(senden(), 400);
-        for (const QString& falsch : {QStringLiteral("http://discord.com/api/webhooks/123456789012345678/") + QString(68, QLatin1Char('k')),
-                                      QStringLiteral("https://discord.com.boese.test/api/webhooks/123456789012345678/") + QString(68, QLatin1Char('k')),
-                                      QStringLiteral("https://boese.test/https://discord.com/api/webhooks/123456789012345678/") + QString(68, QLatin1Char('k')),
-                                      adresse + "/../../x", QStringLiteral("quatsch")})
-            QCOMPARE(r.frage("POST", "/api/discord", {{"webhook", falsch}}).status, 400);
-        HttpRequest handy;
-        handy.method = "POST";
-        handy.path = "/api/discord";
-        handy.peer = QHostAddress(QStringLiteral("198.51.100.7"));
-        handy.headers.insert("host", "127.0.0.1:5100");
-        handy.headers.insert("content-type", "application/json");
-        handy.headers.insert("x-kers-key", r.srv.access().createDevice("Handy"));
-        handy.body = QJsonDocument(QJsonObject{{"webhook", adresse}}).toJson();
-        QCOMPARE(r.srv.handle(handy).status, 403);
-        QVERIFY(!zustand().value("eingerichtet").toBool());
-        QCOMPARE(r.frage("POST", "/api/discord", {{"webhook", "  " + adresse + " "}}).status, 200);
-        QVERIFY(zustand().value("eingerichtet").toBool());
-        QVERIFY(!r.datei("discord.json").contains("kkkk") && !r.datei("discord.json").contains("123456789012345678"));
-        QVERIFY(!r.frage("GET", "/api/ergebnis").body.contains("kkkk"));
-        Discord neu(r.dir.filePath("discord.json"));                  // nach einem Neustart noch da
-        QVERIFY(neu.zustand().value("eingerichtet").toBool());
-
-        // Senden: Strafen gebuendelt, Bild dabei, Namen entschaerft - WM-Stand erst nach dem Uebernehmen
-        QCOMPARE(senden(), 200);
-        QCOMPARE(senden(), 400);                                       // laeuft noch
-        QTRY_VERIFY(!zustand().value("laeuft").toBool());
-        QVERIFY2(zustand().value("ok").toBool(), qPrintable(zustand().value("meldung").toString()));
-        QCOMPARE(da.size(), 1);
-        QCOMPARE(da.first().path, QStringLiteral("/api/webhooks/123456789012345678/") + QString(68, QLatin1Char('k')));
-        const QByteArray b = da.first().body;
-        QVERIFY(b.contains("\x89PNG") && b.contains("filename=\"ergebnis.png\""));
-        const qsizetype a = b.indexOf("{\"");
-        const QJsonObject nachricht = QJsonDocument::fromJson(b.mid(a, b.indexOf("\r\n", a) - a)).object();
-        QCOMPARE(nachricht.value("allowed_mentions").toObject().value("parse").toArray().size(), 0);
-        const QJsonObject embed = nachricht.value("embeds").toArray().first().toObject();
-        QCOMPARE(embed.value("title").toString(), QStringLiteral("Imola, Rennen, ") + QDateTime::fromSecsSinceEpoch(1800000000).toString("dd.MM.yyyy"));
-        QCOMPARE(embed.value("description").toString(),
-                 QStringLiteral("**Strafen**\n\\@everyone: 3 s zu viele Verwarnungen (Rd. 4, 9)\n"
-                                "leon\\_bork\\*x: 10 s Stop & Go zu schnell in der Boxengasse (Rd. 7)\n"
-                                "\\[klick\\]\\(http\\:\\/\\/boese\\.test\\): 10 s Kollision (Rd. 8)"));
-
-        QCOMPARE(r.frage("POST", "/api/ergebnis", {{"id", id}, {"datei", "championship.json"}, {"punkte", QJsonObject{{"Max", 18}, {"Charles", 0}}}}).status, 200);
-        QVERIFY(discordEmbed(id, r.srv.ergebnisse().lesen(id), QJsonDocument::fromJson(r.datei("championship.json")).object())
-                    .value("description").toString().startsWith(QStringLiteral("**WM-Stand**\n1. Max: 118\n2. Charles: 90\n3. Lando: 50\n4. Reserve: 3\n\n**Strafen**")));
-
-        // Fehler: verstaendlich und ohne Adresse
-        for (const auto& [code, wort] : {std::pair{404, "neu anlegen"}, std::pair{429, "bremst"}, std::pair{500, "Fehler 500"}}) {
-            antwort = code;
-            QCOMPARE(senden(), 200);
-            QTRY_VERIFY(!zustand().value("laeuft").toBool());
-            QVERIFY(!zustand().value("ok").toBool());
-            QVERIFY2(zustand().value("meldung").toString().contains(wort), qPrintable(zustand().value("meldung").toString()));
-            QVERIFY(!zustand().value("meldung").toString().contains("kkkk"));
-        }
-        fake.close();
-        QCOMPARE(senden(), 200);
-        QTRY_VERIFY(!zustand().value("laeuft").toBool());
-        QVERIFY2(zustand().value("meldung").toString().contains("nicht erreichbar"), qPrintable(zustand().value("meldung").toString()));
-
-        QCOMPARE(r.frage("POST", "/api/discord", {{"webhook", ""}}).status, 200);
-        QVERIFY(!zustand().value("eingerichtet").toBool());
-        QVERIFY(!QFile::exists(r.dir.filePath("discord.json")));
-    }
-
     void eigeneDateienSindKeineWm()
     {
         Rennen r;
-        for (const char* f : {"udp.json", "twitch.json", "boxen.json", "discord.json", "Liga.json"})
+        for (const char* f : {"udp.json", "twitch.json", "boxen.json", "Liga.json"})
             r.schreiben(f, "{}");
         const QJsonArray l = QJsonDocument::fromJson(r.frage("GET", "/api/champfiles").body).object().value("files").toArray();
         QCOMPARE(l, (QJsonArray{"championship.json", "Liga.json"}));

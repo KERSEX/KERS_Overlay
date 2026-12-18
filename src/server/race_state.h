@@ -17,6 +17,7 @@
 #include <QList>
 #include <QMap>
 #include <QPointF>
+#include <QRandomGenerator>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -161,6 +162,9 @@ public:
     TrackLearner& learner() { return m_learner; }
     /// Boxengasse (ab 0.3.3, VirtualCam + Trackmap).
     const PitLaneLearner& boxengasse() const { return m_pit; }
+    /// Je Serverstart anders: HUD und Browser laufen weiter und hielten sonst "ver" 1 der
+    /// neuen Strecke fuer die alte.
+    int verBasis() const { return m_verBasis; }
     const PitLoss& boxenverlust() const { return m_pitLoss; }
     /// Strecke einmessen (ab 0.3.6): "links", "rechts", "box" oder "abbrechen".
     /// Leer = gestartet, sonst der Grund, warum nicht.
@@ -215,6 +219,7 @@ private:
     double m_lastPacketTime = 0.0;
     int m_rxFormat = 0;
     int m_warnedFormat = -1;
+    const int m_verBasis = QRandomGenerator::global()->bounded(1'000'000'000);
     TrackOutline m_outline;
     TrackLearner m_learner;
     PitLaneLearner m_pit;

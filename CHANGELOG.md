@@ -5,6 +5,9 @@
 * **Strecke einmessen:** linken Rand, rechten Rand und Boxengasse einmal abfahren, dann liegt
   der Asphalt in der VirtualCam zwischen den echten Rändern. Siehe
   [Strecke einmessen](README.md#strecke-einmessen).
+* **Neue Strecken:** Die Karte steht jetzt nach der ersten Runde, auch nach einer aus der Box oder mit
+  Track Limits. Bisher brauchte es oft zwei bis drei, und solange zeigte die VirtualCam die vorige
+  Strecke. Jetzt bleibt sie aus, bis die Karte da ist.
 * **Sechs Strecken mehr ab Werk:** Spa, Monza, Zandvoort, Austin, Interlagos und Abu Dhabi. In
   `/settings` unter *Strecken* stehen jetzt alle 28 des Spiels, auch die noch nicht gelernten.
   Madrid und Zandvoort rückwärts haben einen Namen statt einer Nummer.

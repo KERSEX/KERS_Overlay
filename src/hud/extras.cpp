@@ -79,8 +79,16 @@ void Trackmap::onTrack(const QJsonObject& t)
     // Die Kontur wird vom Server gelernt und ist erst brauchbar, wenn `done` kommt.
     m_done = jb(t, "done");
     const QJsonArray pts = t.value(QLatin1String("pts")).toArray();
-    if (!m_done || pts.size() < 20)
+    if (!m_done || pts.size() < 20) {
+        // Strecke (noch) unbekannt: die vorige muss weg, sonst zeichnet die VirtualCam sie weiter.
+        m_pts.clear();
+        m_pit.clear();
+        m_randL.clear();
+        m_randR.clear();
+        m_bounds.reset();
+        m_ver = m_pitVer = -1;
         return;
+    }
     const int ver = ji(t, "ver");
     const int pitVer = ji(t, "pit_ver");
     if (ver == m_ver && pitVer == m_pitVer)

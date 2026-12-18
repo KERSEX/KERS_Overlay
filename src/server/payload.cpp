@@ -284,7 +284,7 @@ QJsonObject trackJson(RaceState& st)
     const auto ref = l.refIdx();
     if (ref && st.drivers().contains(*ref) && tl > 0) {
         const Driver& dd = st.drivers().value(*ref);
-        curProg = py::round(dd.lap_num + std::max(0.0, dd.lap_distance) / tl, 3);
+        curProg = py::round(dd.lap_num + dd.lap_distance / tl, 3);
     }
     // Lernfortschritt 0..1 - wie weit ist das Referenzauto auf seiner Runde?
     QJsonValue lernt = QJsonValue::Null;
@@ -332,8 +332,8 @@ QJsonObject trackJson(RaceState& st)
     dbg["cur_prog"] = curProg;
     dbg["dist_m"] = static_cast<int>(std::lround(l.dist()));
     dbg["tl"] = tl;
-    QJsonObject raus{{"pts", pts}, {"done", o.done}, {"ver", o.ver}, {"lernt", lernt},
-                     {"punkte", o.pts.size()}, {"pit", pit}, {"pit_ver", st.boxengasse().ver()}, {"_dbg", dbg}};
+    QJsonObject raus{{"pts", pts}, {"done", o.done}, {"ver", st.verBasis() + o.ver}, {"lernt", lernt},
+                     {"punkte", o.pts.size()}, {"pit", pit}, {"pit_ver", st.verBasis() + st.boxengasse().ver()}, {"_dbg", dbg}};
     // Gemessene Raender (Strecke einmessen, ab 0.3.6) - die VirtualCam legt den Asphalt dazwischen.
     const SessionInfo& s = st.session();
     const TrackEntry* e = s.has_track_id ? st.tracks().eintrag(s.track_id) : nullptr;

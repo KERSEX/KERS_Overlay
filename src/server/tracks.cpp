@@ -26,6 +26,15 @@ double abstand(const TrackPt& a, const TrackPt& b)
 double round1(double v) { return py::round(v, 1); }
 double round4(double v) { return py::round(v, 4); }
 
+constexpr double SCHLUSS_M = 10.0;   // so nah liegen Anfang und Ende einer sauberen Runde (sonst 0-4 m)
+
+// Rundenanteil 0..1 eines Punkts. Vor der ersten Linie (Runde aus der Box, Startaufstellung)
+// zaehlt das Spiel in Runde 1 von minus Streckenlaenge auf 0 hoch.
+double rundenAnteil(double meter, int tl)
+{
+    return tl > 0 ? round4(std::max(0.0, meter < 0 ? 1.0 + meter / tl : meter / tl)) : -1;
+}
+
 /// Abstand eines Punkts zur Kontur (geschlossene Linie, nicht nur ihre Ecken).
 double abstandZurKontur(const QList<TrackPt>& k, QPointF p)
 {
@@ -382,10 +391,10 @@ void TrackLearner::sessionNeu()
     // ⚠ Bewusst anders als 0.2.6: main.py leerte hier IMMER die Karte. Bei einer
     // bekannten Strecke ("fest") blieb sie danach leer - fest sperrt das Lernen, und
     // dieselbe track_id loest keinen Streckenwechsel aus (Quali -> Rennen). Eine
-    // bekannte Kontur bleibt deshalb stehen; wechselt die Strecke wirklich, laedt
-    // das naechste Session-Paket ueber streckeGewechselt() die richtige.
+    // fertige Kontur bleibt deshalb stehen, auch eine eben erst gelernte; wechselt die
+    // Strecke wirklich, laedt das naechste Session-Paket ueber streckeGewechselt() die richtige.
     refReset();
-    if (m_outline.fest)
+    if (m_outline.done)
         return;
     m_outline.pts.clear();
     m_outline.done = false;
@@ -454,8 +463,8 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
                 m_ref.hasStart = true;
                 m_ref.invalid = false;
                 if (tl > 0)
-                    m_ref.startProg = c->lapNum + std::max(0.0, c->lapDistance) / tl;
-                const double frac = tl > 0 ? round4(std::max(0.0, c->lapDistance) / tl) : -1;
+                    m_ref.startProg = c->lapNum + c->lapDistance / tl;
+                const double frac = rundenAnteil(c->lapDistance, tl);
                 m_buf = {TrackPt{p.x(), p.y(), frac, c->sector}};
                 break;
             }
@@ -470,7 +479,7 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     const double dx = p.x() - m_ref.last.x(), dz = p.y() - m_ref.last.y();
     const double step2 = dx * dx + dz * dz;
     if (step2 >= 25.0) {                          // >= 5 m seit dem letzten Punkt
-        const double frac = tl > 0 ? round4(std::max(0.0, ref->lapDistance) / tl) : -1;
+        const double frac = rundenAnteil(ref->lapDistance, tl);
         m_buf.append(TrackPt{p.x(), p.y(), frac, ref->sector});
         m_ref.dist += std::sqrt(step2);
         m_ref.last = p;
@@ -481,7 +490,7 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     // Distanz und Naehe.
     bool closed = false;
     if (tl > 0 && m_ref.startProg) {
-        const double prog = ref->lapNum + std::max(0.0, ref->lapDistance) / tl;
+        const double prog = ref->lapNum + ref->lapDistance / tl;
         if (prog - *m_ref.startProg >= 1.0 && m_buf.size() > 60)
             closed = true;
     } else {
@@ -501,19 +510,25 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
         return;
     }
 
-    if (rundeTaugt(m_buf, tl, m_ref.invalid)) {
+    // Nach einer Runde ist man wieder am Startpunkt. Aus der Box gestartet nicht: deren Ausfahrt
+    // liegt neben der Strecke (Imola 15 m, erst nach 200 m gleich) und gaebe einen Knick.
+    const bool daneben = tl > 0 && std::hypot(p.x() - m_ref.startPt.x(), p.y() - m_ref.startPt.y()) > SCHLUSS_M;
+    const bool sauber = rundeTaugt(m_buf, tl, m_ref.invalid) && !daneben;
+    // Ohne Karte reicht so eine Runde vorlaeufig, auch mit Track Limits: zeigen, nicht speichern.
+    if (sauber || (!m_outline.done && (m_ref.invalid || daneben) && rundeTaugt(m_buf, tl, false))) {
         m_outline.pts = m_buf;
         m_outline.done = true;
         ++m_outline.ver;
-        m_store.sichern(trackId, tl, m_outline);
+        if (sauber)
+            m_store.sichern(trackId, tl, m_outline);
     }
     // Ab hier die naechste Runde - Startpunkt ist der aktuelle.
-    const double frac = tl > 0 ? round4(std::max(0.0, ref->lapDistance) / tl) : -1;
+    const double frac = rundenAnteil(ref->lapDistance, tl);
     m_ref.startPt = p;
     m_ref.last = p;
     m_ref.dist = 0.0;
     m_ref.invalid = false;
-    m_ref.startProg = tl > 0 ? std::optional<double>(ref->lapNum + std::max(0.0, ref->lapDistance) / tl) : std::nullopt;
+    m_ref.startProg = tl > 0 ? std::optional<double>(ref->lapNum + ref->lapDistance / tl) : std::nullopt;
     m_buf = {TrackPt{p.x(), p.y(), frac, ref->sector}};
 }
 

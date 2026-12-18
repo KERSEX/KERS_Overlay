@@ -6,6 +6,9 @@
 // Streckenabstand dasselbe sind.
 #include "vcam.h"
 
+#include "data_source.h"
+#include "extras.h"
+
 #include <QtTest>
 
 #include <cmath>
@@ -28,6 +31,12 @@ VcCar wagen(int idx, int pos, double lapDist, double gap, bool hotlap = false)
     c.hotlap = hotlap;
     return c;
 }
+
+struct TestQuelle : DataSource {
+    QJsonObject antwort;
+    void get(const QString&, JsonCb cb) override { cb(antwort); }
+    void post(const QString&, const QJsonObject&, PostCb) override {}
+};
 
 /// Stadion: zwei 1000-m-Geraden (z = -+60), dazwischen Halbkreise mit 60 m Radius um
 /// (+-500, 0), 7 m hoch, alle 5 m ein Punkt.
@@ -64,6 +73,42 @@ QList<double> gleichmaessig(qsizetype n)
 class TestVcam : public QObject {
     Q_OBJECT
 private slots:
+    // Spa -> Hungaroring (18.12.): die neue Strecke ist noch nicht gelernt. Vorher blieb Spa
+    // stehen und die Autos fuhren in der VirtualCam querfeldein.
+    void unbekannteStreckeZeigtNichtDieAlte()
+    {
+        Config cfg;
+        SharedState shared(cfg);
+        TestQuelle q;
+        QJsonArray pts;
+        for (int i = 0; i < 100; ++i)
+            pts.append(QJsonArray{500 * std::cos(i * M_PI / 50), 500 * std::sin(i * M_PI / 50), i / 100.0, 0});
+        q.antwort = {{"done", true}, {"pts", pts}, {"ver", 7}, {"pit", QJsonArray{QJsonArray{0, 0}, QJsonArray{9, 9}}}, {"pit_ver", 3}};
+        Trackmap karte(cfg, &q);
+        karte.start();
+        QCOMPARE(karte.points().size(), 100);
+        VirtualCam cam(shared, cfg, &karte);
+        const QList<QJsonObject> autos = {
+            {{"index", 0}, {"position", 1}, {"name", "A"}, {"pos_xz", QJsonArray{500, 0}}, {"lap_distance", 5}, {"speed", 200}},
+            {{"index", 1}, {"position", 2}, {"name", "B"}, {"pos_xz", QJsonArray{-500, 0}}, {"lap_distance", 1570}, {"speed", 200}}};
+        const QJsonObject session{{"track_length", 3142}, {"current_lap", 3}};
+        cam.update(autos, session, 0, true, true, QStringLiteral("auto"), 1);
+        QVERIFY(cam.isVisible());
+
+        const int ver = karte.version();
+        q.antwort = {{"done", false}, {"pts", QJsonArray{}}, {"ver", 8}, {"pit", QJsonArray{}}, {"pit_ver", 4}};
+        karte.start();
+        QVERIFY(karte.points().isEmpty() && karte.pitPoints().isEmpty());
+        QVERIFY(karte.version() != ver);                     // VirtualCam baut neu
+        cam.update(autos, session, 0, true, true, QStringLiteral("auto"), 1);
+        QVERIFY(!cam.isVisible());                           // wie die Trackmap: erst wenn gelernt
+
+        q.antwort = {{"done", true}, {"pts", pts}, {"ver", 9}, {"pit", QJsonArray{}}, {"pit_ver", 4}};
+        karte.start();
+        cam.update(autos, session, 0, true, true, QStringLiteral("auto"), 1);
+        QVERIFY(cam.isVisible());
+    }
+
     void zeigtNieDenFokusOderSeinenKampf()
     {
         VcDirector d;

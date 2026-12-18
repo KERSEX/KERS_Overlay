@@ -4,7 +4,9 @@
 #include "constants.h"
 
 #include "jsonfile.h"
+#include "payload.h"
 #include "pit_loss.h"
+#include "race_state.h"
 
 #include <QJsonArray>
 #include <QTemporaryDir>
@@ -178,9 +180,10 @@ private slots:
         QCOMPARE(outline.ver, 2);                                    // Wechsel + fertig
         QVERIFY(learner.refIdx().has_value());
 
-        // Neue Session: gelernt, aber nicht "fest" -> Karte geht (wie 0.2.6) neu in den Lernmodus
+        // Neue Session (Training -> Quali) auf derselben Strecke: die Karte bleibt stehen
         learner.sessionNeu();
-        QVERIFY(outline.pts.isEmpty());
+        QVERIFY(outline.done);
+        QVERIFY(outline.pts.size() > 500);
 
         // Bekannte Strecke: bleibt beim Session-Wechsel stehen (bewusste Abweichung von 0.2.6)
         QVERIFY(learner.streckeGewechselt(7, tl));
@@ -198,7 +201,55 @@ private slots:
         QVERIFY(outline.pts.isEmpty());
     }
 
-    void ungueltigeRundeZaehltNicht()
+    // Aus der Box heraus meldet das Spiel Runde 1 mit negativen Metern bis zur Linie (Imola
+    // 3.12.: -4462 -> 0, weiter Runde 1). Hungaroring 18.12.: 5476 m statt 4378, verworfen.
+    void rundeAusDerBoxZaehlt()
+    {
+        QTemporaryDir dir;
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline outline;
+        TrackLearner learner(store, outline);
+        const int tl = static_cast<int>(std::lround(UMFANG));
+        learner.streckeGewechselt(9, tl);
+        LearnerCar car{0, 1, false, false, false, false, 1, 0.0, 0};
+        double gefahren = 0.0;
+        auto takt = [&] {
+            const double m = gefahren - 0.9 * tl, a = m / R, r = gefahren < 200 ? R + 15 : R;   // Ausfahrt 15 m daneben
+            car.lapNum = m < tl ? 1 : 2;
+            car.lapDistance = m < tl ? m : m - tl;
+            learner.learn({{0, QPointF(r * std::cos(a), r * std::sin(a))}}, {car}, tl, 9);
+            gefahren += 2.0;
+        };
+        while (gefahren < tl * 2.2 && !outline.done)
+            takt();
+        QVERIFY(outline.done);
+        QVERIFY(!store.istEigen(9));                                 // Knick an der Ausfahrt: nur vorlaeufig
+        QVERIFY2(gefahren < tl * 1.05, qPrintable(QString::number(gefahren / tl)));   // genau eine Runde
+        for (const TrackPt& p : std::as_const(outline.pts)) {                         // Rundenanteil = Ort
+            const double soll = std::fmod(std::atan2(p.z, p.x) / (2 * M_PI) + 1.0, 1.0);
+            QVERIFY2(std::abs(std::remainder(p.frac - soll, 1.0)) < 0.005, qPrintable(QStringLiteral("%1 %2").arg(p.frac).arg(soll)));
+        }
+        while (gefahren < tl * 2.1)
+            takt();
+        QVERIFY(store.istEigen(9));                                  // die naechste Runde ersetzt sie
+        for (const TrackPt& p : std::as_const(outline.pts))
+            QVERIFY(std::abs(std::hypot(p.x, p.z) - R) < 1.0);
+    }
+
+    // Server neu gestartet, andere Strecke: gleiche Nummer hiesse fuers HUD "nichts Neues".
+    void kontrollnummerNachNeustartAnders()
+    {
+        QTemporaryDir dir;
+        SettingsStore settings(dir.path());
+        TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        RaceState a(settings, store), b(settings, store);
+        QVERIFY(trackJson(a).value("ver").toInt() != trackJson(b).value("ver").toInt());
+        QVERIFY(trackJson(a).value("pit_ver").toInt() != trackJson(b).value("pit_ver").toInt());
+        QCOMPARE(trackJson(a).value("ver").toInt(), trackJson(a).value("ver").toInt());
+    }
+
+    // Track Limits: als Karte gut genug, bis eine saubere Runde kommt - gespeichert wird sie nicht.
+    void ungueltigeRundeNurVorlaeufig()
     {
         QTemporaryDir dir;
         TrackStore store(dir.filePath("keins.json"), dir.filePath("tracks.json"));
@@ -207,15 +258,22 @@ private slots:
         const int tl = static_cast<int>(std::lround(UMFANG));
         learner.streckeGewechselt(7, tl);
         LearnerCar car{0, 1, false, false, false, false, 1, 0.0, 0};
-        for (double weg = 0.0; weg < tl * 1.1; weg += 2.0) {
-            const double a = weg / R;
-            car.lapNum = 1 + static_cast<int>(weg / tl);
-            car.lapDistance = std::fmod(weg, tl);
-            car.lapInvalid = weg > 500 && weg < 520;
-            learner.learn({{0, QPointF(R * std::cos(a), R * std::sin(a))}}, {car}, tl, 7);
-        }
-        QVERIFY(!outline.done);
+        auto fahren = [&](double von, double bis) {
+            for (double weg = von; weg < bis; weg += 2.0) {
+                const double a = weg / R;
+                car.lapNum = 1 + static_cast<int>(weg / tl);
+                car.lapDistance = std::fmod(weg, tl);
+                car.lapInvalid = weg > 500 && weg < tl;
+                learner.learn({{0, QPointF(R * std::cos(a), R * std::sin(a))}}, {car}, tl, 7);
+            }
+        };
+        fahren(0, tl * 1.1);
+        QVERIFY(outline.done && !outline.fest);
         QVERIFY(!store.istEigen(7));
+        const int ver = outline.ver;
+        fahren(tl * 1.1, tl * 2.1);                                  // die naechste ist sauber
+        QCOMPARE(outline.ver, ver + 1);
+        QVERIFY(store.istEigen(7));
     }
 
     void boxengasseWechseltReferenz()

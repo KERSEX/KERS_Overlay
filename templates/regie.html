@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.11 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
+<!-- KERS-VERSION: 2.1.12 — Regie: frei ziehbare Module im Raster, Chat-Leiste auf jeder Seite
      Beim Aendern dieser Datei hochzaehlen. Die alte Regie bis 0.3.3 liegt unter /regie_old. -->
 <html lang="de">
 <head>
@@ -996,7 +996,7 @@ async function pullTrack() {
   let t;
   try { t = await api("/api/track"); } catch (e) { return; }
   if (!t.done || !t.pts || t.pts.length < 20) { TRACK.lernt = t.lernt; TRACK.lernte = true; TRACK.pts = []; TRACK.b = null; TRACK.ver = -1; schedule(); return; }
-  if (TRACK.lernte) { toast(`${(V.s && V.s.track_name) || "Strecke"} gelernt und gespeichert`); TRACK.lernte = false; }
+  if (TRACK.lernte) { toast(`${(V.s && V.s.track_name) || "Strecke"} gelernt`); TRACK.lernte = false; }
   if (t.ver !== TRACK.ver) {
     TRACK.ver = t.ver; TRACK.pts = t.pts;
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;

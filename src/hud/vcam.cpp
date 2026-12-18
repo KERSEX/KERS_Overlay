@@ -907,8 +907,9 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
 
     // Eingefrorenes Quali-Ergebnis: nichts faehrt mehr, Bild-im-Bild weg.
     // Keins (alles im Spielbild, Fokus unbekannt) -> aus - ausser es laeuft eine Wiederholung.
+    // Strecke noch nicht gelernt -> aus wie die Trackmap, sonst fahren die Autos im Leeren.
     const bool sichtbar =
-        an && connected && (m_motiv.art != VcMotiv::Keins || m_wdh) && !jb(session, "_quali_result");
+        an && connected && !(m_track && m_track->points().isEmpty()) && (m_motiv.art != VcMotiv::Keins || m_wdh) && !jb(session, "_quali_result");
     set_isVisible(sichtbar);   // VirtualCam.qml laesst tick() nur laufen, solange sichtbar
 }
 

@@ -8,9 +8,9 @@
 * **Neue Strecken:** Die Karte steht jetzt nach der ersten Runde, auch im Zeitfahren, nach einem
   Neustart der Runde, aus der Box heraus oder mit Track Limits (dann „vorläufig“, bis eine saubere kommt). Bisher brauchte es oft zwei bis drei, und solange zeigte die VirtualCam die vorige
   Strecke. Jetzt bleibt sie aus, bis die Karte da ist.
-* **Zwölf Strecken mehr ab Werk:** Spa, Monza, Zandvoort, Austin, Interlagos, Abu Dhabi, Hungaroring,
-  Singapur, Mexiko-Stadt, Losail, Las Vegas und Baku. In `/settings` unter *Strecken* stehen jetzt alle 28 des Spiels, auch die noch nicht gelernten.
-  Madrid und Zandvoort rückwärts haben einen Namen statt einer Nummer.
+* **Alle 28 Strecken des Spiels ab Werk:** neu sind Spa, Monza, Zandvoort (auch rückwärts), Austin,
+  Interlagos, Abu Dhabi, Hungaroring, Singapur, Mexiko-Stadt, Losail, Las Vegas, Baku und Madrid. Die
+  Karte steht damit überall sofort.
 * **Highlights automatisch sichern:** Überholungen vorn, Unfälle, Ausfälle, Safety Car und rote
   Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
   Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter

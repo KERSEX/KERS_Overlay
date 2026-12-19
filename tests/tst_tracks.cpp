@@ -59,10 +59,15 @@ private slots:
         QVERIFY(rundeTaugt(kreis(200), static_cast<int>(L / 1.19), false));
     }
 
-    void jedeStreckeDesSpielsHatEinenNamen()
+    void jedeStreckeDesSpielsIstDabei()
     {
-        for (int id : STRECKEN_IM_SPIEL)
+        const QString ab_werk = QFINDTESTDATA("../static/tracks.json");
+        QTemporaryDir dir;
+        const TrackStore store(ab_werk, dir.filePath("keine.json"));
+        for (int id : STRECKEN_IM_SPIEL) {
             QVERIFY2(!trackInfo(id).land.isEmpty() && !trackInfo(id).colors.isEmpty(), qPrintable(trackInfo(id).name));
+            QVERIFY2(store.eintrag(id), qPrintable(trackInfo(id).name));
+        }
         QCOMPARE(STRECKEN_IM_SPIEL.size(), 28);               // 25 Strecken, drei davon auch rueckwaerts
         QVERIFY(trackInfo(99).land.isEmpty());                // unbekannt faellt hier auf
     }

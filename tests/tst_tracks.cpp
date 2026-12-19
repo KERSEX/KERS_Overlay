@@ -223,7 +223,7 @@ private slots:
         while (gefahren < tl * 2.2 && !outline.done)
             takt();
         QVERIFY(outline.done);
-        QVERIFY(!store.istEigen(9));                                 // Knick an der Ausfahrt: nur vorlaeufig
+        QVERIFY(store.eintrag(9)->vorlaeufig);                       // Knick an der Ausfahrt
         QVERIFY2(gefahren < tl * 1.05, qPrintable(QString::number(gefahren / tl)));   // genau eine Runde
         for (const TrackPt& p : std::as_const(outline.pts)) {                         // Rundenanteil = Ort
             const double soll = std::fmod(std::atan2(p.z, p.x) / (2 * M_PI) + 1.0, 1.0);
@@ -231,7 +231,7 @@ private slots:
         }
         while (gefahren < tl * 2.1)
             takt();
-        QVERIFY(store.istEigen(9));                                  // die naechste Runde ersetzt sie
+        QVERIFY(!store.eintrag(9)->vorlaeufig);                      // die naechste Runde ersetzt sie
         for (const TrackPt& p : std::as_const(outline.pts))
             QVERIFY(std::abs(std::hypot(p.x, p.z) - R) < 1.0);
     }
@@ -248,7 +248,39 @@ private slots:
         QCOMPARE(trackJson(a).value("ver").toInt(), trackJson(a).value("ver").toInt());
     }
 
-    // Track Limits: als Karte gut genug, bis eine saubere Runde kommt - gespeichert wird sie nicht.
+    // Zeitfahren (Fabian 19.12., Madrid und Zandvoort rueckwaerts): das Spiel stellt das Auto
+    // erst an die Box und versetzt es dann auf die Strecke, "Runde neu starten" genauso.
+    void spruengeSindKeineFahrt()
+    {
+        QTemporaryDir dir;
+        const int tl = static_cast<int>(std::lround(UMFANG));
+        for (const double box : {38.0, 38.0 - tl}) {                 // beides kam vor
+            TrackStore store(dir.filePath("keins.json"), dir.filePath(QStringLiteral("t%1.json").arg(box)));
+            TrackOutline outline;
+            TrackLearner learner(store, outline);
+            learner.streckeGewechselt(42, tl);
+            LearnerCar car{0, 1, false, false, false, false, 1, 0.0, 0};
+            double gefahren = 0.0;
+            auto fahren = [&](double von, double bis) {              // Meter ab der Linie, immer Runde 1
+                for (double m = von; m < bis && !outline.done; m += 2.0, gefahren += 2.0) {
+                    car.lapDistance = m;
+                    learner.learn({{0, QPointF(R * std::cos(m / R), R * std::sin(m / R))}}, {car}, tl, 42);
+                }
+            };
+            car.lapDistance = box;
+            learner.learn({{0, QPointF(R + 20, 30)}}, {car}, tl, 42);
+            fahren(-400, tl * 0.6);                                  // ... dann "Runde neu starten"
+            QVERIFY(!outline.done);
+            gefahren = 0.0;
+            fahren(-400, tl * 2.0);
+            QVERIFY(outline.done);
+            QVERIFY2(gefahren < tl * 1.05, qPrintable(QString::number(gefahren / tl)));
+            QVERIFY(store.istEigen(42) && !store.eintrag(42)->vorlaeufig);
+        }
+    }
+
+    // Track Limits: als Karte gut genug, bis eine saubere Runde kommt. Vorlaeufig gespeichert,
+    // denn wer nach einer Runde aufhoert, will sie morgen nicht noch einmal fahren.
     void ungueltigeRundeNurVorlaeufig()
     {
         QTemporaryDir dir;
@@ -269,11 +301,16 @@ private slots:
         };
         fahren(0, tl * 1.1);
         QVERIFY(outline.done && !outline.fest);
-        QVERIFY(!store.istEigen(7));
+        QVERIFY(store.istEigen(7) && store.eintrag(7)->vorlaeufig);
+        store.ausrichtungMerken(7, 90, true);
+        TrackStore morgen(dir.filePath("keins.json"), dir.filePath("tracks.json"));
+        TrackOutline karte;
+        QVERIFY(morgen.laden(7, tl, karte) && karte.done && !karte.fest);   // da, aber lernt weiter
         const int ver = outline.ver;
         fahren(tl * 1.1, tl * 2.1);                                  // die naechste ist sauber
         QCOMPARE(outline.ver, ver + 1);
-        QVERIFY(store.istEigen(7));
+        QVERIFY(!store.eintrag(7)->vorlaeufig);
+        QCOMPARE(store.eintrag(7)->rot.value_or(-1), 90);            // Drehung ueberlebt
     }
 
     void boxengasseWechseltReferenz()

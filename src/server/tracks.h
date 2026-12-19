@@ -14,6 +14,7 @@
 #include <QPointF>
 #include <QString>
 
+#include <algorithm>
 #include <functional>
 #include <optional>
 
@@ -35,6 +36,7 @@ struct TrackEntry {
     QList<TrackPt> pts;
     QList<QPointF> pit;    // Boxengasse (x, z) in Fahrtrichtung, leer = noch nicht gelernt
     int pitLerner = 0;     // mit welchem Lerner-Stand die Boxengasse gelernt wurde
+    bool vorlaeufig = false;   // Track Limits oder aus der Box: gilt, bis eine saubere Runde kommt
     std::optional<int> rot;
     std::optional<bool> flip;
     // Strecke einmessen (ab 0.3.6): je eine Runde ganz links / ganz rechts mit dem eigenen
@@ -75,7 +77,7 @@ public:
     /// Bekannte Kontur in `outline` setzen. True, wenn eine passte (Laenge geprueft).
     bool laden(int trackId, int trackLength, TrackOutline& outline);
     /// Frisch gelernte Kontur behalten.
-    void sichern(int trackId, int trackLength, const TrackOutline& outline);
+    void sichern(int trackId, int trackLength, const TrackOutline& outline, bool vorlaeufig = false);
     /// Drehung/Spiegelung bei der laufenden Strecke hinterlegen (nur bekannte).
     void ausrichtungMerken(int trackId, int rot, bool flip);
     /// Gelernte Boxengasse ablegen. Ohne Kontur wartet sie, bis sichern() eine anlegt.
@@ -128,19 +130,21 @@ public:
 
     // Fuer /api/track
     std::optional<int> refIdx() const { return m_ref.idx >= 0 ? std::optional<int>(m_ref.idx) : std::nullopt; }
-    std::optional<double> startProg() const { return m_ref.startProg; }
+    /// Lernfortschritt: gefahrener Anteil der Runde
+    double fortschritt() const { return m_ref.tl > 0 ? std::clamp(m_ref.weg / m_ref.tl, 0.0, 1.0) : 0.0; }
     double dist() const { return m_ref.dist; }
 
 private:
     struct Ref {
         int idx = -1;
-        QPointF startPt, last;
-        double dist = 0.0;
-        std::optional<double> startProg;
+        QPointF startPt, last, pos;   // Start, letzter Konturpunkt, letzter Takt
+        double dist = 0.0;            // gefahren laut Position
+        double meter = 0.0, weg = 0.0;   // Rundenmeter im letzten Takt, Summe seit dem Start
+        int tl = 0;
         bool invalid = false;
-        bool hasStart = false;
     };
     void refReset();
+    void ansetzen(const LearnerCar& c, const QPointF& p, int tl);
 
     TrackStore& m_store;
     TrackOutline& m_outline;

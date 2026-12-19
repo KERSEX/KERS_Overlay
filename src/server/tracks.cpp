@@ -26,6 +26,7 @@ double abstand(const TrackPt& a, const TrackPt& b)
 double round1(double v) { return py::round(v, 1); }
 double round4(double v) { return py::round(v, 4); }
 
+constexpr double SPRUNG_M = 50.0;    // Rundenmeter und Bewegung weiter auseinander = versetzt, nicht gefahren
 constexpr double SCHLUSS_M = 10.0;   // so nah liegen Anfang und Ende einer sauberen Runde (sonst 0-4 m)
 
 // Rundenanteil 0..1 eines Punkts. Vor der ersten Linie (Runde aus der Box, Startaufstellung)
@@ -162,6 +163,7 @@ QHash<int, TrackEntry> tracksPruefen(const QJsonObject& roh)
         TrackEntry neu;
         neu.len = laenge;
         neu.pts = konturAufEineRunde(sauber, laenge);
+        neu.vorlaeufig = e.value(QLatin1String("vorlaeufig")).toBool();
         if (e.value(QLatin1String("rot")).isDouble())
             neu.rot = std::clamp(e.value(QLatin1String("rot")).toInt(), 0, 359);
         if (e.value(QLatin1String("flip")).isBool())
@@ -237,37 +239,32 @@ bool TrackStore::laden(int trackId, int trackLength, TrackOutline& outline)
     }
     outline.pts = e->pts;
     outline.done = true;
-    outline.fest = true;               // bekannt -> nicht mehr neu lernen
+    outline.fest = !e->vorlaeufig;     // bekannt -> nicht mehr neu lernen
     ++outline.ver;
     if (m_anwenden)
         m_anwenden(*e);
     return true;
 }
 
-void TrackStore::sichern(int trackId, int trackLength, const TrackOutline& outline)
+void TrackStore::sichern(int trackId, int trackLength, const TrackOutline& outline, bool vorlaeufig)
 {
     if (trackId < 0 || outline.pts.isEmpty())
         return;
+    // Drehung, Boxengasse und gemessene Raender der alten Kontur behalten.
     TrackEntry e;
+    if (const TrackEntry* alt = eintrag(trackId); alt && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL)
+        e = *alt;
     e.len = trackLength;
     e.pts = konturAufEineRunde(outline.pts, trackLength);
-    // Boxengasse behalten: aus dem alten Eintrag oder schon gelernt, bevor es eine Kontur gab.
-    if (const TrackEntry* alt = eintrag(trackId); alt && !alt->pit.isEmpty() && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL) {
-        e.pit = alt->pit;
-        e.pitLerner = alt->pitLerner;
-    }
-    if (m_pitOffen.contains(trackId)) {
+    e.vorlaeufig = vorlaeufig;
+    if (m_pitOffen.contains(trackId)) {                // Boxengasse kam vor der Kontur
         e.pit = m_pitOffen.take(trackId);
         e.pitLerner = PIT_LERNER;
     }
-    // Gemessene Raender behalten wie die Boxengasse.
-    if (const TrackEntry* alt = eintrag(trackId); alt && std::abs(alt->len - trackLength) <= TRACK_LEN_TOL) {
-        e.randL = alt->randL;
-        e.randR = alt->randR;
-    }
     m_user.insert(trackId, e);
     speichern();
-    qInfo() << QStringLiteral("[TRACKS] %1 gelernt und gespeichert (%2 Punkte, %3 m)").arg(trackInfo(trackId).name).arg(outline.pts.size()).arg(trackLength);
+    qInfo() << QStringLiteral("[TRACKS] %1 gelernt und %4gespeichert (%2 Punkte, %3 m)").arg(trackInfo(trackId).name).arg(outline.pts.size()).arg(trackLength)
+                   .arg(vorlaeufig ? QStringLiteral("vorlaeufig ") : QString());
 }
 
 void TrackStore::ausrichtungMerken(int trackId, int rot, bool flip)
@@ -344,6 +341,8 @@ void TrackStore::speichern()
         QJsonObject e;
         e["name"] = trackInfo(it.key()).name;
         e["len"] = it->len;
+        if (it->vorlaeufig)
+            e["vorlaeufig"] = true;
         if (it->rot)
             e["rot"] = *it->rot;
         if (it->flip)
@@ -384,6 +383,16 @@ void TrackLearner::refReset()
 {
     m_ref = Ref{};
     m_buf.clear();
+}
+
+void TrackLearner::ansetzen(const LearnerCar& c, const QPointF& p, int tl)
+{
+    m_ref = Ref{};
+    m_ref.idx = c.index;
+    m_ref.startPt = m_ref.last = m_ref.pos = p;
+    m_ref.meter = c.lapDistance;
+    m_ref.tl = tl;
+    m_buf = {TrackPt{p.x(), p.y(), rundenAnteil(c.lapDistance, tl), c.sector}};
 }
 
 void TrackLearner::sessionNeu()
@@ -442,7 +451,7 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     // m_driverStatus ist im Rennen unbrauchbar (fuer alle 2 = "in lap"), daher NUR
     // ueber in_pit/Position filtern. Die Boxengasse faellt ueber in_pit raus.
     const bool refOk = ref && carPos.contains(m_ref.idx) && !ref->inPit && !ref->dnf && !ref->dsq
-        && !(!m_ref.startProg && tl > 0);       // Streckenlaenge kam nach
+        && m_ref.tl == tl;                      // Streckenlaenge kam nach
     if (!refOk) {
         // (Neu-)Wahl der Referenz: bestplatziertes Auto auf der Strecke. Nur der
         // PUFFER wird geleert - eine schon fertige Karte bleibt stehen.
@@ -455,17 +464,7 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
         });
         for (const LearnerCar* c : sorted) {
             if (c->position > 0 && carPos.contains(c->index) && !c->inPit) {
-                const QPointF p = carPos.value(c->index);
-                m_ref.idx = c->index;
-                m_ref.startPt = p;
-                m_ref.last = p;
-                m_ref.dist = 0.0;
-                m_ref.hasStart = true;
-                m_ref.invalid = false;
-                if (tl > 0)
-                    m_ref.startProg = c->lapNum + c->lapDistance / tl;
-                const double frac = rundenAnteil(c->lapDistance, tl);
-                m_buf = {TrackPt{p.x(), p.y(), frac, c->sector}};
+                ansetzen(*c, carPos.value(c->index), tl);
                 break;
             }
         }
@@ -476,6 +475,19 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     if (ref->lapInvalid)
         m_ref.invalid = true;
     const QPointF p = carPos.value(m_ref.idx);
+    // Fortschritt = Summe der Rundenmeter, ueber die Linie hinweg. Die Rundennummer hilft nicht:
+    // im Zeitfahren bleibt sie stehen, und das Spiel versetzt das Auto (Start, "Runde neu
+    // starten", Rueckblende). Dann passen Meter und Bewegung nicht zusammen -> neu ansetzen.
+    if (tl > 0) {
+        const double meter = std::remainder(ref->lapDistance - m_ref.meter, tl);
+        if (!(std::abs(meter - QLineF(m_ref.pos, p).length()) <= SPRUNG_M)) {      // auch NaN
+            ansetzen(*ref, p, tl);
+            return;
+        }
+        m_ref.weg += meter;
+        m_ref.meter = ref->lapDistance;
+        m_ref.pos = p;
+    }
     const double dx = p.x() - m_ref.last.x(), dz = p.y() - m_ref.last.y();
     const double step2 = dx * dx + dz * dz;
     if (step2 >= 25.0) {                          // >= 5 m seit dem letzten Punkt
@@ -485,22 +497,16 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
         m_ref.last = p;
     }
 
-    // Schliessen: GENAU eine volle Runde. Bevorzugt ueber den Fortschritt
-    // (Runde + lap_distance/Streckenlaenge). Ohne Streckenlaenge Rueckfall ueber
-    // Distanz und Naehe.
+    // Schliessen: GENAU eine volle Runde. Ohne Streckenlaenge Rueckfall ueber Distanz und Naehe.
     bool closed = false;
-    if (tl > 0 && m_ref.startProg) {
-        const double prog = ref->lapNum + ref->lapDistance / tl;
-        if (prog - *m_ref.startProg >= 1.0 && m_buf.size() > 60)
-            closed = true;
+    if (tl > 0) {
+        closed = m_ref.weg >= tl && m_buf.size() > 60;
     } else {
         const double sx = p.x() - m_ref.startPt.x(), sz = p.y() - m_ref.startPt.y();
         if (m_ref.dist > 1000.0 && sx * sx + sz * sz < 900.0)
             closed = true;
     }
-    // Notbremse ueber die GEFAHRENE Strecke: lap_num und lap_distance koennen an
-    // der Start/Ziel-Linie auseinanderliegen - so entstand Shanghai mit 1917
-    // Punkten und 10,7 km.
+    // Notbremse ueber die GEFAHRENE Strecke, falls lap_distance stehen bleibt.
     if (!closed && tl > 0 && m_ref.dist > tl * 1.25)
         closed = true;
 
@@ -514,22 +520,15 @@ void TrackLearner::learn(const QHash<int, QPointF>& carPos, const QList<LearnerC
     // liegt neben der Strecke (Imola 15 m, erst nach 200 m gleich) und gaebe einen Knick.
     const bool daneben = tl > 0 && std::hypot(p.x() - m_ref.startPt.x(), p.y() - m_ref.startPt.y()) > SCHLUSS_M;
     const bool sauber = rundeTaugt(m_buf, tl, m_ref.invalid) && !daneben;
-    // Ohne Karte reicht so eine Runde vorlaeufig, auch mit Track Limits: zeigen, nicht speichern.
+    // Ohne Karte reicht so eine Runde vorlaeufig, auch mit Track Limits.
     if (sauber || (!m_outline.done && (m_ref.invalid || daneben) && rundeTaugt(m_buf, tl, false))) {
         m_outline.pts = m_buf;
         m_outline.done = true;
         ++m_outline.ver;
-        if (sauber)
-            m_store.sichern(trackId, tl, m_outline);
+        m_store.sichern(trackId, tl, m_outline, !sauber);
     }
     // Ab hier die naechste Runde - Startpunkt ist der aktuelle.
-    const double frac = rundenAnteil(ref->lapDistance, tl);
-    m_ref.startPt = p;
-    m_ref.last = p;
-    m_ref.dist = 0.0;
-    m_ref.invalid = false;
-    m_ref.startProg = tl > 0 ? std::optional<double>(ref->lapNum + ref->lapDistance / tl) : std::nullopt;
-    m_buf = {TrackPt{p.x(), p.y(), frac, ref->sector}};
+    ansetzen(*ref, p, tl);
 }
 
 // ── PitLaneLearner ───────────────────────────────────────────────────────────

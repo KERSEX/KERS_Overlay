@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.21 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.22 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -731,9 +731,9 @@ C.tracks = el => {
   const band = f => f && f.length ? `background:linear-gradient(90deg,${f.map((c, k) => `${c} ${Math.round(k * 100 / f.length)}% ${Math.round((k + 1) * 100 / f.length)}%`).join(",")})` : "";
   setHtml(el.querySelector("[data-tl]"), TRK.map(t => {
     const own = t.quelle === "eigen";
-    const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : "", t.raender || t.box ? [t.raender && "Ränder", t.box && "Box"].filter(Boolean).join(" und ") + " gemessen" : ""].filter(Boolean).join(", ");
+    const meta = [`${t.len} m`, t.land, t.rot != null ? t.rot + "° gedreht" : "", t.flip ? "gespiegelt" : "", t.raender || t.box ? [t.raender && "Ränder", t.box && "Box"].filter(Boolean).join(" und ") + " gemessen" : "", t.vorlaeufig ? "bitte noch eine saubere Runde fahren" : ""].filter(Boolean).join(", ");
     return `<div><span class="band" style="${band(t.colors)}"></span><span class="nm">${esc(t.name)}<small>${esc(meta)}</small></span>`
-      + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${own ? "selbst gelernt" : "mitgeliefert"}</span>`
+      + (t.aktiv ? `<span class="tag run">läuft</span>` : "") + `<span class="tag${own ? " own" : ""}">${t.vorlaeufig ? "vorläufig" : own ? "selbst gelernt" : "mitgeliefert"}</span>`
       + `<button type="button" class="mini${isArmed("tdel:" + t.id) ? " arm" : ""}" data-tdel="${t.id}"${own ? "" : " disabled title=\"Steckt in der EXE und lässt sich nicht löschen\""}>${isArmed("tdel:" + t.id) ? "Wirklich?" : "Löschen"}</button></div>`;
   }).join("") + TRK_FEHLT.map(t => `<div style="opacity:.55"><span class="band" style="${band(t.colors)}"></span><span class="nm">${esc(t.name)}<small>${esc(t.land)}, einmal eine Runde fahren</small></span><span class="tag">fehlt noch</span></div>`).join(""));
 };

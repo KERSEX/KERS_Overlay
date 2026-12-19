@@ -280,16 +280,9 @@ QJsonObject trackJson(RaceState& st)
     const TrackOutline& o = st.outline();
     TrackLearner& l = st.learner();
     const int tl = st.session().track_length;
-    QJsonValue curProg = QJsonValue::Null;
     const auto ref = l.refIdx();
-    if (ref && st.drivers().contains(*ref) && tl > 0) {
-        const Driver& dd = st.drivers().value(*ref);
-        curProg = py::round(dd.lap_num + dd.lap_distance / tl, 3);
-    }
     // Lernfortschritt 0..1 - wie weit ist das Referenzauto auf seiner Runde?
-    QJsonValue lernt = QJsonValue::Null;
-    if (!curProg.isNull() && l.startProg())
-        lernt = py::round(std::clamp(curProg.toDouble() - *l.startProg(), 0.0, 1.0), 3);
+    const QJsonValue lernt = ref && tl > 0 ? QJsonValue(py::round(l.fortschritt(), 3)) : QJsonValue::Null;
     QJsonArray pts;
     for (const TrackPt& p : o.pts)
         pts.append(QJsonArray{p.x, p.z, p.frac, p.sector});
@@ -328,8 +321,6 @@ QJsonObject trackJson(RaceState& st)
     }
     QJsonObject dbg;
     dbg["ref_idx"] = ref ? QJsonValue(*ref) : QJsonValue::Null;
-    dbg["start_prog"] = l.startProg() ? QJsonValue(*l.startProg()) : QJsonValue::Null;
-    dbg["cur_prog"] = curProg;
     dbg["dist_m"] = static_cast<int>(std::lround(l.dist()));
     dbg["tl"] = tl;
     QJsonObject raus{{"pts", pts}, {"done", o.done}, {"ver", st.verBasis() + o.ver}, {"lernt", lernt},
@@ -375,6 +366,7 @@ QJsonObject tracksJson(const RaceState& st)
         r["len"] = e->len;
         r["raender"] = !e->randL.isEmpty() && !e->randR.isEmpty();
         r["box"] = boxBekannt(*e);
+        r["vorlaeufig"] = e->vorlaeufig;
         r["pts"] = e->pts.size();
         r["rot"] = e->rot ? QJsonValue(*e->rot) : QJsonValue::Null;
         r["flip"] = e->flip ? QJsonValue(*e->flip) : QJsonValue::Null;

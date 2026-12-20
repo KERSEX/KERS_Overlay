@@ -368,7 +368,8 @@ Runde neu, und jeder Schritt lässt sich wiederholen. Die Strecke muss vorher ge
 
 Die Ränder liegen mit der Strecke in `data\tracks.json`, die Liste *Gelernte Strecken* zeigt
 „Ränder und Box gemessen“. Danach liegt der Asphalt in der VirtualCam zwischen den Rändern, und
-Randlinien und Randsteine sitzen am echten Rand.
+Randlinien und Randsteine sitzen am echten Rand. Für 20 Strecken sind die Ränder ab Werk dabei.
+Wo keiner gemessen ist, auch nur auf einem Stück, nimmt die VirtualCam 12 m Breite.
 
 ---
 

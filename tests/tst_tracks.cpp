@@ -64,10 +64,15 @@ private slots:
         const QString ab_werk = QFINDTESTDATA("../static/tracks.json");
         QTemporaryDir dir;
         const TrackStore store(ab_werk, dir.filePath("keine.json"));
+        int mitRand = 0, mitBox = 0;
         for (int id : STRECKEN_IM_SPIEL) {
             QVERIFY2(!trackInfo(id).land.isEmpty() && !trackInfo(id).colors.isEmpty(), qPrintable(trackInfo(id).name));
             QVERIFY2(store.eintrag(id), qPrintable(trackInfo(id).name));
+            mitRand += !store.eintrag(id)->randL.isEmpty() && !store.eintrag(id)->randR.isEmpty();
+            mitBox += boxBekannt(*store.eintrag(id));
         }
+        QCOMPARE(mitRand, 20);                                     // von Fabian eingemessen (19.12.)
+        QCOMPARE(mitBox, 16);
         QCOMPARE(STRECKEN_IM_SPIEL.size(), 28);               // 25 Strecken, drei davon auch rueckwaerts
         QVERIFY(trackInfo(99).land.isEmpty());                // unbekannt faellt hier auf
     }

@@ -64,17 +64,34 @@ private slots:
         const QString ab_werk = QFINDTESTDATA("../static/tracks.json");
         QTemporaryDir dir;
         const TrackStore store(ab_werk, dir.filePath("keine.json"));
-        int mitRand = 0, mitBox = 0;
+        int mitRand = 0, mitBau = 0, mitBox = 0;
         for (int id : STRECKEN_IM_SPIEL) {
             QVERIFY2(!trackInfo(id).land.isEmpty() && !trackInfo(id).colors.isEmpty(), qPrintable(trackInfo(id).name));
             QVERIFY2(store.eintrag(id), qPrintable(trackInfo(id).name));
             mitRand += !store.eintrag(id)->randL.isEmpty() && !store.eintrag(id)->randR.isEmpty();
+            mitBau += !store.bau(id, store.eintrag(id)->len).isEmpty();
             mitBox += boxBekannt(*store.eintrag(id));
         }
         QCOMPARE(mitRand, 20);                                     // von Fabian eingemessen (19.12.)
+        const bool vermessen = QFileInfo::exists(QFileInfo(ab_werk).dir().filePath("tracks_bau.json"));
+        QCOMPARE(mitBau, vermessen ? 21 : 0);                      // liegt nicht im Repo, nur in der EXE
         QCOMPARE(mitBox, 16);
         QCOMPARE(STRECKEN_IM_SPIEL.size(), 28);               // 25 Strecken, drei davon auch rueckwaerts
         QVERIFY(trackInfo(99).land.isEmpty());                // unbekannt faellt hier auf
+    }
+
+    void vermesseneRaenderLiegenDaneben()
+    {
+        QTemporaryDir dir;
+        const QString ab_werk = dir.filePath("tracks.json"), eigene = dir.filePath("keine.json");
+        kers::json::writeObject(ab_werk, QJsonObject{{"fmt", 1}, {"10", QJsonObject{{"len", 7007}, {"pts", alsJson(kreis(100))}}}});
+        const TrackStore ohne(ab_werk, eigene);
+        QVERIFY(ohne.eintrag(10) && ohne.bau(10, 7007).isEmpty());
+        kers::json::writeObject(dir.filePath("tracks_bau.json"), QJsonObject{{"10", QJsonObject{{"l", QJsonArray{1, 2}}}}});
+        const TrackStore mit(ab_werk, eigene);
+        QVERIFY(mit.bau(10, 7007).contains("l"));
+        QVERIFY(mit.bau(10, 5000).isEmpty());                 // andere Laenge = andere Strecke
+        QVERIFY(mit.bau(11, 7007).isEmpty());
     }
 
     void konturWirdAufEineRundeGekuerzt()

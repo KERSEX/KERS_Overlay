@@ -328,7 +328,10 @@ QJsonObject trackJson(RaceState& st)
     // Gemessene Raender (Strecke einmessen, ab 0.3.6) - die VirtualCam legt den Asphalt dazwischen.
     const SessionInfo& s = st.session();
     const TrackEntry* e = s.has_track_id ? st.tracks().eintrag(s.track_id) : nullptr;
-    if (e && (tl <= 0 || std::abs(e->len - tl) <= TRACK_LEN_TOL)) {
+    const QJsonObject bau = s.has_track_id ? st.tracks().bau(s.track_id, tl) : QJsonObject{};
+    if (!bau.isEmpty()) {
+        raus["bau"] = bau;                 // ab Werk vermessen: genauer als jede Messrunde
+    } else if (e && (tl <= 0 || std::abs(e->len - tl) <= TRACK_LEN_TOL)) {
         for (const auto& [key, rand] : {std::pair<const char*, const QList<TrackPt>*>{"rand_l", &e->randL},
                                         std::pair<const char*, const QList<TrackPt>*>{"rand_r", &e->randR}}) {
             if (rand->isEmpty())
@@ -364,7 +367,7 @@ QJsonObject tracksJson(const RaceState& st)
         r["land"] = info.land;
         r["colors"] = QJsonArray::fromStringList(info.colors);
         r["len"] = e->len;
-        r["raender"] = !e->randL.isEmpty() && !e->randR.isEmpty();
+        r["raender"] = (!e->randL.isEmpty() && !e->randR.isEmpty()) || !ts.bau(tid, e->len).isEmpty();
         r["box"] = boxBekannt(*e);
         r["vorlaeufig"] = e->vorlaeufig;
         r["pts"] = e->pts.size();

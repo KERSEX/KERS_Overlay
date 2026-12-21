@@ -10,8 +10,9 @@
   Strecke. Jetzt bleibt sie aus, bis die Karte da ist.
 * **Alle 28 Strecken des Spiels ab Werk:** neu sind Spa, Monza, Zandvoort (auch rückwärts), Austin,
   Interlagos, Abu Dhabi, Hungaroring, Singapur, Mexiko-Stadt, Losail, Las Vegas, Baku und Madrid. Die
-  Karte steht damit überall sofort. Für 20 Strecken sind die Ränder schon eingemessen, für 16 die
-  Boxengasse. Wo kein Rand gemessen ist, nimmt die VirtualCam wie bisher 12 m Breite.
+  Karte steht damit überall sofort. Für 16 ist auch die Boxengasse dabei.
+* **VirtualCam mit echten Rändern:** 21 Strecken sind vermessen, mit Randsteinen, Kiesbetten und grünen
+  Flächen an der richtigen Stelle. Wo kein Rand bekannt ist, bleibt es bei 12 m Breite.
 * **Highlights automatisch sichern:** Überholungen vorn, Unfälle, Ausfälle, Safety Car und rote
   Flagge landen über den Replay-Puffer von OBS von selbst als Clip. Dazu eine Liste mit Runde,
   Fahrern und Zeit im Video in `data\highlights.txt`. Einschalten in `/settings` unter

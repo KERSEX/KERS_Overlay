@@ -314,6 +314,7 @@ private:
     QList<VcKurve> m_kurven;
     QList<VcTvCam> m_tv;
     int m_tvAktiv = -1;
+    VcBau m_bau;                    // ab Werk vermessen, leer = nicht
     std::shared_ptr<const VcMesh> m_streckenNetz;
     std::shared_ptr<const VcMesh> m_autoNetz;
 

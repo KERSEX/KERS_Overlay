@@ -356,7 +356,7 @@ daneben. Das Spiel schickt keine Streckenränder mit, deshalb misst man sie einm
 In `/settings` › *Strecken* › **Strecke einmessen**, für die gerade gefahrene Strecke:
 
 1. **Linker Rand:** an den linken Rand fahren, *Messen* drücken und eine volle Runde ganz links
-   auf der weißen Linie fahren.
+   fahren, die Mitte des Autos auf der weißen Linie (KERS misst die Automitte).
 2. **Rechter Rand:** dasselbe ganz rechts.
 3. **Boxengasse:** *Messen*, dann von der Strecke einmal durch die Box und wieder raus. Ohne
    diesen Schritt lernt KERS die Boxengasse beim ersten Boxenstopp irgendeines Autos selbst.
@@ -368,8 +368,11 @@ Runde neu, und jeder Schritt lässt sich wiederholen. Die Strecke muss vorher ge
 
 Die Ränder liegen mit der Strecke in `data\tracks.json`, die Liste *Gelernte Strecken* zeigt
 „Ränder und Box gemessen“. Danach liegt der Asphalt in der VirtualCam zwischen den Rändern, und
-Randlinien und Randsteine sitzen am echten Rand. Für 20 Strecken sind die Ränder ab Werk dabei.
-Wo keiner gemessen ist, auch nur auf einem Stück, nimmt die VirtualCam 12 m Breite.
+Randlinien und Randsteine sitzen am echten Rand.
+
+Die meisten Strecken musst du nicht messen: Für 21 sind Ränder, Randsteine, Kiesbetten und grüne
+Flächen ab Werk dabei. Es fehlen Imola, Austin, Interlagos, Abu Dhabi, Mexiko-Stadt, Las Vegas und
+Losail. Wo kein Rand bekannt ist, auch nur auf einem Stück, nimmt die VirtualCam 12 m Breite.
 
 ---
 

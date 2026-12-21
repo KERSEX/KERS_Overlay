@@ -77,6 +77,8 @@ public:
     /// Kommen mit der Kontur (gleiche Version).
     const QList<Pt>& randLinks() const { return m_randL; }
     const QList<Pt>& randRechts() const { return m_randR; }
+    /// Ab Werk vermessen: Raender, Randsteine, Flaechen (vcBauAus) - leer = nicht.
+    const QJsonObject& bau() const { return m_bau; }
     /// Welche Weltrichtung (x, z) auf der Minimap "oben" ist (Drehung maprot) -
     /// die Uebersicht der VirtualCam richtet sich danach. Leer ohne Strecke.
     std::optional<QPointF> mapOben() const;
@@ -111,6 +113,7 @@ private:
     QList<Pt> m_pts;
     QList<QPointF> m_pit;
     QList<Pt> m_randL, m_randR;
+    QJsonObject m_bau;
     std::optional<Bounds> m_bounds;
     int m_ver = -1;
     int m_pitVer = -1;

@@ -51,4 +51,5 @@ echo Fertig:   dist\KERS_Subsystems.exe
 echo Groesse:  %SIZE% Bytes
 echo SHA-256:  %HASH%
 echo Tag:      KERS_SubsystemsV%VERSION%
+if not exist static\tracks_bau.json echo ACHTUNG: static\tracks_bau.json fehlt - die EXE hat keine vermessenen Strecken.
 exit /b 0

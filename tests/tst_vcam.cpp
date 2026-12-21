@@ -109,6 +109,65 @@ private slots:
         QVERIFY(cam.isVisible());
     }
 
+    // Ab Werk vermessen: Ring mit 15 m Kies aussen von Punkt 10 bis 19.
+    void vermesseneStrecke()
+    {
+        auto ring = [](int n, double r, double e) {
+            QJsonArray a;                                     // andersherum: aussen ist links
+            for (int i = 0; i < n; ++i)
+                a << std::round(10 * (r + e) * std::cos(-2 * M_PI * i / n)) << std::round(10 * (r + e) * std::sin(-2 * M_PI * i / n));
+            return a;
+        };
+        QJsonArray kies{2, 0, 10};
+        for (int i = 0; i < 10; ++i)
+            kies << 150;
+        const VcBau bau = vcBauAus({{"l", ring(200, 400, 7)}, {"r", ring(200, 400, -6)},
+                                    {"f", QJsonArray{kies, QJsonArray{9, 9, 9, 9}, QJsonArray{0, 1, 198, 10, 10, 10, 10}}}});
+        QCOMPARE(bau.rand[0].size(), 200);
+        QCOMPARE(bau.streifen[0][10][2], 15.f);
+        QCOMPARE(bau.streifen[0][20][2], 0.f);
+        QCOMPARE(bau.streifen[1][199][0], 1.f);               // laeuft nicht ueber das Ende hinaus
+        QCOMPARE(bau.streifen[1][0][0], 0.f);
+        QList<QVector3D> mitte;
+        for (int i = 0; i < 200; ++i)
+            mitte.append(QVector3D((bau.rand[0][i].x() + bau.rand[1][i].x()) / 2, 0, (bau.rand[0][i].y() + bau.rand[1][i].y()) / 2));
+        const auto netz = vcStreckenNetz(mitte, 0, {}, {}, 12.f, {}, &bau);
+        float weit = 0;                                       // ohne die Bodenflaeche (6 km)
+        for (int i = 0; i < netz->count(); ++i) {
+            const float d = std::hypot(netz->vertices[i * VcMesh::FLOATS], netz->vertices[i * VcMesh::FLOATS + 2]);
+            if (d < 2000)
+                weit = std::max(weit, d);
+        }
+        QVERIFY2(std::abs(weit - 422) < 0.3f, qPrintable(QString::number(weit)));
+
+        // Enge Kehre: Zwischenpunkte, und die liegen auf dem Bogen.
+        const VcBau eng = vcBauAus({{"l", ring(60, 40, 7)}, {"r", ring(60, 40, -6)}});
+        QVERIFY(eng.rand[0].size() >= 120 && eng.rand[0].size() == eng.anteil.size());
+        for (const QVector2D& p : eng.rand[0])
+            QVERIFY2(std::abs(p.length() - 47) < 0.15f, qPrintable(QString::number(p.length())));
+
+        QVERIFY(vcBauAus({}).rand[0].isEmpty());
+        QVERIFY(vcBauAus({{"l", ring(60, 40, 7)}, {"r", QJsonArray{1, 2}}}).rand[0].isEmpty());
+    }
+
+    // Die mitgelieferten: alle brauchbar, 7 bis 40 m breit.
+    void mitgelieferteVermessung()
+    {
+        QFile f(QFileInfo(QFINDTESTDATA("../static/tracks.json")).dir().filePath("tracks_bau.json"));
+        if (!f.open(QIODevice::ReadOnly))
+            QSKIP("tracks_bau.json liegt nicht im Repo");
+        const QJsonObject strecken = QJsonDocument::fromJson(f.readAll()).object();
+        QCOMPARE(strecken.size(), 21);
+        for (auto it = strecken.begin(); it != strecken.end(); ++it) {
+            const VcBau b = vcBauAus(it.value().toObject());
+            QVERIFY2(b.rand[0].size() > 700, qPrintable(it.key()));
+            for (int i = 0; i < b.rand[0].size(); ++i) {
+                const float w = (b.rand[0][i] - b.rand[1][i]).length();
+                QVERIFY2(w > 6.5f && w < 40, qPrintable(QStringLiteral("%1 Punkt %2: %3 m").arg(it.key()).arg(i).arg(w)));
+            }
+        }
+    }
+
     void zeigtNieDenFokusOderSeinenKampf()
     {
         VcDirector d;

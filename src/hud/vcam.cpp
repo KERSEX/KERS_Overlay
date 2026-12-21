@@ -1117,8 +1117,19 @@ void VirtualCam::baueStrecke()
         for (const Trackmap::Pt& q : m_track->randRechts())
             randB.append(VcRandPt{float(q.x), float(q.z), q.frac});
     }
-    m_streckenNetz = vcStreckenNetz(m_kontur, start, m_kurven, gasse, 12.f,
-                                    vcRandAbstaende(m_kontur, m_konturFrac, randA, randB));
+    if (m_track && m_track->version() != m_konturVer)
+        m_bau = vcBauAus(m_track->bau());
+    if (const int nb = int(m_bau.rand[0].size())) {
+        QList<QVector3D> mitte;
+        for (int i = 0; i < nb; ++i) {
+            const QVector2D m = (m_bau.rand[0][i] + m_bau.rand[1][i]) / 2.f;
+            mitte.append(QVector3D(m.x(), float(hoehe(m_bau.anteil[i])), m.y()));
+        }
+        m_streckenNetz = vcStreckenNetz(mitte, 0, {}, gasse, 12.f, {}, &m_bau);
+    } else {
+        m_streckenNetz = vcStreckenNetz(m_kontur, start, m_kurven, gasse, 12.f,
+                                        vcRandAbstaende(m_kontur, m_konturFrac, randA, randB));
+    }
     const auto alt = m_tv.size();
     m_tv = vcTvKameras(m_kontur, m_konturFrac, m_kurven, 2 * TV_WEIT_M);
     if (m_tv.size() != alt)

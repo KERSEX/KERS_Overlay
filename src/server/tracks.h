@@ -2,7 +2,8 @@
 // Portierung der _track*/_learn_outline-Funktionen aus main.py.
 //
 // ZWEI Quellen, und die Trennung ist der Kern:
-//   builtin   in der EXE eingebacken (:/static/tracks.json), nur lesbar
+//   builtin   in der EXE eingebacken (:/static/tracks.json), nur lesbar. Dazu
+//             tracks_bau.json mit vermessenen Raendern, die liegt nicht im Repo
 //   user      data\tracks.json, waechst im Betrieb - jeder kann eine fehlende
 //             Strecke selbst anlernen, indem er sie einmal faehrt
 // ⚠ Die SELBST GELERNTE schlaegt die mitgelieferte.
@@ -42,6 +43,7 @@ struct TrackEntry {
     // Strecke einmessen (ab 0.3.6): je eine Runde ganz links / ganz rechts mit dem eigenen
     // Auto (x, z, frac). Leer = nicht gemessen - die VirtualCam nimmt dann 12 m um die Kontur.
     QList<TrackPt> randL, randR;
+    QJsonObject bau;       // nur mitgeliefert (tracks_bau.json): vermessene Raender, Randsteine, Kies, Gruen (VcBau im HUD)
 };
 /// Boxengasse brauchbar? Sonst wird sie verworfen und neu gelernt.
 bool boxBekannt(const TrackEntry& e);
@@ -73,6 +75,8 @@ public:
     bool istEigen(int trackId) const { return m_user.contains(trackId); }
     const QHash<int, TrackEntry>& user() const { return m_user; }
     const QHash<int, TrackEntry>& builtin() const { return m_builtin; }
+    /// Vermessene Strecke ab Werk, leer = keine. Gilt vor selbst gemessenen Raendern.
+    QJsonObject bau(int trackId, int trackLength) const;
 
     /// Bekannte Kontur in `outline` setzen. True, wenn eine passte (Laenge geprueft).
     bool laden(int trackId, int trackLength, TrackOutline& outline);

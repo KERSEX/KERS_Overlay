@@ -4,7 +4,9 @@
 #include "pyconv.h"
 #include "jsonfile.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QLineF>
 #include <QJsonDocument>
@@ -208,6 +210,11 @@ TrackStore::TrackStore(const QString& builtinPath, const QString& userPath)
     , m_builtin(lesen(builtinPath))
     , m_user(lesen(userPath))
 {
+    // Vermessene Raender liegen neben der mitgelieferten tracks.json, aber nicht im Repo.
+    // Fehlt die Datei beim Bauen, gelten die eingemessenen (rand_l/rand_r).
+    const QJsonObject bau = json::readObject(QFileInfo(builtinPath).dir().filePath(QStringLiteral("tracks_bau.json")));
+    for (auto it = m_builtin.begin(); it != m_builtin.end(); ++it)
+        it->bau = bau.value(QString::number(it.key())).toObject();
 }
 
 QHash<int, TrackEntry> TrackStore::lesen(const QString& pfad)
@@ -224,6 +231,13 @@ const TrackEntry* TrackStore::eintrag(int trackId) const
     if (b != m_builtin.cend())
         return &b.value();
     return nullptr;
+}
+
+QJsonObject TrackStore::bau(int trackId, int trackLength) const
+{
+    const auto it = m_builtin.constFind(trackId);
+    const bool passt = it != m_builtin.cend() && (trackLength <= 0 || std::abs(it->len - trackLength) <= TRACK_LEN_TOL);
+    return passt ? it->bau : QJsonObject{};
 }
 
 bool TrackStore::laden(int trackId, int trackLength, TrackOutline& outline)

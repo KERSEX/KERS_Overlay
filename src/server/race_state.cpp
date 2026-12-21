@@ -665,6 +665,8 @@ QString RaceState::einmessen(const QString& schritt)
     if (!m_session.has_track_id)
         return QStringLiteral("Noch keine Strecke: erst im Spiel losfahren.");
     if (schritt == QLatin1String("links") || schritt == QLatin1String("rechts")) {
+        if (!m_tracks.bau(m_session.track_id, m_session.track_length).isEmpty())
+            return QStringLiteral("Die Ränder dieser Strecke sind schon ab Werk vermessen.");
         m_pit.neuLernen(-1);                                       // immer nur ein Schritt
         return m_rand.starten(schritt == QLatin1String("links"), m_session.track_id, m_session.track_length,
                               m_playerIdx);
@@ -683,6 +685,7 @@ QJsonObject RaceState::einmessenStatus() const
 {
     const TrackEntry* e = m_session.has_track_id ? m_tracks.eintrag(m_session.track_id) : nullptr;
     const bool bekannt = e && m_session.track_length > 0 && std::abs(e->len - m_session.track_length) <= TRACK_LEN_TOL;
+    const bool werk = bekannt && !m_tracks.bau(m_session.track_id, m_session.track_length).isEmpty();
     const bool box = m_pit.lerntNeu();
     return QJsonObject{
         {"strecke", m_session.has_track_id ? m_session.track_name : QString()},
@@ -691,8 +694,9 @@ QJsonObject RaceState::einmessenStatus() const
         {"schritt", box ? QStringLiteral("box") : m_rand.schritt()},
         {"fortschritt", box ? 0.0 : py::round(m_rand.fortschritt(), 3)},
         {"meldung", m_rand.meldung()},
-        {"rand_l", bekannt && !e->randL.isEmpty()},
-        {"rand_r", bekannt && !e->randR.isEmpty()},
+        {"rand_l", werk || (bekannt && !e->randL.isEmpty())},
+        {"rand_r", werk || (bekannt && !e->randR.isEmpty())},
+        {"ab_werk", werk},
         {"pit", !m_pit.punkte().isEmpty()},
     };
 }

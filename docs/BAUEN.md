@@ -26,6 +26,10 @@ ctest --test-dir build --output-on-failure
 Für eine Veröffentlichung baut `packaging\release.bat`, lässt alle Tests laufen und legt
 die EXE samt SHA-256 in `dist\` ab.
 
+Die vermessenen Ränder der 21 Strecken stecken nur in der fertigen EXE, die Datei dafür
+(`static\tracks_bau.json`) liegt nicht im Repo. Selbst gebaut nimmt die VirtualCam auf 20 Strecken
+die eingemessenen Ränder aus `static\tracks.json`, sonst 12 m Breite.
+
 ## Startoptionen
 
 | Option | Wirkung |

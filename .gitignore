@@ -11,6 +11,8 @@ layouts.json
 # Selbst gelernte Streckenkonturen neben der .exe. ⚠ NICHT static/tracks.json -
 # die ist die mitgelieferte und gehoert ins Repo.
 /tracks.json
+# Vermessene Strecken: gehen beim Bauen in die EXE, stehen aber nicht im Repo.
+/static/tracks_bau.json
 
 # Aufzeichnungen und Mitschnitte (koennen sehr gross werden)
 sessions/

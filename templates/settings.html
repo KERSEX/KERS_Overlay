@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- KERS-VERSION: 2.1.22 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
+<!-- KERS-VERSION: 2.1.23 — Einstellungen: Reiter und Kacheln wie die Regie, das Sendebild zum Anklicken und Ziehen
      Beim Aendern dieser Datei hochzaehlen. Die alten Einstellungen bis 0.3.3 liegen unter /settings_old. -->
 <html lang="de">
 <head>
@@ -304,7 +304,7 @@ const SECTIONS = [
   { id: "udp", name: "UDP", kacheln: [
     { t: "Empfang", c: "udpEmpfang", s: "udp port empfang lauschen spiel telemetrie", lead: "Auf diesem Port hört KERS das Spiel. Im Spiel unter Telemetrie denselben UDP-Port eintragen." },
     { t: "Weiterleiten", c: "udpWeiter", s: "udp weiterleiten port pc netzwerk broadcast andere programme", lead: "Andere Programme bekommen die Spieldaten von KERS, jedes auf einem eigenen Port. PC: Programme auf diesem PC. Netzwerk: alle Geräte im Heimnetz (Broadcast, belastet das WLAN)." } ] },
-  { id: "strecken", name: "Strecken", kacheln: [{ t: "Strecke einmessen", c: "einmessen", s: "strecke einmessen rand ränder breite links rechts boxengasse virtualcam asphalt", lead: "Damit die VirtualCam den Asphalt in der richtigen Breite zeigt: mit dem eigenen Auto eine Runde ganz links auf der weißen Linie fahren, eine ganz rechts und einmal durch die Boxengasse. Tempo egal, Track Limits zählen hier nicht. Am besten allein im Training." }, { t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
+  { id: "strecken", name: "Strecken", kacheln: [{ t: "Strecke einmessen", c: "einmessen", s: "strecke einmessen rand ränder breite links rechts boxengasse virtualcam asphalt", lead: "Damit die VirtualCam den Asphalt in der richtigen Breite zeigt: mit dem eigenen Auto eine Runde ganz links fahren, die Mitte des Autos auf der weißen Linie, eine ganz rechts und einmal durch die Boxengasse. Die meisten Strecken sind schon ab Werk vermessen. Tempo egal, Track Limits zählen hier nicht. Am besten allein im Training." }, { t: "Gelernte Strecken", c: "tracks", s: "strecke kontur gelernt löschen", lead: "Die Kontur jeder Strecke wird aus einer Runde gelernt und bleibt gespeichert. Gelernt wird am bestplatzierten Auto auf der Strecke." }] },
   { id: "system", name: "System", kacheln: [{ t: "Version", c: "version", s: "version" }, { t: "Zurücksetzen", c: "reset", s: "zurücksetzen standard reset" }] },
 ];
 
@@ -743,12 +743,12 @@ C.einmessen = el => {
   if (!EMS) return;
   const E = EMS, laeuft = E.schritt || "", kannStarten = E.bekannt && E.eigenes_auto && !laeuft;
   const zeile = (key, titel, wie, fertig, fertigText) => {
-    const aktiv = laeuft === key;
+    const aktiv = laeuft === key, werk = E.ab_werk && key !== "box";
     const stand = aktiv ? (key === "box" ? "läuft: einmal durch die Box fahren" : `läuft: ${Math.round((E.fortschritt || 0) * 100)} % der Runde`)
-      : fertig ? fertigText : "fehlt noch";
+      : werk ? "✓ ab Werk vermessen" : fertig ? fertigText : "fehlt noch";
     return `<div class="set"><div class="lab"><span class="l">${titel}</span><p>${wie}. <b>${stand}</b></p></div><div class="ctl inline">`
       + (aktiv ? `<button type="button" class="mini" data-emschritt="abbrechen">Abbrechen</button>`
-        : `<button type="button" class="mini" data-emschritt="${key}"${kannStarten ? "" : " disabled"}>${fertig ? "Neu messen" : "Messen"}</button>`)
+        : `<button type="button" class="mini" data-emschritt="${key}"${kannStarten && !werk ? "" : " disabled"}>${fertig ? "Neu messen" : "Messen"}</button>`)
       + `</div><span></span></div>`;
   };
   const kopf = !E.strecke ? "Noch keine Strecke: Spiel starten und losfahren."
@@ -756,8 +756,8 @@ C.einmessen = el => {
     : !E.eigenes_auto ? `${esc(E.strecke)}: nur mit eigenem Auto, nicht als Zuschauer.`
     : `Gerade gefahren: <b>${esc(E.strecke)}</b>`;
   setHtml(el.querySelector("[data-emliste]"), `<p class="lead" style="padding:10px 14px 4px">${kopf}</p>`
-    + (E.strecke ? zeile("links", "Linker Rand", "Eine Runde ganz links auf der weißen Linie", E.rand_l, "✓ gemessen")
-      + zeile("rechts", "Rechter Rand", "Eine Runde ganz rechts auf der weißen Linie", E.rand_r, "✓ gemessen")
+    + (E.strecke ? zeile("links", "Linker Rand", "Eine Runde ganz links, die Mitte des Autos auf der weißen Linie", E.rand_l, "✓ gemessen")
+      + zeile("rechts", "Rechter Rand", "Eine Runde ganz rechts, die Mitte des Autos auf der weißen Linie", E.rand_r, "✓ gemessen")
       + zeile("box", "Boxengasse", "Von der Strecke einmal durch die Box und wieder raus", E.pit, "✓ bekannt") : ""));
   el.querySelector("#emNote").textContent = EM_FEHLER || E.meldung || "";
 };

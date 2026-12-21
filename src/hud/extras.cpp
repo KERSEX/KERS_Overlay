@@ -85,6 +85,7 @@ void Trackmap::onTrack(const QJsonObject& t)
         m_pit.clear();
         m_randL.clear();
         m_randR.clear();
+        m_bau = {};
         m_bounds.reset();
         m_ver = m_pitVer = -1;
         return;
@@ -143,6 +144,7 @@ void Trackmap::onTrack(const QJsonObject& t)
     };
     m_randL = rand("rand_l");
     m_randR = rand("rand_r");
+    m_bau = t.value(QLatin1String("bau")).toObject();
 
     double minX = std::numeric_limits<double>::infinity(), maxX = -minX;
     double minZ = minX, maxZ = -minX;

@@ -32,6 +32,8 @@
 * **Automatische Kamera:** Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die
   spannendste Szene. Einschalten in der Regie im Modul *Kamera-Tipp*. Siehe
   [Bedienung im Browser](README.md#bedienung-im-browser).
+* **Ruckelt das HUD, steht der Grund im Log:** Grafikkarte voll, KERS zu langsam oder keine Daten vom
+  Spiel (`data\kers.log`, Zeilen mit `[RUCKELN]`). Was hilft, steht in der [README](README.md).
 * **Reifen-Anzeige:** alle Fahrer mit den Runden je Satz. Regie › *Einblendungen* › *Verlaufs-Chart* › *Reifen*, im HUD
   und in der Browserquelle.
 * **Links für OBS dürfen nur noch ansehen.** Der Schlüssel steht offen in der Adresse; bisher

@@ -17,6 +17,7 @@ qt_add_library(kers_hud STATIC
     sse_feed.cpp
     demo_feed.cpp
     bridge.cpp
+    bild_takt.cpp
     hud_window.cpp
     obs_window.cpp
     design_scene.cpp

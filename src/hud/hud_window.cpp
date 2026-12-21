@@ -1,14 +1,19 @@
 #include "hud_window.h"
 
+#include "bild_takt.h"
 #include "bridge.h"
 #include "models.h"
 #include "paths.h"
 
+#include <rhi/qrhi.h>
+
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QDir>
 #include <QFile>
 #include <QQmlContext>
 #include <QQmlEngine>
+#include <QScreen>
 #include <QTextStream>
 #include <QDebug>
 
@@ -248,6 +253,29 @@ HudWindow::HudWindow(HudState& state, const QString& demo, const QString& qmlDir
         engine()->clearComponentCache();
         loadScene();
     });
+
+    // Ruckeln messen (bild_takt.h). Die Bild-Signale kommen aus dem Zeichen-Thread.
+    // Geteilt, weil der noch laeuft, wenn dieses Objekt schon abgebaut wird.
+    QElapsedTimer uhr;
+    uhr.start();
+    auto ms = [uhr] { return uhr.nsecsElapsed() / 1e6; };
+    const auto takt = std::make_shared<BildTakt>();
+    connect(m_bridge, &OverlayBridge::tickChanged, this, [takt, ms] { takt->daten(ms()); });
+    auto* puls = new QTimer(this);
+    puls->setTimerType(Qt::PreciseTimer);
+    connect(puls, &QTimer::timeout, this, [takt, ms] { takt->puls(ms()); });
+    puls->start(10);
+    connect(this, &QQuickWindow::sceneGraphInitialized, this, [this] {
+        if (rhi())
+            qInfo().noquote() << "[HUD] Grafikkarte:" << rhi()->driverInfo().deviceName << "- Bildschirm" << (screen() ? qRound(screen()->refreshRate()) : 0) << "Hz";
+    }, Qt::DirectConnection);
+    connect(this, &QQuickWindow::beforeFrameBegin, this, [takt, ms] { takt->beginn(ms()); }, Qt::DirectConnection);
+    connect(this, &QQuickWindow::beforeSynchronizing, this, [takt, ms] { takt->darf(ms()); }, Qt::DirectConnection);
+    connect(this, &QQuickWindow::afterRendering, this, [takt, ms] { takt->gezeichnet(ms()); }, Qt::DirectConnection);
+    connect(this, &QQuickWindow::frameSwapped, this, [takt, ms] {
+        if (const QString z = takt->gezeigt(ms()); !z.isEmpty())
+            qInfo().noquote() << z;
+    }, Qt::DirectConnection);
 
     QQmlContext* ctx = engine()->rootContext();
     ctx->setContextProperty(QStringLiteral("Theme"), m_theme);

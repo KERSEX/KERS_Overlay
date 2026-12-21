@@ -1,5 +1,6 @@
 // derive: Sektorfarben und das Stehenlassen des Quali-Ergebnisses.
 #include "demo_feed.h"
+#include "bild_takt.h"
 #include "derive.h"
 #include "extras.h"
 #include "models.h"
@@ -36,6 +37,41 @@ QJsonObject payload(bool quali, const QJsonArray& drivers, bool connected = true
 class TstDerive : public QObject {
     Q_OBJECT
 private slots:
+    // Das Ruckel-Protokoll nennt den Richtigen.
+    void ruckelnZuordnen()
+    {
+        // 10 s lang alle 6 ms ein Bild, jedes 100. kommt 50 ms spaeter: wer war's?
+        enum Wer { Karte, Anzeige, Zeichnen, Blockiert, Spiel, NichtsNeues };
+        auto lauf = [](Wer wer) {
+            BildTakt b;
+            double t = 0;
+            for (int i = 1; t < 10100; ++i) {
+                const bool haengt = i % 100 == 0;
+                const double ende = t + (haengt ? 50 : 6);
+                for (double p = t + 2; p < ende; p += 4) {
+                    if (!(haengt && wer == Blockiert))
+                        b.puls(p);
+                    if (!(haengt && (wer == Blockiert || wer == Spiel)))
+                        b.daten(p);
+                }
+                b.puls(ende - 1);
+                b.daten(ende - 1);
+                b.beginn(haengt && (wer == Karte || wer == Anzeige || wer == Zeichnen) ? t + 1 : ende - 1);
+                b.darf(haengt && wer == Zeichnen ? t + 1 : haengt && wer == Anzeige ? t + 2 : ende - 1);
+                b.gezeichnet(haengt && wer == Anzeige ? t + 3 : ende - 0.5);
+                if (const QString z = b.gezeigt(t = ende); !z.isEmpty())
+                    return z;
+            }
+            return QString();
+        };
+        QVERIFY2(lauf(Karte).contains("laengste 50 ms - Windows/Grafikkarte 15x, KERS 0x, keine Daten vom Spiel 0x"), qPrintable(lauf(Karte)));
+        QVERIFY2(lauf(Anzeige).contains("Windows/Grafikkarte 15x"), qPrintable(lauf(Anzeige)));
+        QVERIFY2(lauf(Zeichnen).contains("Windows/Grafikkarte 0x, KERS 15x"), qPrintable(lauf(Zeichnen)));
+        QVERIFY2(lauf(Blockiert).contains("KERS 15x, keine Daten vom Spiel 0x"), qPrintable(lauf(Blockiert)));
+        QVERIFY2(lauf(Spiel).contains("KERS 0x, keine Daten vom Spiel 15x"), qPrintable(lauf(Spiel)));
+        QCOMPARE(lauf(NichtsNeues), QString());
+    }
+
     void sektorfarben_sessionBestLila_persoenlichGruen_langsamerGelb()
     {
         Config cfg;

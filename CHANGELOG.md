@@ -11,6 +11,8 @@
 * **Alle 28 Strecken des Spiels ab Werk:** neu sind Spa, Monza, Zandvoort (auch rückwärts), Austin,
   Interlagos, Abu Dhabi, Hungaroring, Singapur, Mexiko-Stadt, Losail, Las Vegas, Baku und Madrid. Die
   Karte steht damit überall sofort. Für 16 ist auch die Boxengasse dabei.
+* **Neue Autos in der VirtualCam:** nach den echten 2026ern modelliert, mit den Lackierungen aller Teams
+  statt nur einer Farbe, mit Glanz und Schatten. Die Reifen tragen den Ring ihrer Mischung, und die Vorderräder lenken mit.
 * **VirtualCam mit echten Rändern:** 21 Strecken sind vermessen, mit Randsteinen, Kiesbetten und grünen
   Flächen an der richtigen Stelle. Wo kein Rand bekannt ist, bleibt es bei 12 m Breite.
 * **Highlights automatisch sichern:** Überholungen vorn, Unfälle, Ausfälle, Safety Car und rote

@@ -760,8 +760,11 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
             while (z.proben.size() > 2 && z.proben.first().t < probeT - VERLAUF_S)
                 z.proben.removeFirst();
         }
+        auto vec = [](const QColor& f) { return QVector4D(float(f.redF()), float(f.greenF()), float(f.blueF()), 1.f); };
         const QColor farbe(Theme::teamColors().value(js(d, "team"), QStringLiteral("#ffffff")));
-        z.farbe = QVector4D(float(farbe.redF()), float(farbe.greenF()), float(farbe.blueF()), 1.f);
+        z.farbe = vec(farbe);
+        z.lack = vcLack(js(d, "team"), farbe);
+        z.reifen = vec(QColor(Theme::tyreColors().value(js(d, "compound"), QStringLiteral("#303236"))));
         z.logo = teamLogos().value(js(d, "team"));
         if (erste) {
             z.ist = c.p;
@@ -1343,6 +1346,11 @@ void VirtualCam::tick()
         const VcProbe s = vcProbeBei(z.proben, m_spielT, m_streckeM);
         z.ist = s.p;
         z.kursIst = s.kurs;
+        // Einschlag aus der Kurvenfahrt (Radstand 3,4 m): Lenkwinkel schickt der Server nicht mit.
+        const double dreh = winkelDiff(vcProbeBei(z.proben, m_spielT + 0.05, m_streckeM).kurs,
+                                       vcProbeBei(z.proben, m_spielT - 0.05, m_streckeM).kurs) / 0.1;
+        const double lenkung = s.v > 10 ? std::clamp(std::atan(3.4 * dreh / (s.v / 3.6)), -0.4, 0.4) : 0.0;
+        z.lenkung += float((lenkung - z.lenkung) * k);
         z.frac = (s.dist >= 0 && m_streckeM > 0) ? std::fmod(s.dist / m_streckeM, 1.0) : -1;
         if (z.frac >= 0)
             z.ist.setY(float(hoehe(z.frac)));
@@ -1383,20 +1391,26 @@ void VirtualCam::tick()
     f.car = m_autoNetz;
     // Das Kamera-Auto bekommt kein Schild (es steht hinter/unter der Linse).
     const int eigenes = onboard || heck ? m_kameraTraeger : -1;
+    QMatrix4x4 proj;
+    proj.perspective(m_fov, 16.f / 9.f, f.nearZ, f.farZ);
+    const QMatrix4x4 vp = proj * f.view;
+    const float rx = 4.f * std::hypot(1.f, proj(0, 0)), ry = 4.f * std::hypot(1.f, proj(1, 1));   // Auto + Schatten: 4 m um die Mitte
     for (auto it = m_zustand.cbegin(); it != m_zustand.cend(); ++it) {
         if (!zeigen(*it))
             continue;
+        const QVector4D c = vp * QVector4D(it->ist, 1.f);
+        if (std::abs(c.x()) > c.w() + rx || std::abs(c.y()) > c.w() + ry)
+            continue;                    // nicht im Bild
         VcInstance in;
         in.model = modell(*it);
-        in.tint = it->farbe;
+        in.lack = it->lack;
+        in.lack.akzent.setW(it->lenkung);
+        in.reifen = it->reifen;
         f.cars.append(in);
     }
     m_frame = f;
 
     // Namensschilder: Motiv-Autos + bis zu drei nahe; was sich ueberdeckt, rueckt nach oben.
-    QMatrix4x4 proj;
-    proj.perspective(m_fov, 16.f / 9.f, f.nearZ, f.farZ);
-    const QMatrix4x4 vp = proj * f.view;
     QList<QPair<float, int>> nah;
     for (auto it = m_zustand.cbegin(); it != m_zustand.cend(); ++it)
         if (zeigen(*it) && !motiv.autos.contains(it.key()) && it.key() != eigenes)

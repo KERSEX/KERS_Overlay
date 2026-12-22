@@ -8,6 +8,7 @@
 
 #include "data_source.h"
 #include "extras.h"
+#include "theme.h"
 
 #include <QtTest>
 
@@ -73,6 +74,43 @@ QList<double> gleichmaessig(qsizetype n)
 class TestVcam : public QObject {
     Q_OBJECT
 private slots:
+    // Das Auto ist aus Code: ein Zahlendreher macht Loecher, Riesen oder schwarze Flaechen.
+    void autoIstHeil()
+    {
+        const auto m = vcCarMesh();
+        QVERIFY(!m->index.isEmpty() && m->index.size() % 3 == 0 && m->count() < 20000);
+        QCOMPARE(int(*std::max_element(m->index.cbegin(), m->index.cend())), m->count() - 1);
+        QVector3D klein(9, 9, 9), gross(-9, -9, -9);
+        double schief = 0;
+        for (int i = 0; i < m->count(); ++i) {
+            const float* v = m->vertices.constData() + i * VcMesh::FLOATS;
+            for (int k = 0; k < 3; ++k) {
+                klein[k] = std::min(klein[k], v[k]);
+                gross[k] = std::max(gross[k], v[k]);
+            }
+            schief += double(v[0]);
+            QVERIFY2(std::abs(QVector3D(v[3], v[4], v[5]).length() - 1.f) < 0.01f, qPrintable(QStringLiteral("Ecke %1").arg(i)));
+            QVERIFY(v[9] >= 0 && v[9] < 5.5f);
+        }
+        QVERIFY(std::abs(klein.y()) < 0.01f);                            // steht auf dem Boden
+        QVERIFY(gross.x() < 0.96f && gross.x() > 0.93f && std::abs(klein.x() + gross.x()) < 0.001f);
+        QVERIFY(gross.z() - klein.z() > 5.3f && gross.z() - klein.z() < 5.5f);
+        QVERIFY(gross.y() < 1.2f);                                       // Onboard-Kamera (1,25) haengt darueber
+        QVERIFY(std::abs(schief / m->count()) < 0.001);
+    }
+
+    void jedesTeamHatSeineLackierung()
+    {
+        const VcLack fremd = vcLack(QStringLiteral("Mein Team"), QColor(255, 0, 255));
+        QCOMPARE(fremd.vorn.toVector3D(), QVector3D(1, 0, 1));
+        const auto& farben = Theme::teamColors();
+        for (auto it = farben.cbegin(); it != farben.cend(); ++it)       // Name vertippt = Farbe von KERS
+            QVERIFY2(vcLack(it.key(), QColor(255, 0, 255)).vorn.toVector3D() != QVector3D(1, 0, 1), qPrintable(it.key()));
+        // Mercedes: Nase oben silber, Seitenkasten dunkel
+        const VcLack l = vcLack(QStringLiteral("Mercedes"), Qt::white);
+        QVERIFY(QVector4D::dotProduct(l.ebene, {0, .5f, 2.f, 1}) > 0 && QVector4D::dotProduct(l.ebene, {0, .3f, -1.f, 1}) < 0);
+    }
+
     // Spa -> Hungaroring (18.12.): die neue Strecke ist noch nicht gelernt. Vorher blieb Spa
     // stehen und die Autos fuhren in der VirtualCam querfeldein.
     void unbekannteStreckeZeigtNichtDieAlte()

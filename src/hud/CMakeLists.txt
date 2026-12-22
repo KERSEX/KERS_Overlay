@@ -22,6 +22,7 @@ qt_add_library(kers_hud STATIC
     obs_window.cpp
     design_scene.cpp
     vcam_item.cpp
+    vcam_auto.cpp
     vcam_mesh.cpp
     vcam.cpp
 )
@@ -29,7 +30,7 @@ qt_add_library(kers_hud STATIC
 qt_add_shaders(kers_hud "vcam_shaders"
     PREFIX "/vcam"
     BASE shaders
-    FILES shaders/vcam.vert shaders/vcam.frag
+    FILES shaders/vcam.vert shaders/vcam.frag shaders/schatten.vert shaders/schatten.frag
 )
 target_include_directories(kers_hud PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(kers_hud PUBLIC

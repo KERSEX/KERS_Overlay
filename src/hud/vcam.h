@@ -225,7 +225,10 @@ private:
         QList<VcProbe> proben;      // die letzten VERLAUF_S Sekunden, aufsteigend
         QVector3D ist;
         double kursIst = 0;
-        QVector4D farbe;
+        QVector4D farbe;            // Teamfarbe von KERS (Schilder)
+        VcLack lack;
+        QVector4D reifen;
+        float lenkung = 0;          // Einschlag der Vorderraeder (rad, links > 0)
         QString name;
         QString logo;               // Teamlogo (Dateiname wie im Tower) - fuer das F1-TV-Design
         double frac = -1;

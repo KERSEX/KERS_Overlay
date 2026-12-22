@@ -16,11 +16,11 @@
 
 namespace kers::hud {
 
-/// Quader in ein Netz haengen. teamfarbe = true: Instanzfarbe statt `farbe`.
-void vcAddBox(VcMesh& m, QVector3D mitte, QVector3D groesse, QColor farbe, bool teamfarbe);
-
-/// Ein F1-Auto nach den 2026er Regeln (glatte Koerper + Fluegel, ~5,3 m lang, 1,9 m breit).
+/// Ein F1-Auto nach den 2026er Regeln (vcam_auto.cpp).
 std::shared_ptr<const VcMesh> vcCarMesh();
+
+/// Lackierung eines Teams (Name wie in Theme::teamColors). Unbekannte bekommen ihre `farbe`.
+VcLack vcLack(const QString& team, QColor farbe);
 
 /// Eine Kurve der Kontur: Punkte von..bis (im Kreis, bis kann vor von liegen), Scheitel.
 struct VcKurve {

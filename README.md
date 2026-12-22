@@ -10,12 +10,13 @@ mehr. Jeder Baustein lässt sich einzeln abschalten und frei platzieren.
 > Nur **F1 26** (UDP-Format „2026"). Ältere Spiele senden ein anderes Format und
 > werden nicht gelesen.
 
-Eine einzelne EXE von rund 57 MB, nichts zu installieren: Server und HUD sind *ein* Programm.
+Eine einzelne EXE von rund 60 MB, nichts zu installieren: Server und HUD sind *ein* Programm.
 
-**Neu in 0.3.6:** Streckenränder einmessen für die VirtualCam; Links für OBS dürfen nur noch
-ansehen; die Browserquelle übernimmt Deckkraft, Sektor-Ampel und Trackmap-Ecke. Alles zu
-dieser und den früheren Fassungen steht in [CHANGELOG.md](CHANGELOG.md), das Bauen aus dem
-Quelltext in [docs/BAUEN.md](docs/BAUEN.md).
+**Neu in 0.3.6:** neue Autos und echte Streckenränder in der VirtualCam, alle 28 Strecken ab Werk,
+Highlights von selbst als Clip in OBS, das Rennergebnis als Bild, WM-Punkte mit einem Klick und eine
+automatische Kamera für Zuschauer. Links für OBS dürfen nur noch ansehen. Alles zu dieser und den
+früheren Fassungen steht in [CHANGELOG.md](CHANGELOG.md), das Bauen aus dem Quelltext in
+[docs/BAUEN.md](docs/BAUEN.md).
 
 ---
 

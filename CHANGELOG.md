@@ -36,6 +36,7 @@
   [Bedienung im Browser](README.md#bedienung-im-browser).
 * **Flüssiger bei voll ausgelasteter Grafikkarte:** Das HUD hat dort jetzt Vorrang, im Test 80 bis 90
   statt 47 Bilder pro Sekunde. Und die Autos der VirtualCam springen nicht mehr, wenn Daten verspätet ankommen.
+* **Absturz behoben:** Startete KERS mitten in einer laufenden Session, konnte die VirtualCam es abstürzen lassen.
 * **Ruckelt das HUD trotzdem, steht der Grund im Log:** Grafikkarte voll, KERS zu langsam oder keine Daten vom
   Spiel (`data\kers.log`, Zeilen mit `[RUCKELN]`). Was hilft, steht in der [README](README.md).
 * **Reifen-Anzeige:** alle Fahrer mit den Runden je Satz. Regie › *Einblendungen* › *Verlaufs-Chart* › *Reifen*, im HUD

@@ -744,8 +744,9 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
         z.name = c.name;
         const bool erste = z.proben.isEmpty();
         // Ohne motion_t (alter Server) zaehlt nur, was sich bewegt hat - sonst stuenden
-        // die Autos zwischen zwei Motion-Paketen auf der Stelle.
-        if (neueProbe && (mitZeit || erste || (c.p - z.proben.last().p).lengthSquared() > 1e-4f)) {
+        // die Autos zwischen zwei Motion-Paketen auf der Stelle. Ein neues Auto bekommt immer
+        // eine Probe: Die Fahrerliste kommt auch mal zwischen zwei Motion-Paketen (Absturz).
+        if (erste || (neueProbe && (mitZeit || (c.p - z.proben.last().p).lengthSquared() > 1e-4f))) {
             VcProbe pr;
             pr.t = probeT;
             pr.p = c.p;

@@ -147,6 +147,21 @@ private slots:
         QVERIFY(cam.isVisible());
     }
 
+    // Ein Auto taucht auf, waehrend keine neuere Position da ist (Fahrerliste kommt zwischen
+    // zwei Motion-Paketen): griff auf eine leere Liste zu, KERS stuerzte ab.
+    void neuesAutoOhneNeuePosition()
+    {
+        Config cfg;
+        SharedState shared(cfg);
+        VirtualCam cam(shared, cfg, nullptr);
+        const QJsonObject session{{"track_length", 3142}, {"current_lap", 3}, {"motion_t", 1000.0}};
+        const QJsonObject a{{"index", 0}, {"position", 1}, {"name", "A"}, {"pos_xz", QJsonArray{500, 0}}, {"lap_distance", 5}, {"speed", 200}};
+        cam.update({}, session, 5, true, true, QStringLiteral("verfolger"), 0);
+        cam.update({a}, session, 5, true, true, QStringLiteral("verfolger"), 0);
+        cam.tick();
+        QCOMPARE(cam.frame().cars.size(), 1);
+    }
+
     // Ab Werk vermessen: Ring mit 15 m Kies aussen von Punkt 10 bis 19.
     void vermesseneStrecke()
     {

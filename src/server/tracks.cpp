@@ -248,8 +248,11 @@ bool TrackStore::laden(int trackId, int trackLength, TrackOutline& outline)
     if (!e)
         return false;
     if (trackLength > 0 && std::abs(e->len - trackLength) > TRACK_LEN_TOL) {
-        qInfo() << QStringLiteral("[TRACKS] #%1: gespeichert %2 m, gemeldet %3 m - verworfen, wird neu gelernt").arg(trackId).arg(e->len).arg(trackLength);
-        return false;
+        qInfo() << QStringLiteral("[TRACKS] #%1: gespeichert %2 m, gemeldet %3 m - verworfen").arg(trackId).arg(e->len).arg(trackLength);
+        // Passt die mitgelieferte, gehoert die eigene nicht hierher (Testsender 22.12.): weg damit.
+        const auto werk = m_builtin.constFind(trackId);
+        return werk != m_builtin.cend() && std::abs(werk->len - trackLength) <= TRACK_LEN_TOL && loeschen(trackId)
+               && laden(trackId, trackLength, outline);
     }
     outline.pts = e->pts;
     outline.done = true;

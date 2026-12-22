@@ -177,6 +177,23 @@ private slots:
         QCOMPARE(datei.value("12").toObject().value("name").toString(), QStringLiteral("Singapur"));
     }
 
+    // 22.12.: ein Testsender fuhr einen erfundenen Kurs unter der Nummer von Miami. Danach fehlte dort
+    // die Karte, obwohl die mitgelieferte passte.
+    void falscheEigeneVerdecktDieMitgelieferteNicht()
+    {
+        QTemporaryDir dir;
+        const QString builtin = dir.filePath("builtin.json"), user = dir.filePath("tracks.json");
+        kers::json::writeObject(builtin, QJsonObject{{"fmt", 1}, {"30", QJsonObject{{"len", 5410}, {"pts", alsJson(kreis(100))}}}});
+        kers::json::writeObject(user, QJsonObject{{"fmt", 1}, {"30", QJsonObject{{"len", 3547}, {"pts", alsJson(kreis(150))}}}});
+        TrackStore store(builtin, user);
+        TrackOutline o;
+        QVERIFY(store.laden(30, 3547, o) && store.istEigen(30));      // Strecke umgebaut: die eigene passt, sie bleibt
+        QVERIFY(!store.laden(30, 4800, o) && store.istEigen(30));     // keine passt: neu lernen, nichts loeschen
+        QVERIFY(store.laden(30, 5410, o) && o.fest);
+        QCOMPARE(o.pts.size(), 101);
+        QVERIFY(!TrackStore(builtin, user).istEigen(30));             // auch in der Datei weg
+    }
+
     void lernenAusEinerRunde()
     {
         QTemporaryDir dir;

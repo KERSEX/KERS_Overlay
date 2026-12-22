@@ -6,7 +6,7 @@
 //             tracks_bau.json mit vermessenen Raendern, die liegt nicht im Repo
 //   user      data\tracks.json, waechst im Betrieb - jeder kann eine fehlende
 //             Strecke selbst anlernen, indem er sie einmal faehrt
-// ⚠ Die SELBST GELERNTE schlaegt die mitgelieferte.
+// ⚠ Die SELBST GELERNTE schlaegt die mitgelieferte - ausser nur die mitgelieferte hat die gemeldete Laenge.
 #pragma once
 
 #include <QHash>

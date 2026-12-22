@@ -10,7 +10,8 @@
   Strecke. Jetzt bleibt sie aus, bis die Karte da ist.
 * **Alle 28 Strecken des Spiels ab Werk:** neu sind Spa, Monza, Zandvoort (auch rückwärts), Austin,
   Interlagos, Abu Dhabi, Hungaroring, Singapur, Mexiko-Stadt, Losail, Las Vegas, Baku und Madrid. Die
-  Karte steht damit überall sofort. Für 16 ist auch die Boxengasse dabei.
+  Karte steht damit überall sofort. Für 16 ist auch die Boxengasse dabei. Passt eine selbst gelernte Karte
+  nicht zur Strecke, gilt jetzt wieder die mitgelieferte.
 * **Neue Autos in der VirtualCam:** nach den echten 2026ern modelliert, mit den Lackierungen aller Teams
   statt nur einer Farbe, mit Glanz und Schatten. Die Reifen tragen den Ring ihrer Mischung, und die Vorderräder lenken mit.
 * **VirtualCam mit echten Rändern:** 21 Strecken sind vermessen, mit Randsteinen, Kiesbetten und grünen

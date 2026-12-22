@@ -38,7 +38,7 @@ struct VcLack {
     QVector4D vorn;       // a = halbe Breite des Zierstreifens an der Trennung
     QVector4D hinten;     // a = ab diesem z ist die Nase in Akzentfarbe
     QVector4D akzent;     // a = Einschlag der Vorderraeder (rad), setzt vcam.cpp je Bild
-    QVector4D fluegel;    // a = 1: oberste Klappe am Heckfluegel in Akzentfarbe
+    QVector4D fluegel;    // a = 1: Klappen (hinten oben, vorn aussen) in Akzentfarbe
     QVector4D ebene;
 };
 

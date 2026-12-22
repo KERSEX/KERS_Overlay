@@ -1,6 +1,6 @@
 #version 440
 // VirtualCam: Ecke = Position, Normale, Farbe. Farbe.a = Stoff: ganze Zahl = Art (0 eigene
-// Farbe, 1 Lack, 2 Akzent, 3 Fluegel, 4 Reifenring, 5 Heckklappe), der Rest = halber Glanz.
+// Farbe, 1 Lack, 2 Akzent, 3 Fluegel, 4 Reifenring, 5 Klappe), der Rest = halber Glanz.
 // Instanz = Modellmatrix (vier Spalten) + Lackierung (VcLack) + Reifenfarbe.
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;

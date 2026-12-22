@@ -36,8 +36,9 @@ void ecke(VcMesh& m, P p, P n, const Stoff& s)
 }
 
 /// Haut ueber Ringe mit je u Punkten: weich schattiert, Normalen nach aussen, Enden zu. Stoff
-/// je Ring bis zum naechsten (der letzte gilt weiter). Zwei gleiche Ringe = harte Kante.
-void haut(VcMesh& m, const QVector<P>& p, int u, const QList<Stoff>& stoff, const Stoff& deckel)
+/// je Ring bis zum naechsten (der letzte gilt weiter), beiderseits von Punkt 0 `kante`, wenn
+/// angegeben. Zwei gleiche Ringe = harte Kante.
+void haut(VcMesh& m, const QVector<P>& p, int u, const QList<Stoff>& stoff, const Stoff& deckel, const Stoff* kante = nullptr)
 {
     const int n = int(p.size()) / u;
     auto q = [&](int i, int j) { return p[std::clamp(i, 0, n - 1) * u + (j + u) % u]; };
@@ -58,8 +59,9 @@ void haut(VcMesh& m, const QVector<P>& p, int u, const QList<Stoff>& stoff, cons
     for (int i = 0; i + 1 < n; ++i) {
         for (int j = 0; j < u && p[i * u] != p[(i + 1) * u]; ++j) {      // zwischen gleichen Ringen ist nichts
             const int a = i * u + j, b = i * u + (j + 1) % u;
+            const Stoff& hier = kante && (j == 0 || j == u - 1) ? *kante : stoff[std::min(i, int(stoff.size()) - 1)];
             for (const int k : {a, b, b + u, a, b + u, a + u})
-                ecke(m, p[k], nv[k], stoff[std::min(i, int(stoff.size()) - 1)]);
+                ecke(m, p[k], nv[k], hier);
         }
     }
     for (const int i : {0, n - 1}) {
@@ -67,6 +69,8 @@ void haut(VcMesh& m, const QVector<P>& p, int u, const QList<Stoff>& stoff, cons
         for (int j = 0; j < u; ++j)
             nn += P::crossProduct(q(i, j) - mitte[i], q(i, j + 1) - mitte[i]);
         nn = nn.normalized() * (P::dotProduct(nn, mitte[i] - schwer) < 0 ? -1.f : 1.f);
+        if (std::abs(mitte[i].x()) < .001f && std::abs(nn.x()) > .9f)
+            continue;                            // hier stoesst das Spiegelbild an, ein Deckel gaebe eine Naht
         for (int j = 0; j < u; ++j)
             for (const P& e : {mitte[i], q(i, j), q(i, j + 1)})
                 ecke(m, e, nn, deckel);
@@ -113,6 +117,13 @@ void rumpf(VcMesh& m, const QList<Schnitt>& s, const Stoff& stoff, const Stoff& 
     haut(m, p, um, {stoff}, deckel);
 }
 
+/// Weicher Bogen von b nach c, a und d sind die Nachbarn davor und dahinter (Catmull-Rom).
+template <typename T>
+T bogen(const T& a, const T& b, const T& c, const T& d, float t)
+{
+    return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
 /// Rohr entlang `weg` (dazwischen rund, je `teile` Ringe), halb a breit und b hoch: Halo,
 /// Cockpitrand, Querlenker. Der Weg darf nicht senkrecht laufen.
 void rohr(VcMesh& m, const QList<P>& weg, float a, float b, const Stoff& stoff, int um = 6, int teile = 1)
@@ -120,11 +131,8 @@ void rohr(VcMesh& m, const QList<P>& weg, float a, float b, const Stoff& stoff, 
     const int n = int(weg.size());
     QVector<P> r;
     for (int i = 0; i + 1 < n; ++i) {
-        const P p0 = weg[std::max(i - 1, 0)], p1 = weg[i], p2 = weg[i + 1], p3 = weg[std::min(i + 2, n - 1)];
-        for (int k = 0; k < teile; ++k) {
-            const float t = float(k) / float(teile);
-            r.append(p1 + 0.5f * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0))));
-        }
+        for (int k = 0; k < teile; ++k)
+            r.append(bogen(weg[std::max(i - 1, 0)], weg[i], weg[i + 1], weg[std::min(i + 2, n - 1)], float(k) / float(teile)));
     }
     r.append(weg.last());
     QVector<P> p;
@@ -139,22 +147,41 @@ void rohr(VcMesh& m, const QList<P>& weg, float a, float b, const Stoff& stoff, 
     haut(m, p, um, {stoff}, stoff);
 }
 
-/// Fluegelblatt: Profile von innen nach aussen, je Vorder- und Hinterkante (z, y) und Dicke.
+/// Fluegelblatt durch Profile (Vorder- und Hinterkante, Dicke), dazwischen rund weitergefuehrt.
+/// Laeuft die Spannweite um die Ecke, wird daraus eine Endplatte mit Fussblech. Stoff je
+/// Abschnitt (der letzte gilt weiter), Vorderkante in Karbon.
 struct Profil {
-    float x, zv, yv, zh, yh, d;
+    P vorn, hinten;
+    float d;
 };
-void blatt(VcMesh& m, const QList<Profil>& profile, const Stoff& stoff)
+void blatt(VcMesh& m, const QList<Profil>& s, const QList<Stoff>& stoff, float woelbung = .35f)
 {
     // Lage auf der Sehne und halbe Dicke: Vorderkante, oben nach hinten, unten zurueck
     static constexpr float LAGE[9] = {0, .08f, .35f, .7f, 1, 1, .7f, .35f, .08f};
     static constexpr float DICK[9] = {0, .35f, .5f, .35f, .08f, -.08f, -.35f, -.5f, -.35f};
-    QVector<P> p;
-    for (const Profil& q : profile)
-        for (int k = 0; k < 9; ++k) {
-            const float t = LAGE[k], woelbung = 0.35f * (q.zv - q.zh) * t * (1 - t);   // hohl nach oben
-            p.append({q.x, q.yv + (q.yh - q.yv) * t - woelbung + q.d * DICK[k], q.zv + (q.zh - q.zv) * t});
+    const int n = int(s.size()), teile = n > 2 ? 4 : 1;
+    QList<Profil> r;
+    QList<Stoff> je;
+    for (int i = 0; i + 1 < n; ++i) {
+        const Profil &a = s[std::max(i - 1, 0)], &b = s[i], &c = s[i + 1], &d = s[std::min(i + 2, n - 1)];
+        for (int k = 0; k < teile; ++k) {
+            const float t = float(k) / float(teile);
+            r.append({bogen(a.vorn, b.vorn, c.vorn, d.vorn, t), bogen(a.hinten, b.hinten, c.hinten, d.hinten, t), bogen(a.d, b.d, c.d, d.d, t)});
+            je.append(stoff[std::min(i, int(stoff.size()) - 1)]);
         }
-    haut(m, p, 9, {stoff}, stoff);
+    }
+    r.append(s.last());
+    QVector<P> p;
+    for (int i = 0; i < r.size(); ++i) {
+        const Profil &a = r[std::max(i - 1, 0)], &b = r[std::min(i + 1, int(r.size()) - 1)];
+        const P sehne = r[i].hinten - r[i].vorn;
+        const P hoch = P::crossProduct(b.vorn + b.hinten - a.vorn - a.hinten, sehne).normalized();
+        for (int k = 0; k < 9; ++k) {
+            const float t = LAGE[k];                                                   // hohl nach oben
+            p.append(r[i].vorn + sehne * t + hoch * (r[i].d * DICK[k] - woelbung * sehne.length() * t * (1 - t)));
+        }
+    }
+    haut(m, p, 9, je, je.last(), &KARBON);
 }
 
 /// Platte mit konvexem Umriss: Endplatten, Leitbleche, Boden, Finne.
@@ -226,10 +253,10 @@ std::shared_ptr<const VcMesh> vcCarMesh()
           {{-2.38f, 0, .30f, .40f, .045f}, {-2.10f, 0, .26f, .44f, .07f}, {-1.70f, 0, .16f, .48f, .12f},
            {-1.10f, 0, .10f, .56f, .22f}, {-.45f, 0, .09f, .66f, .31f}, {.10f, 0, .09f, .70f, .335f, .85f},
            {.55f, 0, .10f, .705f, .310f, .82f}, {.95f, 0, .13f, .70f, .250f, .78f}, {1.35f, 0, .20f, .67f, .195f, .75f},
-           {1.70f, 0, .25f, .61f, .160f, .74f}, {2.05f, 0, .235f, .51f, .135f, .76f}, {2.40f, 0, .175f, .385f, .115f, .8f},
-           {2.68f, 0, .115f, .28f, .095f, .85f}, {2.82f, 0, .092f, .222f, .078f, .85f}, {2.87f, 0, .098f, .198f, .062f, .85f},
-           {2.895f, 0, .115f, .175f, .036f, .85f}},
-          LACK, LACK, 3.f, 24, 3);
+           {1.70f, 0, .25f, .61f, .160f, .74f}, {2.05f, 0, .240f, .51f, .135f, .76f}, {2.40f, 0, .198f, .395f, .118f, .8f},
+           {2.62f, 0, .172f, .320f, .108f, .85f}, {2.77f, 0, .158f, .268f, .100f, .88f}, {2.845f, 0, .158f, .240f, .088f, .9f},
+           {2.88f, 0, .168f, .226f, .068f, .9f}, {2.895f, 0, .186f, .208f, .030f, .9f}},
+          LACK, DUNKEL, 3.f, 24, 3);
     // Motorabdeckung mit Lufteinlass ueber dem Fahrer; die Finne laeuft bis vor den Heckfluegel
     rumpf(m,
           {{-1.62f, 0, .30f, .62f, .07f, .3f, 1.6f}, {-1.20f, 0, .30f, .78f, .105f, .3f, 1.9f},
@@ -300,22 +327,34 @@ std::shared_ptr<const VcMesh> vcCarMesh()
     rumpf(h, {{.61f, .57f, .70f, .775f, .095f}, {.645f, .57f, .695f, .78f, .10f}, {.70f, .57f, .71f, .765f, .075f}}, LACK,
           {QColor(150, 165, 185), 0.5f}, 3.5f, 12, 1);
 
-    // Frontfluegel: Hauptblatt, zwei Klappen, Endplatte mit Fussblech und kleinem Leitblech
-    blatt(h, {{0, 2.80f, .085f, 2.50f, .10f, .03f}, {.30f, 2.79f, .075f, 2.47f, .10f, .03f}, {.60f, 2.74f, .08f, 2.41f, .115f, .03f},
-              {.845f, 2.66f, .10f, 2.34f, .135f, .025f}}, FLUEGEL);
-    blatt(h, {{.12f, 2.53f, .125f, 2.33f, .185f, .022f}, {.45f, 2.48f, .13f, 2.27f, .205f, .022f},
-              {.83f, 2.37f, .17f, 2.16f, .265f, .02f}}, KARBON);
-    blatt(h, {{.15f, 2.36f, .205f, 2.23f, .27f, .02f}, {.45f, 2.30f, .22f, 2.16f, .30f, .02f},
-              {.83f, 2.21f, .285f, 2.08f, .365f, .018f}}, FLUEGEL);
-    platte(h, {{.84f, .05f, 2.72f}, {.845f, .19f, 2.68f}, {.86f, .33f, 2.36f}, {.87f, .41f, 2.09f}, {.86f, .28f, 2.07f},
-               {.845f, .05f, 2.10f}}, .012f, FLUEGEL);
-    platte(h, {{.846f, .062f, 2.64f}, {.93f, .07f, 2.46f}, {.94f, .085f, 2.12f}, {.852f, .062f, 2.10f}}, .012f, KARBON);
-    platte(h, {{.85f, .20f, 2.50f}, {.92f, .21f, 2.38f}, {.925f, .24f, 2.20f}, {.86f, .24f, 2.16f}}, .008f, KARBON);
+    // Frontfluegel: Hauptblatt, zwei Klappen mit Buckel, die zur Nase hin spitz auslaufen
+    blatt(h, {{{0, .090f, 2.86f}, {0, .105f, 2.595f}, .026f}, {{.12f, .090f, 2.86f}, {.12f, .105f, 2.595f}, .026f},
+              {{.30f, .078f, 2.815f}, {.30f, .105f, 2.56f}, .026f}, {{.46f, .070f, 2.755f}, {.46f, .108f, 2.515f}, .025f},
+              {{.60f, .078f, 2.695f}, {.60f, .122f, 2.48f}, .022f}, {{.704f, .095f, 2.655f}, {.704f, .140f, 2.465f}, .018f}},
+          {KARBON, FLUEGEL});
+    blatt(h, {{{.115f, .128f, 2.61f}, {.115f, .145f, 2.54f}, .012f}, {{.28f, .130f, 2.575f}, {.28f, .175f, 2.43f}, .016f},
+              {{.45f, .135f, 2.53f}, {.45f, .205f, 2.34f}, .018f}, {{.60f, .150f, 2.495f}, {.60f, .225f, 2.315f}, .016f},
+              {{.704f, .165f, 2.48f}, {.704f, .225f, 2.32f}, .014f}}, {KARBON});
+    blatt(h, {{{.125f, .165f, 2.545f}, {.125f, .182f, 2.49f}, .010f}, {{.27f, .195f, 2.445f}, {.27f, .255f, 2.30f}, .014f},
+              {{.41f, .225f, 2.365f}, {.41f, .325f, 2.17f}, .016f}, {{.54f, .240f, 2.335f}, {.54f, .345f, 2.14f}, .016f},
+              {{.62f, .241f, 2.33f}, {.62f, .327f, 2.158f}, .014f}, {{.704f, .235f, 2.335f}, {.704f, .285f, 2.195f}, .012f}},
+          {FLUEGEL, FLUEGEL, FLUEGEL, FLUEGEL, KLAPPE});
+    // Endplatte von oben nach unten, geht rund in das gewellte Fussblech ueber; aussen ein Leitblech.
+    // Sie endet bei z = 2,10: ab 2,06 wuerde der Shader sie mit den Raedern einschlagen.
+    blatt(h, {{{.724f, .405f, 2.24f}, {.735f, .405f, 2.13f}, .014f}, {{.718f, .378f, 2.42f}, {.732f, .360f, 2.12f}, .014f},
+              {{.713f, .310f, 2.56f}, {.728f, .280f, 2.11f}, .014f}, {{.710f, .225f, 2.645f}, {.724f, .195f, 2.10f}, .014f},
+              {{.709f, .105f, 2.692f}, {.722f, .100f, 2.10f}, .014f}, {{.730f, .048f, 2.70f}, {.748f, .070f, 2.10f}, .014f},
+              {{.788f, .045f, 2.68f}, {.810f, .080f, 2.10f}, .014f}, {{.845f, .098f, 2.64f}, {.865f, .125f, 2.10f}, .014f},
+              {{.897f, .096f, 2.59f}, {.910f, .138f, 2.11f}, .014f}, {{.930f, .045f, 2.53f}, {.935f, .105f, 2.12f}, .012f}},
+          {FLUEGEL, FLUEGEL, FLUEGEL, FLUEGEL, KARBON}, .04f);
+    blatt(h, {{{.715f, .300f, 2.42f}, {.715f, .305f, 2.32f}, .014f}, {{.925f, .312f, 2.31f}, {.925f, .320f, 2.24f}, .010f}}, {KARBON}, 0);
+    // Stege von der Nase zum Hauptblatt
+    blatt(h, {{{.084f, .215f, 2.78f}, {.084f, .215f, 2.62f}, .024f}, {{.092f, .090f, 2.74f}, {.092f, .095f, 2.59f}, .020f}}, {KARBON}, 0);
 
     // Heckfluegel: drei Blaetter, geschwungene Endplatte mit Licht, zwei Schwanenhaelse
-    blatt(h, {{0, -1.90f, .80f, -2.20f, .835f, .035f}, {.54f, -1.90f, .81f, -2.20f, .845f, .035f}}, KARBON);
-    blatt(h, {{0, -2.16f, .855f, -2.35f, .905f, .025f}, {.54f, -2.16f, .865f, -2.35f, .915f, .025f}}, FLUEGEL);
-    blatt(h, {{0, -2.32f, .915f, -2.47f, .975f, .022f}, {.54f, -2.32f, .925f, -2.47f, .985f, .022f}}, KLAPPE);
+    blatt(h, {{{0, .80f, -1.90f}, {0, .835f, -2.20f}, .035f}, {{.54f, .81f, -1.90f}, {.54f, .845f, -2.20f}, .035f}}, {KARBON});
+    blatt(h, {{{0, .855f, -2.16f}, {0, .905f, -2.35f}, .025f}, {{.54f, .865f, -2.16f}, {.54f, .915f, -2.35f}, .025f}}, {FLUEGEL});
+    blatt(h, {{{0, .915f, -2.32f}, {0, .975f, -2.47f}, .022f}, {{.54f, .925f, -2.32f}, {.54f, .985f, -2.47f}, .022f}}, {KLAPPE});
     platte(h, {{.55f, .93f, -1.84f}, {.55f, 1.0f, -2.51f}, {.545f, .74f, -2.52f}, {.52f, .56f, -2.38f}, {.50f, .50f, -2.18f},
                {.52f, .60f, -1.96f}, {.545f, .76f, -1.84f}}, .014f, FLUEGEL);
     platte(h, {{.552f, .95f, -2.52f}, {.552f, .76f, -2.525f}, {.552f, .76f, -2.505f}, {.552f, .95f, -2.50f}}, .022f, LICHT);
@@ -368,7 +407,7 @@ VcLack vcLack(const QString& team, QColor farbe)
         float z1, y1, z2, y2;
         float streifen;            // halbe Breite des Zierstreifens in Akzentfarbe, -1 = keiner
         float nase;                // ab diesem z ist die Nase in Akzentfarbe, 9 = nie
-        float klappe = 0;          // 1 = oberste Heckklappe in Akzentfarbe (dunkle Autos von hinten erkennen)
+        float klappe = 0;          // 1 = oberste Heckklappe und Ende der Frontklappe in Akzentfarbe (dunkle Autos erkennen)
     };
     static const QHash<QString, Muster> muster = {
         {"Mercedes", {0xaab3bb, 0x262b34, 0x27f4d2, 0x242932, 2.75f, .12f, -.6f, .80f, .026f, 9, 1}},

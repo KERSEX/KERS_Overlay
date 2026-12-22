@@ -213,6 +213,7 @@ private:
     QHash<int, QPointF> m_carPos;
     QHash<int, CarMotion> m_carMotion;
     double m_motionTime = 0.0;
+    double m_motionSpiel = 0.0, m_motionVersatz = 0.0;   // Uhr des Spiels, unsere minus diese
     QList<QJsonObject> m_final;
     QMap<int, QMap<int, int>> m_lapPositions;
     StartLights m_lights;

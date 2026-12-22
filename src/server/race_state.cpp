@@ -643,7 +643,17 @@ void RaceState::handleMotion(const QByteArray& d)
             m_carMotion[i] = m;
         }
     }
-    m_motionTime = now();
+    // Zeit der Positionen nach der Uhr des Spiels, nicht nach der Ankunft: der HUD-Thread holt
+    // die Pakete ab und wartet aufs Bild. Haengt das an der Grafikkarte, kommen zwei auf einmal,
+    // und die Autos der VirtualCam sprangen und standen. Versatz = kuerzeste Laufzeit, gibt
+    // langsam nach. Steht oder springt die Spieluhr (Pause, Rueckblende, Session), gilt jetzt.
+    const double spiel = f32(d, 15), versatz = now() - spiel;
+    if (spiel > m_motionSpiel && versatz >= m_motionVersatz && versatz - m_motionVersatz <= 0.5)
+        m_motionVersatz += (versatz - m_motionVersatz) * 0.01;
+    else                                       // auch nach NaN aus einem kaputten Paket
+        m_motionVersatz = versatz;
+    m_motionSpiel = spiel;
+    m_motionTime = spiel + m_motionVersatz;
     const QList<LearnerCar> cars = learnerCars();
     m_learner.learn(m_carPos, cars, m_session.track_length, m_session.track_id);
     if (m_session.has_track_id) {

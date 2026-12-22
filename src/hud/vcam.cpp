@@ -662,7 +662,7 @@ void VirtualCam::update(const QList<QJsonObject>& drivers, const QJsonObject& se
     m_kameraWunsch = kameraWunsch.isEmpty() ? QStringLiteral("auto") : kameraWunsch;
     m_ziel = ziel;
 
-    // Probe = Positionen mit ihrer Zeit: Empfang beim Server (motion_t), sonst jetzt.
+    // Probe = Positionen mit ihrer Zeit: Uhr des Spiels (motion_t), sonst jetzt.
     const double jetztS = m_uhr.nsecsElapsed() / 1e9;
     const bool mitZeit = session.contains(QLatin1String("motion_t"));
     const double probeT = mitZeit ? jd(session, "motion_t") : jetztS;

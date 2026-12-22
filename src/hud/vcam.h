@@ -1,7 +1,7 @@
 // VirtualCam (ab 0.3.3): die Steuerung hinter dem Bild-im-Bild.
 //
-// Je Payload kommen Fahrer, Fokus und Regie herein (update) - als Probe mit dem
-// Empfangszeitpunkt beim Server (session.motion_t). tick() laeuft im Bildtakt des
+// Je Payload kommen Fahrer, Fokus und Regie herein (update) - als Probe mit ihrer
+// Zeit nach der Uhr des Spiels (session.motion_t). tick() laeuft im Bildtakt des
 // Fensters (FrameAnimation in VirtualCam.qml, vcam_fps begrenzt nach oben), spielt
 // die Proben leicht verzoegert ab und rechnet ZWISCHEN zwei Proben - so fahren die
 // Autos gleichmaessig statt im Paket-Takt zu ruckeln. Dazu Kamera und Bild

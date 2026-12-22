@@ -412,6 +412,31 @@ private slots:
         QVERIFY(!f.st->carMotion().contains(1));
     }
 
+    // Haengt das HUD-Bild an der Grafikkarte, holt KERS zwei Pakete auf einmal ab (7-10 % in
+    // echten Rennen). Die Zwischenbilder der VirtualCam brauchen deshalb die Uhr des Spiels.
+    void motionZeitFolgtDerSpieluhr()
+    {
+        Fixture f;
+        auto kommt = [&](double spiel, double ankunft) {
+            Pkt p(0, T::SIZE_MOTION);
+            p.f32(15, float(spiel));
+            f.clock = ankunft;
+            f.st->feed(p);
+            return f.st->motionTime();
+        };
+        double vorher = kommt(50.0, 1000.0);
+        const double spaet[] = {0.0, 0.018, 0.002, 0.020, 0.0};        // zweimal gestaut
+        for (int i = 1; i <= 5; ++i) {
+            const double t = kommt(50.0 + i * 0.018, 1000.0 + i * 0.018 + spaet[i - 1]);
+            QVERIFY2(qAbs(t - vorher - 0.018) < 0.001, qPrintable(QString::number((t - vorher) * 1000)));
+            vorher = t;
+        }
+        QCOMPARE(kommt(3.0, 1001.0), 1001.0);      // neue Session, Rueckblende: Spieluhr springt
+        QCOMPARE(kommt(3.0, 1001.2), 1001.2);      // Pause: Spieluhr steht
+        kommt(qQNaN(), 1001.3);
+        QCOMPARE(kommt(3.2, 1001.4), 1001.4);      // ein kaputtes Paket verstellt nichts auf Dauer
+    }
+
     void damage()
     {
         Fixture f;

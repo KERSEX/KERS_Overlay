@@ -399,10 +399,10 @@ selbst, aber nur genau diesen aus dem eigenen Ordner.
 der Server läuft und ob UDP-Pakete ankommen. Sendet das Spiel ein anderes Format
 als 2026, kommen Pakete an, werden aber nicht gelesen.
 
-**Das Spiel läuft gut, aber das HUD ruckelt.** Meist ist die Grafikkarte zu 100 % ausgelastet, dann
-kommt das HUD zu selten dran. Bildrate im Spiel begrenzen, ein paar Bilder unter dem, was der PC
-schafft. Ruckelt es, steht der Grund in `data\kers.log` in den Zeilen mit `[RUCKELN]`:
-Windows/Grafikkarte, KERS selbst oder keine Daten vom Spiel.
+**Das Spiel läuft gut, aber das HUD ruckelt.** Meist ist die Grafikkarte zu 100 % ausgelastet. Das HUD
+bittet Windows dort um Vorrang (im Log steht dann `Vorrang ja`). Reicht das nicht, die Bildrate im Spiel
+begrenzen, ein paar Bilder unter dem, was der PC schafft. Den Grund nennt `data\kers.log` in den Zeilen
+mit `[RUCKELN]`: Windows/Grafikkarte, KERS selbst oder keine Daten vom Spiel.
 
 **Das HUD liegt hinter dem Spiel.** Im randlosen Vollbild schiebt sich das Spiel
 manchmal nach vorn. Das HUD meldet sich alle zwei Sekunden von selbst wieder oben

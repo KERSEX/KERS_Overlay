@@ -34,7 +34,9 @@
 * **Automatische Kamera:** Als Zuschauer schaltet KERS die Kamera im Spiel selbst auf die
   spannendste Szene. Einschalten in der Regie im Modul *Kamera-Tipp*. Siehe
   [Bedienung im Browser](README.md#bedienung-im-browser).
-* **Ruckelt das HUD, steht der Grund im Log:** Grafikkarte voll, KERS zu langsam oder keine Daten vom
+* **Flüssiger bei voll ausgelasteter Grafikkarte:** Das HUD hat dort jetzt Vorrang, im Test 80 bis 90
+  statt 47 Bilder pro Sekunde. Und die Autos der VirtualCam springen nicht mehr, wenn Daten verspätet ankommen.
+* **Ruckelt das HUD trotzdem, steht der Grund im Log:** Grafikkarte voll, KERS zu langsam oder keine Daten vom
   Spiel (`data\kers.log`, Zeilen mit `[RUCKELN]`). Was hilft, steht in der [README](README.md).
 * **Reifen-Anzeige:** alle Fahrer mit den Runden je Satz. Regie › *Einblendungen* › *Verlaufs-Chart* › *Reifen*, im HUD
   und in der Browserquelle.

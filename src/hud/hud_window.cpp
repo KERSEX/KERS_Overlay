@@ -66,6 +66,22 @@ QString fensterBeschreiben(HWND h)
 }
 #endif
 
+/// Das HUD darf sich auf der Grafikkarte vordraengeln, wie Windows und OBS. Sonst wartet jedes
+/// Bild, bis der laufende Block des Spiels fertig ist ("game lief gut aber das Overlay halt
+/// nicht"). Nur Stufe 5 (Echtzeit) wirkt, 3 und 4 aenderten nichts (RTX 3060). Unter Windows 11
+/// ging es ohne Adminrechte; verweigert Windows es, bleibt alles wie vorher. OBS nimmt bei HAGS
+/// nur 4 - mit 5 kann der NVIDIA-Treiber beim Kodieren haengen, und KERS kodiert nichts.
+bool kartenVorrang()
+{
+#ifdef Q_OS_WIN
+    using Setzen = LONG(WINAPI*)(HANDLE, int);
+    const auto setzen = reinterpret_cast<Setzen>(GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "D3DKMTSetProcessSchedulingPriorityClass"));
+    return setzen && setzen(GetCurrentProcess(), 5) == 0;
+#else
+    return false;
+#endif
+}
+
 }  // namespace
 
 // ── HudController ────────────────────────────────────────────────────────────
@@ -266,8 +282,12 @@ HudWindow::HudWindow(HudState& state, const QString& demo, const QString& qmlDir
     connect(puls, &QTimer::timeout, this, [takt, ms] { takt->puls(ms()); });
     puls->start(10);
     connect(this, &QQuickWindow::sceneGraphInitialized, this, [this] {
-        if (rhi())
-            qInfo().noquote() << "[HUD] Grafikkarte:" << rhi()->driverInfo().deviceName << "- Bildschirm" << (screen() ? qRound(screen()->refreshRate()) : 0) << "Hz";
+        if (!rhi())
+            return;
+        const QRhiDriverInfo karte = rhi()->driverInfo();
+        const bool vorrang = karte.vendorId != 0x8086 && kartenVorrang();      // Intel nicht, wie OBS
+        qInfo().noquote() << "[HUD] Grafikkarte:" << karte.deviceName << "- Bildschirm" << (screen() ? qRound(screen()->refreshRate()) : 0)
+                          << "Hz - Vorrang" << (vorrang ? "ja" : "nein");
     }, Qt::DirectConnection);
     connect(this, &QQuickWindow::beforeFrameBegin, this, [takt, ms] { takt->beginn(ms()); }, Qt::DirectConnection);
     connect(this, &QQuickWindow::beforeSynchronizing, this, [takt, ms] { takt->darf(ms()); }, Qt::DirectConnection);
